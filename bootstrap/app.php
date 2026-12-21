@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnforceTwoFactor;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,11 +14,27 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Contrôles à refus par défaut, appliqués à toute route du groupe web (ADR 0007).
-        $middleware->web(append: [
-            EnsureAccountIsActive::class,
-            EnforceTwoFactor::class,
-        ]);
+        // Hôtes acceptés : celui d'APP_URL et ses sous-domaines. Contrôle
+        // inactif en environnement local et pendant les tests (comportement
+        // du framework), actif en production : un en-tête Host forgé ne peut
+        // pas détourner les liens générés (e-mails d'activation, de
+        // réinitialisation).
+        $middleware->trustHosts();
+
+        // En-têtes HTTP de sécurité (CSP, X-Frame-Options, HSTS...), en tête
+        // du groupe web pour couvrir aussi les réponses d'erreur et les
+        // redirections produites par les middlewares suivants.
+        // Puis contrôles à refus par défaut, appliqués à toute route du
+        // groupe web (ADR 0007).
+        $middleware->web(
+            prepend: [
+                SecurityHeaders::class,
+            ],
+            append: [
+                EnsureAccountIsActive::class,
+                EnforceTwoFactor::class,
+            ],
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
