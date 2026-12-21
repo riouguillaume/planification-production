@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnforceTwoFactor;
 use App\Http\Middleware\EnsureAccountIsActive;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Contrôles à refus par défaut, appliqués à toute route du groupe web (ADR 0007).
         $middleware->web(append: [
             EnsureAccountIsActive::class,
+            EnforceTwoFactor::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

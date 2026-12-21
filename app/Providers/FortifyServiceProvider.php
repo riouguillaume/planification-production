@@ -5,11 +5,13 @@ namespace App\Providers;
 use App\Actions\Auth\AuthenticateUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
+use App\Http\Responses\LoginResponse;
 use App\Services\LoginRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\LoginRateLimiter as FortifyLoginRateLimiter;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,6 +33,9 @@ class FortifyServiceProvider extends ServiceProvider
     {
         // Ajoute la limite par adresse IP seule (R2) au limiteur natif.
         $this->app->bind(FortifyLoginRateLimiter::class, LoginRateLimiter::class);
+
+        // Compte non enrôlé : direction l'enrôlement TOTP (P4).
+        $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
     }
 
     /**

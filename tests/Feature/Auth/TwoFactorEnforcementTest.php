@@ -1,0 +1,218 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Http\Middleware\EnforceTwoFactor;
+use App\Models\User;
+use Database\Factories\UserFactory;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Fortify;
+use Tests\Concerns\InteractsWithTwoFactor;
+use Tests\TestCase;
+
+/**
+ * Double authentification obligatoire : critère 2 (E3, P4).
+ */
+class TwoFactorEnforcementTest extends TestCase
+{
+    use InteractsWithTwoFactor, RefreshDatabase;
+
+    public function test_whitelist_is_limited_to_enrolment_password_confirmation_and_logout(): void
+    {
+        $this->assertSame([
+            'two-factor.setup',
+            'two-factor.enable',
+            'two-factor.confirm',
+            'two-factor.qr-code',
+            'two-factor.secret-key',
+            'password.confirm',
+            'password.confirm.store',
+            'password.confirmation',
+            'logout',
+        ], EnforceTwoFactor::ALLOWED_WITHOUT_TWO_FACTOR);
+    }
+
+    public function test_login_without_confirmed_totp_leads_to_enrolment(): void
+    {
+        $user = User::factory()->create();
+
+        $this->submitPassword($user)->assertRedirect(route('two-factor.setup'));
+
+        $this->assertAuthenticatedAs($user);
+        // Mot de passe tout juste saisi : pas de nouvelle demande pendant l'enrôlement.
+        $this->get(route('two-factor.setup'))->assertOk();
+    }
+
+    public function test_user_without_totp_is_redirected_from_every_other_page(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $checked = 0;
+
+        foreach ($this->webGetRoutesWithoutParameters() as $route) {
+            if (in_array($route->getName(), EnforceTwoFactor::ALLOWED_WITHOUT_TWO_FACTOR, true)) {
+                continue;
+            }
+
+            $this->get('/'.ltrim($route->uri(), '/'))
+                ->assertRedirect(route('two-factor.setup'));
+            $checked++;
+        }
+
+        $this->assertGreaterThan(0, $checked);
+    }
+
+    public function test_user_without_totp_cannot_use_other_actions(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+
+        $this->put(route('user-password.update'), [
+            'current_password' => UserFactory::PASSWORD,
+            'password' => 'un-nouveau-mot-de-passe',
+            'password_confirmation' => 'un-nouveau-mot-de-passe',
+        ])->assertRedirect(route('two-factor.setup'));
+
+        $this->post(route('two-factor.regenerate-recovery-codes'))
+            ->assertRedirect(route('two-factor.setup'));
+
+        $this->getJson(route('two-factor.recovery-codes'))->assertForbidden();
+        $this->getJson('/')->assertForbidden();
+    }
+
+    public function test_user_without_totp_can_log_out(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->post(route('logout'))->assertRedirect();
+
+        $this->assertGuest();
+    }
+
+    public function test_guest_cannot_reach_the_enrolment_page(): void
+    {
+        $this->get(route('two-factor.setup'))->assertRedirect(route('login'));
+    }
+
+    public function test_enrolment_page_requires_a_recent_password_confirmation(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('two-factor.setup'))->assertRedirect(route('password.confirm'));
+        $this->get(route('password.confirm'))->assertOk();
+    }
+
+    public function test_complete_enrolment(): void
+    {
+        $user = User::factory()->create();
+
+        $this->submitPassword($user)->assertRedirect(route('two-factor.setup'));
+
+        $this->get(route('two-factor.setup'))
+            ->assertOk()
+            ->assertSee(route('two-factor.enable'), false);
+
+        $this->from(route('two-factor.setup'))
+            ->post(route('two-factor.enable'))
+            ->assertRedirect(route('two-factor.setup'));
+
+        $user->refresh();
+        $this->assertNotNull($user->two_factor_secret);
+        $this->assertNull($user->two_factor_confirmed_at);
+
+        $this->get(route('two-factor.setup'))
+            ->assertOk()
+            ->assertSee('<svg', false)
+            ->assertSee(Fortify::currentEncrypter()->decrypt($user->two_factor_secret));
+
+        // Tant que le TOTP n'est pas confirmé, l'application reste fermée.
+        $this->get('/')->assertRedirect(route('two-factor.setup'));
+
+        $this->from(route('two-factor.setup'))
+            ->post(route('two-factor.confirm'), ['code' => $this->currentOtp($user)])
+            ->assertRedirect(route('two-factor.setup'));
+
+        $user->refresh();
+        $this->assertTrue($user->hasConfirmedTwoFactor());
+
+        $response = $this->get(route('two-factor.setup'))->assertOk();
+        foreach ($user->recoveryCodes() as $code) {
+            $response->assertSee($code);
+        }
+
+        $this->get('/')->assertOk();
+
+        // Codes de secours remis une seule fois.
+        $this->get(route('two-factor.setup'))->assertRedirect(route('dashboard'));
+    }
+
+    public function test_wrong_confirmation_code_keeps_the_account_restricted(): void
+    {
+        $user = User::factory()->create();
+
+        $this->submitPassword($user);
+        $this->from(route('two-factor.setup'))->post(route('two-factor.enable'));
+
+        $this->from(route('two-factor.setup'))
+            ->post(route('two-factor.confirm'), ['code' => '000000'])
+            ->assertRedirect(route('two-factor.setup'))
+            ->assertSessionHasErrorsIn('confirmTwoFactorAuthentication', 'code');
+
+        $this->assertFalse($user->fresh()->hasConfirmedTwoFactor());
+        $this->get('/')->assertRedirect(route('two-factor.setup'));
+    }
+
+    public function test_enrolled_user_cannot_disable_two_factor(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $secret = $user->two_factor_secret;
+
+        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+
+        $this->delete(route('two-factor.disable'))->assertForbidden();
+
+        $user->refresh();
+        $this->assertSame($secret, $user->two_factor_secret);
+        $this->assertTrue($user->hasConfirmedTwoFactor());
+    }
+
+    public function test_enrolled_user_cannot_replace_nor_read_the_totp_secret(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $secret = $user->two_factor_secret;
+
+        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+
+        $this->post(route('two-factor.enable'), ['force' => true])->assertForbidden();
+        $this->get(route('two-factor.qr-code'))->assertForbidden();
+        $this->get(route('two-factor.secret-key'))->assertForbidden();
+
+        $this->assertSame($secret, $user->fresh()->two_factor_secret);
+    }
+
+    public function test_enrolled_user_reaches_the_application(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->actingAs($user)->get('/')->assertOk();
+        $this->withSession(['auth.password_confirmed_at' => time()])
+            ->get(route('two-factor.setup'))
+            ->assertRedirect(route('dashboard'));
+    }
+
+    /**
+     * @return array<int, RoutingRoute>
+     */
+    private function webGetRoutesWithoutParameters(): array
+    {
+        return array_values(array_filter(
+            Route::getRoutes()->getRoutes(),
+            fn (RoutingRoute $route) => in_array('GET', $route->methods(), true)
+                && in_array('web', $route->gatherMiddleware(), true)
+                && $route->parameterNames() === [],
+        ));
+    }
+}
