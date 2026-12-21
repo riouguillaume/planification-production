@@ -21,7 +21,7 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 - **Planification, lot A (paramétrage : types d'opérations, personnes, machines)** (session 005), développé, 456 tests réussis, recette utilisateur en attente. Étapes 1 à 13 de `/fonctionnalite` faites ; recette reportée par l'utilisateur, qui a autorisé la fusion dans `main` sans attendre (session 006, 2026-12-21) :
   - spécification validée (critères A-1 à A-27, décisions G1-G9, A1-A9, QA, AS1-AS3), conception (`specifications/002-lot-a-conception.md`), sous-lots A.1 à A.3, revue de code et contrôle de sécurité faits, corrections appliquées ;
   - vérifié le 2026-12-21 avant fusion : `php artisan test` **456 tests réussis (6523 assertions)** en exécution seule, Pint réussi ; 3 migrations appliquées en développement.
-- Dépôt distant : GitHub, dépôt privé (remote `origin`) ; `main`, `feat/planification-parametrage` et `spike/frise` poussées (session 006).
+- Dépôt distant : GitHub, dépôt privé (remote `origin`). `main` poussée après la fusion du lot A ; branche `feat/planification-parametrage` supprimée en local et sur GitHub (session 006).
 
 - **Planification, lot B** (session 005) : six options comparées, deux prototypes (vis-timeline et frise maison) sur la branche jetable `spike/frise` ; choix de l'utilisateur : frise maison en Vue 3, ADR 0009, avec trois conditions (tests du glisser et de l'empilement, défilement commun frise/ressources sur écran étroit, tablette vérifiée au lot D).
 

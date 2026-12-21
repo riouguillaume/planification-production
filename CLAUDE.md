@@ -101,4 +101,5 @@ Ne lire que ce qui sert à la tâche en cours.
 
 - Branche principale `main`, toujours déployable. Travail sur `feat/…`, `fix/…`, `docs/…`, `chore/…`.
 - Messages au format Conventional Commits, en français.
-- Proposer le message de commit ; ne pas pousser ni fusionner sans demande.
+- Proposer le message de commit ; ne pas fusionner sans demande.
+- Pousser `main` après chaque fusion, et la branche de travail en fin de lot, sans redemander (autorisation permanente de l'utilisateur, 2026-12-21). Tout autre push reste sur demande ; jamais de `--force`.

@@ -42,7 +42,8 @@ Versionnement sémantique `MAJEUR.MINEUR.CORRECTIF`. Chaque mise en production c
 
 GitHub, dépôt **privé**, remote `origin` (mis en place le 2026-12-21, session 006).
 
-- Pousser une branche ou `main` uniquement sur demande de l'utilisateur.
+- Pousser `main` après chaque fusion, et la branche de travail en fin de lot, sans redemander (autorisation permanente de l'utilisateur, 2026-12-21, session 006). Tout autre push reste sur demande.
+- Une branche fusionnée dans `main` peut être supprimée en local et sur GitHub, sur accord de l'utilisateur.
 - Jamais de `push --force` sur une branche poussée (voir « Interdits »).
 - Aucun secret dans le dépôt, même privé : `.env` reste hors suivi (`.gitignore`).
 - Le dépôt distant sert de sauvegarde du code, pas des données : la sauvegarde de la base relève de `DEPLOYMENT.md`.
