@@ -5,7 +5,9 @@ namespace App\Models;
 use App\Enums\AuditEvent;
 use Database\Factories\AuditLogFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -28,9 +30,25 @@ use LogicException;
 class AuditLog extends Model
 {
     /** @use HasFactory<AuditLogFactory> */
-    use HasFactory;
+    use HasFactory, MassPrunable;
 
     public const UPDATED_AT = null;
+
+    /**
+     * Durée de conservation des entrées (C8, critère 21).
+     */
+    public const RETENTION_MONTHS = 12;
+
+    /**
+     * Entrées à purger, supprimées par lots par « model:prune » (tâche
+     * quotidienne cron/daily.php, ADR 0006).
+     *
+     * @return Builder<AuditLog>
+     */
+    public function prunable(): Builder
+    {
+        return static::query()->where('created_at', '<', now()->subMonths(self::RETENTION_MONTHS));
+    }
 
     /**
      * Get the attributes that should be cast.

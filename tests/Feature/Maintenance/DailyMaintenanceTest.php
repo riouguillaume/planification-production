@@ -1,0 +1,142 @@
+<?php
+
+namespace Tests\Feature\Maintenance;
+
+use App\Actions\Accounts\AnonymizeDeactivatedAccounts;
+use App\Enums\AuditEvent;
+use App\Models\AuditLog;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Process;
+use Tests\TestCase;
+
+/**
+ * Tâche quotidienne (ADR 0006) : purge du journal (critère 21, C8),
+ * anonymisation des comptes désactivés (Q3), jetons expirés.
+ */
+class DailyMaintenanceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_journal_entries_older_than_12_months_are_purged_and_recent_ones_kept(): void
+    {
+        $old = AuditLog::factory()->create(['created_at' => now()->subMonths(12)->subDay()]);
+        $veryOld = AuditLog::factory()->create(['created_at' => now()->subYears(3)]);
+        $recent = AuditLog::factory()->create(['created_at' => now()->subMonths(12)->addDay()]);
+        $today = AuditLog::factory()->create();
+
+        $this->artisan('app:daily-maintenance')->assertSuccessful();
+
+        $this->assertModelMissing($old);
+        $this->assertModelMissing($veryOld);
+        $this->assertModelExists($recent);
+        $this->assertModelExists($today);
+    }
+
+    public function test_accounts_deactivated_more_than_12_months_ago_are_anonymized(): void
+    {
+        $admin = User::factory()->superAdmin()->create();
+        $toAnonymize = User::factory()->withTwoFactor()->create([
+            'last_name' => 'Dupont',
+            'first_name' => 'Jean',
+            'email' => 'jean.dupont@damsteel.fr',
+            'deactivated_at' => now()->subMonths(12)->subDay(),
+            'deactivated_by' => $admin->id,
+        ]);
+        $recentlyDeactivated = User::factory()->create([
+            'last_name' => 'Martin',
+            'deactivated_at' => now()->subMonths(12)->addDay(),
+        ]);
+        $active = User::factory()->create(['last_name' => 'Durand']);
+        $log = AuditLog::factory()->create(['event' => AuditEvent::UserDeactivated, 'target_user_id' => $toAnonymize->id]);
+        DB::table('password_reset_tokens')->insert([
+            'email' => 'jean.dupont@damsteel.fr', 'token' => 'empreinte', 'created_at' => now(),
+        ]);
+
+        $this->artisan('app:daily-maintenance')->assertSuccessful();
+
+        $toAnonymize->refresh();
+        $this->assertSame(AnonymizeDeactivatedAccounts::LAST_NAME, $toAnonymize->last_name);
+        $this->assertSame(AnonymizeDeactivatedAccounts::FIRST_NAME, $toAnonymize->first_name);
+        $this->assertSame('compte-'.$toAnonymize->id.'@anonymise.invalid', $toAnonymize->email);
+        $this->assertNotNull($toAnonymize->anonymized_at);
+        // L'identifiant et les liens sont conservés.
+        $this->assertSame($admin->id, $toAnonymize->deactivated_by);
+        $this->assertSame($toAnonymize->id, $log->fresh()->target_user_id);
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'jean.dupont@damsteel.fr']);
+        $this->assertDatabaseMissing('users', ['email' => 'jean.dupont@damsteel.fr']);
+
+        $this->assertSame('Martin', $recentlyDeactivated->fresh()->last_name);
+        $this->assertNull($recentlyDeactivated->fresh()->anonymized_at);
+        $this->assertSame('Durand', $active->fresh()->last_name);
+        $this->assertNull($active->fresh()->anonymized_at);
+    }
+
+    public function test_anonymization_is_idempotent(): void
+    {
+        $user = User::factory()->create(['deactivated_at' => now()->subYears(2)]);
+
+        $this->assertSame(1, app(AnonymizeDeactivatedAccounts::class)());
+        $anonymizedAt = $user->fresh()->anonymized_at;
+
+        $this->travel(1)->days();
+
+        $this->assertSame(0, app(AnonymizeDeactivatedAccounts::class)());
+        $this->assertEquals($anonymizedAt, $user->fresh()->anonymized_at);
+    }
+
+    public function test_expired_password_reset_tokens_are_deleted(): void
+    {
+        DB::table('password_reset_tokens')->insert([
+            ['email' => 'expire@damsteel.fr', 'token' => 'empreinte', 'created_at' => now()->subMinutes(61)],
+            ['email' => 'valide@damsteel.fr', 'token' => 'empreinte', 'created_at' => now()->subMinutes(30)],
+        ]);
+
+        $this->artisan('app:daily-maintenance')->assertSuccessful();
+
+        $this->assertSame(['valide@damsteel.fr'], DB::table('password_reset_tokens')->pluck('email')->all());
+    }
+
+    public function test_a_failing_task_fails_the_command_without_skipping_the_others(): void
+    {
+        config(['auth.passwords.cassé' => [
+            'provider' => 'users',
+            'table' => 'table_inexistante',
+            'expire' => 60,
+            'throttle' => 60,
+        ]]);
+        $old = AuditLog::factory()->create(['created_at' => now()->subYears(2)]);
+
+        $this->artisan('app:daily-maintenance')->assertFailed();
+
+        $this->assertModelMissing($old);
+    }
+
+    public function test_cron_script_runs_the_maintenance_and_returns_its_exit_code(): void
+    {
+        // Processus séparé, forcé sur la base de test : il ne voit pas la
+        // transaction du test, la base de test est vide de données.
+        $result = Process::path(base_path())
+            ->env([
+                'APP_ENV' => 'testing',
+                'DB_CONNECTION' => 'mysql',
+                'DB_DATABASE' => 'planification_test',
+                'DB_URL' => '',
+                'CACHE_STORE' => 'array',
+                'SESSION_DRIVER' => 'array',
+                'MAIL_MAILER' => 'array',
+            ])
+            ->timeout(120)
+            ->run([PHP_BINARY, 'cron/daily.php']);
+
+        $this->assertSame(0, $result->exitCode(), $result->output().$result->errorOutput());
+        $this->assertStringContainsString('Comptes anonymisés : 0.', $result->output());
+    }
+
+    public function test_cron_script_is_outside_the_public_directory(): void
+    {
+        $this->assertFileExists(base_path('cron/daily.php'));
+        $this->assertStringNotContainsString('cron', implode(',', scandir(public_path())));
+    }
+}

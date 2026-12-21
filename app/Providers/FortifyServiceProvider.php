@@ -5,9 +5,12 @@ namespace App\Providers;
 use App\Actions\Auth\AuthenticateUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
+use App\Enums\AuditEvent;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Responses\LoginResponse;
 use App\Http\Responses\PasswordResetLinkRequestedResponse;
+use App\Models\User;
+use App\Services\AuditLogger;
 use App\Services\LoginRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -85,6 +88,15 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(self::TWO_FACTOR_ATTEMPTS_PER_MINUTE)
                 ->by($request->session()->get('login.id').'|'.$request->ip())
                 ->response(function (Request $request, array $headers) {
+                    // Blocage sur le code TOTP : journalisé ici, le middleware
+                    // « throttle » n'émettant pas d'événement Lockout.
+                    app(AuditLogger::class)->record(
+                        AuditEvent::Lockout,
+                        null,
+                        User::find($request->session()->get('login.id')),
+                        ['reason' => 'two_factor'],
+                    );
+
                     $message = trans('auth.throttle', [
                         'seconds' => $headers['Retry-After'] ?? 60,
                         'minutes' => (int) ceil(($headers['Retry-After'] ?? 60) / 60),

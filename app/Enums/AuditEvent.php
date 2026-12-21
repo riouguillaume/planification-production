@@ -43,6 +43,10 @@ enum AuditEvent: string
     // Q8
     case UserReactivated = 'user.reactivated';
 
+    // Blocage temporaire après trop d'échecs (P6, C4, R2), sur le mot de
+    // passe ou le code TOTP (metadata.reason). Prévu par la conception § 2.5.
+    case Lockout = 'auth.lockout';
+
     public function label(): string
     {
         return match ($this) {
@@ -64,6 +68,7 @@ enum AuditEvent: string
             self::PasswordChanged => 'Mot de passe modifié',
             self::RecoveryCodesRegenerated => 'Codes de secours régénérés',
             self::UserReactivated => 'Compte réactivé',
+            self::Lockout => 'Tentatives temporairement bloquées',
         };
     }
 }
