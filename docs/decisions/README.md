@@ -13,4 +13,4 @@ Une décision n'est jamais modifiée après acceptation : si elle change, un nou
 | 0005 | Configuration MySQL : InnoDB imposé, compte dédié, tests sur MySQL | Acceptée |
 | 0006 | Traitements différés et planifiés sans processus persistant | Acceptée |
 | 0007 | Modèle d'autorisation | Acceptée |
-| 0008 | En-têtes de sécurité HTTP et CSP stricte | Proposée |
+| 0008 | En-têtes de sécurité HTTP et CSP stricte | Acceptée |

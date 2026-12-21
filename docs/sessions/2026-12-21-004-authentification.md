@@ -37,7 +37,7 @@ Spécification 001 : C1-C11, Q1-Q9, A1-A2, R1-R11, D1-D5, M1-M5. ADR 0004 (Forti
 | `composer audit`, `npm audit --omit=dev` | Aucune vulnérabilité (exécutés par les agents) |
 | `curl -I` `/login` et une URL inexistante | En-têtes CSP, X-Frame-Options, nosniff, Referrer-Policy présents ; pas de `X-Powered-By` |
 | Rendu visuel, lecture du QR code, envoi SMTP réel, temps de réponse, concurrence réelle | **Non exécutés** |
-| Validation fonctionnelle par l'utilisateur (étape 14) | **Recette validée par l'utilisateur** le 2026-12-21, écarts 1 et 2 acceptés |
+| Validation fonctionnelle par l'utilisateur (étape 14) | **Non exécutée** : recette utilisateur en attente (correction de l'utilisateur, session 005). Écarts 1 et 2 acceptés |
 
 ## Problèmes rencontrés
 
@@ -68,14 +68,14 @@ Préalable (PowerShell, à la racine) : `$env:Path = "C:\wamp64\bin\php\php8.3.6
 
 ## Prochaine étape
 
-Recette validée et fusion de `feat/authentification` dans `main` autorisée par l'utilisateur (2026-12-21). Suite : dépôt distant, ADR 0008, spécification 002 (planification).
+Fusion de `feat/authentification` dans `main` autorisée par l'utilisateur (2026-12-21). Recette utilisateur en attente. Suite : recette, dépôt distant, spécification 002 (planification).
 
 ## Consignes de reprise
 
 1. Lancer `/debut-session`.
 2. S'assurer que la conversation de cadrage n'écrit pas dans le dépôt en même temps.
 3. PHP n'est peut-être pas dans le PATH : `C:\wamp64\bin\php\php8.3.6\php.exe`, `XDEBUG_MODE=off`.
-4. L'authentification est terminée et dans `main` ; toute évolution passe par une nouvelle branche.
+4. L'authentification est développée, 349 tests réussis, recette utilisateur en attente, dans `main` ; ne pas la noter terminée avant la recette de l'utilisateur.
 5. Ne jamais utiliser `--env=testing` avec une commande de base.
 
 ## Message de commit proposé

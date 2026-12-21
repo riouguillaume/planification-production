@@ -1,7 +1,7 @@
 # 0008 — En-têtes de sécurité HTTP et CSP stricte
 
 - Date : 2026-12-21
-- Statut : Proposée (appliquée sur `feat/authentification` à la suite de l'audit de sécurité ; à valider par l'utilisateur)
+- Statut : Acceptée (par l'utilisateur le 2026-12-21, session 005)
 
 ## Contexte
 

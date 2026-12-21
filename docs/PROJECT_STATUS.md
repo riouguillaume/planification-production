@@ -4,7 +4,7 @@ Dernière mise à jour : 2026-12-21 (session 004, Claude Code)
 
 ## Phase courante
 
-Phase 5 (développement). **Authentification terminée** : recette validée par l'utilisateur le 2026-12-21 (étape 14), fusionnée dans `main`. Prochain sujet : spécification 002 (planification des OF).
+Phase 5 (développement). **Authentification développée, 349 tests réussis, recette utilisateur en attente** (étape 14 de `/fonctionnalite` non faite), fusionnée dans `main` le 2026-12-21. Prochain sujet : spécification 002 (planification des OF), lot A.
 
 ## Terminé
 
@@ -13,7 +13,7 @@ Phase 5 (développement). **Authentification terminée** : recette validée par 
 - Phase 2 : socle documentaire, agents et commandes en place et vérifiés dans Claude Code (ADR 0002).
 - Phase 3 : squelette Laravel 13.48.0 dans `main` (`81273a5`), VirtualHost `planification.local` sur `public/`, Apache en PHP 8.3.6, bases `planification_dev` et `planification_test`, compte MySQL dédié, InnoDB imposé (ADR 0005). Fuseau : stockage UTC, affichage Europe/Paris.
 - Aperçu du besoin et première maquette ; design system aux couleurs de Damsteel validé (ajusté le 2026-12-21 : bouton principal `#EC6608` / texte `#111111`).
-- **Authentification** (session 004), étapes 1 à 14 de `/fonctionnalite`, recette validée par l'utilisateur le 2026-12-21, fusionnée dans `main` :
+- **Authentification** (session 004), développée, 349 tests réussis, recette utilisateur en attente. Étapes 1 à 13 de `/fonctionnalite` faites, fusionnée dans `main` le 2026-12-21 ; écarts 1 et 2 acceptés par l'utilisateur :
   - spécification 001 validée (critères 1 à 25, décisions C1-C11, Q1-Q9, R1-R11, D1-D5, M1-M5) ; conception, schéma, ADR 0006 et 0007 ;
   - lots 0 à 9 développés et commités ; corrections issues de la revue de code et de l'audit de sécurité ; décisions M1 à M4 ; ajustements de design ;
   - vérifié le 2026-12-21 : `php artisan test` **349 tests réussis (4871 assertions)**, Pint réussi, `npm run build` réussi, `composer audit` et `npm audit --omit=dev` sans vulnérabilité, en-têtes de sécurité présents sur `/login` et sur une 404 (`curl`).
@@ -33,7 +33,7 @@ Phase 5 (développement). **Authentification terminée** : recette validée par 
 
 | Fonctionnalité | État |
 |---|---|
-| Authentification (mot de passe + TOTP obligatoire, rôles, gestion des comptes, journal, installation) | **Terminée** : recette validée le 2026-12-21, dans `main`. Non déployée |
+| Authentification (mot de passe + TOTP obligatoire, rôles, gestion des comptes, journal, installation) | Développée, 349 tests réussis, **recette utilisateur en attente**. Dans `main`, non déployée |
 
 ## Blocages
 
@@ -56,6 +56,5 @@ Aucun.
 ## Prochaine action recommandée
 
 1. Décider du dépôt distant : le code n'existe que sur le poste.
-2. Valider ou rejeter l'ADR 0008 (en-têtes de sécurité).
 3. Instruire la spécification 002 (planification des OF) avec `/fonctionnalite`.
 4. Créer un second super administrateur dès la mise en service.

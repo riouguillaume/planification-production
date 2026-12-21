@@ -2,8 +2,7 @@
 
 ## À faire maintenant
 
-- [ ] Valider ou rejeter l'ADR 0008 (en-têtes de sécurité HTTP)
-- [ ] Supprimer la branche `feat/authentification`, fusionnée dans `main` (sur accord)
+- [ ] **Recette utilisateur de l'authentification** (procédure : `sessions/2026-12-21-004-authentification.md`) — non faite au 2026-12-21
 - [ ] Décider du dépôt distant (GitHub privé ou autre) : le code n'existe que sur le poste
 - [ ] Poste : bloquer les ports 3306 et 3307 au pare-feu, ou `bind-address=127.0.0.1` (AN-001)
 
@@ -36,4 +35,5 @@
 - [x] Branches fusionnées supprimées : `chore/squelette-laravel`, `docs/fin-session-002`, `docs/mise-a-jour-etat-session-002`
 - [x] Authentification : spécification validée (critères 1 à 25), conception, ADR 0006 et 0007 (session 004)
 - [x] Authentification : lots 0 à 9, revue de code, audit de sécurité, corrections, décisions M1 à M4 (session 004 ; 349 tests réussis)
-- [x] Authentification : recette validée par l'utilisateur, écarts acceptés, fusion dans `main` (2026-12-21)
+- [x] Authentification : développée, 349 tests réussis, recette utilisateur en attente ; écarts acceptés ; fusion dans `main` (2026-12-21)
+- [x] ADR 0008 (en-têtes de sécurité) acceptée ; branche `feat/authentification` supprimée (session 005)

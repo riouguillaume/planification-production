@@ -160,7 +160,7 @@ Critères ajoutés, rédigés par Claude à partir des décisions D3 et D4 de l'
 
 ### Recette (2026-12-21, session 004)
 
-Recette validée par l'utilisateur le 2026-12-21 (étape 14 de `/fonctionnalite`). Écarts acceptés : la commande `app:reset-two-factor` refuse un compte désactivé ou non activé (comme la réinitialisation par un administrateur, M4) ; au survol, liens et boutons secondaires restent en `#C55305` (contraste).
+Fonctionnalité développée, 349 tests réussis, recette utilisateur en attente (étape 14 de `/fonctionnalite` non faite ; correction de l'utilisateur du 2026-12-21, session 005). Écarts acceptés par l'utilisateur : la commande `app:reset-two-factor` refuse un compte désactivé ou non activé (comme la réinitialisation par un administrateur, M4) ; au survol, liens et boutons secondaires restent en `#C55305` (contraste).
 
 ## 5. Critères d'acceptation
 
