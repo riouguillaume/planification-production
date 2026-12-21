@@ -1,6 +1,6 @@
 /*
  * Préparation des tests en navigateur (ADR 0011) :
- * 1. migrations (non destructives) et E2eSeeder sur planification_test ;
+ * 1. migrations (non destructives) et E2eSeeder sur planification_e2e ;
  * 2. connexion réelle (mot de passe puis code TOTP) et enregistrement de la
  *    session dans tests/e2e/.auth/user.json (ignoré par Git).
  */

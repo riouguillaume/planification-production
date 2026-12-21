@@ -22,7 +22,7 @@ Faut-il un outil de test en navigateur réel, et lequel, sans rien ajouter à l'
 Playwright (`@playwright/test` 1.66.1), dépendance **de développement** uniquement, avec le Chrome du poste.
 
 - Tests dans `tests/e2e/`, commande `npm run test:e2e` (build puis tests).
-- Serveur PHP intégré sur `127.0.0.1:8010`, base **`planification_test`** imposée par variable d'environnement ; `E2eSeeder` refuse toute base dont le nom ne se termine pas par `_test` et tout environnement autre que local ou test.
+- Serveur PHP intégré sur `127.0.0.1:8010`, base **`planification_e2e`**, dédiée (créée le 2026-12-21 avec les mêmes droits que les autres bases pour le compte `planification`), imposée par variable d'environnement ; `E2eSeeder` refuse toute base dont le nom ne se termine pas par `_e2e` et tout environnement autre que local ou test.
 - Connexion réelle (mot de passe et TOTP) ; mot de passe et secret TOTP du compte de test tirés au hasard à chaque exécution, jamais écrits dans le dépôt ; session enregistrée dans `tests/e2e/.auth/` (ignoré par Git).
 - Deux profils : bureau (1440 × 900) et tablette (1024 × 768, toucher).
 
@@ -35,7 +35,7 @@ Playwright (`@playwright/test` 1.66.1), dépendance **de développement** unique
 
 ## Conséquences
 
-- Les tests en navigateur partagent `planification_test` avec PHPUnit : **ne jamais lancer les deux suites en même temps** (`TESTING.md`). `php artisan test` vide la base au démarrage ; `test:e2e` la remigre (migrations non destructives) et la réensemence.
+- Base distincte de PHPUnit : les deux suites peuvent tourner en même temps. `test:e2e` migre la base (migrations non destructives) et la réensemence sans rien supprimer ; les données de test s'y accumulent (OF « E2E-… »), sans effet sur les autres bases.
 - Durée de l'ordre de la minute : `npm run test:e2e` s'ajoute aux vérifications de fin de sous-lot touchant la frise, pas à chaque commit.
 - Une mise à jour de Chrome peut casser la compatibilité : mettre à jour `@playwright/test` en conséquence.
 - Réduit la dette DT-006 (mise en page non testée) pour la frise.

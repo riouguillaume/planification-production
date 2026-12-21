@@ -19,7 +19,8 @@ use RuntimeException;
  *
  * Lancé par tests/e2e/global-setup.js, jamais à la main. Double garde :
  * environnement local ou de test, et base dont le nom se termine par
- * « _test » (la base de développement n'est jamais touchée).
+ * « _e2e » (base dédiée : ni la base de développement ni celle de
+ * PHPUnit ne sont touchées).
  *
  * Le mot de passe et le secret TOTP du compte de test sont tirés au hasard
  * à chaque exécution par le script Playwright et transmis par les variables
@@ -44,8 +45,8 @@ class E2eSeeder extends Seeder
 
         $database = (string) DB::connection()->getDatabaseName();
 
-        if (! str_ends_with($database, '_test')) {
-            throw new RuntimeException("Base « {$database} » refusée : les tests en navigateur n'utilisent qu'une base « _test ».");
+        if (! str_ends_with($database, '_e2e')) {
+            throw new RuntimeException("Base « {$database} » refusée : les tests en navigateur n'utilisent qu'une base « _e2e ».");
         }
 
         $password = (string) env('E2E_PASSWORD', '');

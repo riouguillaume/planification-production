@@ -4,9 +4,9 @@ import { e2eEnvironment, E2E_PORT } from './tests/e2e/support/environment.js';
 /*
  * Tests en navigateur (ADR 0011) : gestes de la frise et mise en page.
  * Chrome installé sur le poste (channel « chrome ») : aucun navigateur
- * téléchargé. Serveur PHP intégré sur 127.0.0.1:8010, base planification_test
+ * téléchargé. Serveur PHP intégré sur 127.0.0.1:8010, base planification_e2e
  * (jamais la base de développement : voir support/environment.js et
- * E2eSeeder). Ne jamais lancer en même temps que `php artisan test`.
+ * E2eSeeder).
  */
 export default defineConfig({
     testDir: 'tests/e2e',
@@ -36,7 +36,8 @@ export default defineConfig({
         command: `"${process.env.PHP_BINARY ?? 'C:/wamp64/bin/php/php8.3.6/php.exe'}" -S 127.0.0.1:${E2E_PORT} -t . ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
         // Le routeur de Laravel sert le dossier courant : il doit être public/.
         cwd: 'public',
-        url: `http://127.0.0.1:${E2E_PORT}/login`,
+        // Fichier statique : la base peut ne pas être encore migrée (global-setup).
+        url: `http://127.0.0.1:${E2E_PORT}/robots.txt`,
         env: e2eEnvironment(),
         reuseExistingServer: false,
         timeout: 30_000,
