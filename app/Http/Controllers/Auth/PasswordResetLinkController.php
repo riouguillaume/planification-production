@@ -6,6 +6,7 @@ use App\Http\Responses\PasswordResetLinkRequestedResponse;
 use App\Models\User;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Controllers\PasswordResetLinkController as FortifyPasswordResetLinkController;
@@ -25,11 +26,26 @@ use Throwable;
  *
  * Le broker garde ses protections : jeton haché, 60 minutes, usage unique,
  * un seul envoi par minute et par compte, durée de traitement constante.
+ *
+ * Durcissement technique : 5 demandes par minute et par adresse IP. Au-delà,
+ * la demande est ignorée avec la même réponse, pour ne rien révéler.
  */
 class PasswordResetLinkController extends FortifyPasswordResetLinkController
 {
+    public const MAX_REQUESTS_PER_IP = 5;
+
+    private const DECAY_SECONDS = 60;
+
     public function store(SendPasswordResetLinkRequest $request): Responsable
     {
+        $ipKey = 'forgot-password-ip|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($ipKey, self::MAX_REQUESTS_PER_IP)) {
+            return new PasswordResetLinkRequestedResponse;
+        }
+
+        RateLimiter::hit($ipKey, self::DECAY_SECONDS);
+
         $email = Str::lower((string) $request->input(Fortify::email()));
 
         $this->broker()->sendResetLink(

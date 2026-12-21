@@ -12,8 +12,8 @@ use Tests\Concerns\InteractsWithTwoFactor;
 use Tests\TestCase;
 
 /**
- * Session et cookies : critères 9 et 11 (P7, P7 bis), contrôle du compte
- * actif à chaque requête (EnsureAccountIsActive).
+ * Session et cookies : critères 9, 11 et 25 (P7, P7 bis, D4), contrôle du
+ * compte actif à chaque requête (EnsureAccountIsActive).
  */
 class SessionTest extends TestCase
 {
@@ -152,6 +152,68 @@ class SessionTest extends TestCase
             ->get('/')
             ->assertRedirect(route('login'));
         $this->assertGuest();
+    }
+
+    public function test_remember_cookie_issued_29_days_ago_is_accepted(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $cookie = $this->rememberedLogin($user);
+
+        $this->travel(29)->days();
+
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
+            ->get('/')
+            ->assertOk();
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_remember_cookie_issued_31_days_ago_is_refused_even_if_presented(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $cookie = $this->rememberedLogin($user);
+
+        $this->travel(31)->days();
+
+        // Le navigateur présente encore le cookie (horloge du poste modifiée, cookie copié...).
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
+            ->get('/')
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_a_new_remembered_login_after_expiry_issues_a_fresh_cookie(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $oldCookie = $this->rememberedLogin($user);
+
+        $this->travel(31)->days();
+        $this->startNewBrowserSession();
+
+        $newCookie = $this->rememberedLogin($user);
+        $this->assertNotSame($oldCookie->getValue(), $newCookie->getValue());
+        $this->assertEqualsWithDelta(now()->getTimestamp(), $user->fresh()->remember_token_issued_at->getTimestamp(), 5);
+
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($newCookie->getName(), $newCookie->getValue())
+            ->get('/')
+            ->assertOk();
+        $this->assertAuthenticatedAs($user);
+    }
+
+    /**
+     * Connexion complète (mot de passe et TOTP) avec « Rester connecté ».
+     */
+    private function rememberedLogin(User $user): Cookie
+    {
+        $this->submitPassword($user, remember: true);
+        $cookie = $this->recallerCookie(
+            $this->submitTwoFactor(['code' => $this->currentOtp($user)])->headers->getCookies()
+        );
+        $this->assertNotNull($cookie);
+
+        return $cookie;
     }
 
     /**

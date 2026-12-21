@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Responses\PasswordResetLinkRequestedResponse;
 use App\Models\User;
 use App\Notifications\ResetPasswordNotification;
@@ -228,9 +229,43 @@ class PasswordResetTest extends TestCase
         $this->assertFalse(Hash::check(self::NEW_PASSWORD, $user->fresh()->password));
     }
 
-    private function requestLink(string $email): TestResponse
+    public function test_requests_are_limited_per_ip_with_the_same_response(): void
     {
-        return $this->from(route('password.request'))
+        Notification::fake();
+
+        $this->assertSame(5, PasswordResetLinkController::MAX_REQUESTS_PER_IP);
+
+        for ($i = 1; $i <= 5; $i++) {
+            $this->requestLink("inconnu{$i}@example.com", '10.0.0.7');
+            $this->flushSession();
+        }
+
+        // 6e demande depuis la même adresse : même réponse, aucun e-mail.
+        $user = User::factory()->withTwoFactor()->create();
+        $response = $this->requestLink($user->email, '10.0.0.7');
+
+        $response->assertRedirect(route('password.request'));
+        $response->assertSessionHas('status', PasswordResetLinkRequestedResponse::message());
+        $response->assertSessionHasNoErrors();
+        Notification::assertNothingSent();
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
+
+        // Une autre adresse IP n'est pas concernée.
+        $this->flushSession();
+        $this->requestLink($user->email, '10.0.0.8');
+        Notification::assertSentTo($user, ResetPasswordNotification::class);
+
+        // La limite est temporaire.
+        $this->travel(61)->seconds();
+        $other = User::factory()->withTwoFactor()->create();
+        $this->requestLink($other->email, '10.0.0.7');
+        Notification::assertSentTo($other, ResetPasswordNotification::class);
+    }
+
+    private function requestLink(string $email, string $ip = '127.0.0.1'): TestResponse
+    {
+        return $this->withServerVariables(['REMOTE_ADDR' => $ip])
+            ->from(route('password.request'))
             ->post(route('password.email'), ['email' => $email]);
     }
 

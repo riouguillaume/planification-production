@@ -71,6 +71,7 @@ users.email ··· account_activation_tokens.email
 | `two_factor_recovery_codes` | `TEXT` | oui | `NULL` | Codes de secours, liste JSON chiffrée par Fortify |
 | `two_factor_confirmed_at` | `TIMESTAMP` | oui | `NULL` | Confirmation du TOTP par un premier code (P4). Nulle = accès limité à l'activation du TOTP (critère 2) |
 | `remember_token` | `VARCHAR(100)` | oui | `NULL` | Jeton « Rester connecté » (P7 bis) |
+| `remember_token_issued_at` | `TIMESTAMP` | oui | `NULL` | Date d'émission du jeton « Rester connecté » (D4, critère 25). Un jeton de plus de 30 jours, ou sans date, n'est plus reconnu par le serveur ; un nouveau jeton est émis à la connexion suivante avec « Rester connecté ». Ajoutée au lot 5 bis |
 | `created_at`, `updated_at` | `TIMESTAMP` | oui | `NULL` | Horodatages Eloquent |
 
 Contraintes et index :
@@ -171,7 +172,7 @@ Codes d'événement issus de P10 (seuls ceux-là sont exigés par la spécificat
 | `user.deactivated` | Désactivation de compte |
 | `user.role_changed` | Changement de rôle |
 
-Codes ajoutés après les décisions Q4, R3, R5, R8 et Q8 (liste complète dans `App\Enums\AuditEvent`) : `user.activated`, `auth.password_reset`, `two_factor.recovery_code_used`, `user.sessions_closed` (R7, à distance ou ses propres autres sessions), `installation.completed`, `user.activation_link_resent`, `user.updated` (R3), `user.password_invalidated` (R5), `auth.password_changed` et `two_factor.recovery_codes_regenerated` (R8), `user.reactivated` (Q8). La reconnexion par « Rester connecté » (R9) utilise `auth.login_succeeded` avec `metadata.remembered = true`.
+Codes ajoutés après les décisions Q4, R3, R5, R8 et Q8 (liste complète dans `App\Enums\AuditEvent`) : `user.activated`, `auth.password_reset`, `two_factor.recovery_code_used`, `user.sessions_closed` (R7, à distance ou ses propres autres sessions), `installation.completed`, `user.activation_link_resent`, `user.updated` (R3), `user.password_invalidated` (R5), `auth.password_changed` et `two_factor.recovery_codes_regenerated` (R8), `user.reactivated` (Q8), `auth.lockout` (blocage temporaire après trop d'échecs ; `metadata.reason` : `password` pour le formulaire de connexion, `two_factor` pour la limite compte + IP, `two_factor_account` pour la limite par compte seul de la décision D3). La reconnexion par « Rester connecté » (R9) utilise `auth.login_succeeded` avec `metadata.remembered = true`.
 
 Interdit dans `metadata`, `user_agent` et tout champ du journal : mot de passe (même erroné), jeton d'activation ou de réinitialisation, secret ou code TOTP, code de secours, contenu de session, `remember_token`.
 
@@ -261,6 +262,7 @@ Usage normal : moins de 10 % d'une base de 1 Go.
 | `2026_12_21_100000_adapt_users_table_for_authentication.php` | Supprime `name` et `email_verified_at` (autorisé par l'utilisateur, table vide) ; ajoute `last_name`, `first_name`, `role`, les trois colonnes TOTP, `activated_at`, `deactivated_at`, `deactivated_by` (FK `RESTRICT`), `anonymized_at` ; `password` rendu nullable ; index `(role, deactivated_at)` ; contrainte `users_role_check` (MySQL seulement). `down()` : inverse, `name` recréée nullable. |
 | `2026_12_21_100001_create_account_activation_tokens_table.php` | Table des jetons d'activation. |
 | `2026_12_21_100002_create_audit_logs_table.php` | Journal d'audit, quatre index et deux FK `RESTRICT`, sans colonne e-mail (Q5). |
+| `2026_12_21_100003_add_remember_token_issued_at_to_users_table.php` | Lot 5 bis (D4) : ajout de `users.remember_token_issued_at`, nullable, sans perte de données. `down()` : suppression de la colonne. Limite : le jeton étant commun à tous les appareils d'un compte (Q7), les 30 jours courent depuis l'émission du jeton, pas depuis la pose de chaque cookie ; un cookie posé plus tard sur un second appareil expire donc plus tôt. |
 
 La migration des colonnes TOTP de Fortify et celle de la table des passkeys n'ont pas été publiées. Réactivation (Q8) : aucune colonne dédiée, `deactivated_at` et `deactivated_by` sont remis à `NULL` ; l'historique reste dans le journal. Réversibilité vérifiée par le test `tests/Feature/Database/AuthenticationMigrationsTest.php` (base de test).
 

@@ -35,6 +35,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property int|null $deactivated_by
  * @property Carbon|null $anonymized_at
  * @property Carbon|null $two_factor_confirmed_at
+ * @property Carbon|null $remember_token_issued_at
  */
 #[Fillable(['last_name', 'first_name', 'email'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
@@ -57,7 +58,42 @@ class User extends Authenticatable
             'deactivated_at' => 'datetime',
             'anonymized_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
+            'remember_token_issued_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Chaque nouveau jeton « Rester connecté » (connexion, déconnexion,
+     * fermeture des sessions) note sa date d'émission (D4).
+     *
+     * @param  string  $value
+     */
+    public function setRememberToken(#[\SensitiveParameter] $value): void
+    {
+        parent::setRememberToken($value);
+
+        $this->remember_token_issued_at = now();
+    }
+
+    /**
+     * Un jeton « Rester connecté » émis il y a plus de 30 jours (durée du
+     * garde web) n'est plus reconnu, même si le navigateur présente encore
+     * son cookie (D4, critère 25). Laravel en émet alors un nouveau à la
+     * connexion suivante avec « Rester connecté ».
+     *
+     * Le jeton étant commun à tous les appareils du compte, la durée court
+     * depuis son émission et non depuis la pose de chaque cookie.
+     */
+    public function getRememberToken(): ?string
+    {
+        $lifetimeMinutes = (int) config('auth.guards.web.remember');
+
+        if ($this->remember_token_issued_at === null
+            || $this->remember_token_issued_at->lt(now()->subMinutes($lifetimeMinutes))) {
+            return null;
+        }
+
+        return parent::getRememberToken();
     }
 
     /**

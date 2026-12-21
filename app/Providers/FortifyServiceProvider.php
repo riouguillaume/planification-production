@@ -7,20 +7,25 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Enums\AuditEvent;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Auth\TwoFactorAuthenticatedSessionController;
 use App\Http\Responses\LoginResponse;
 use App\Http\Responses\PasswordResetLinkRequestedResponse;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\LoginRateLimiter;
+use App\Services\TwoFactorAccountRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Controllers\PasswordResetLinkController as FortifyPasswordResetLinkController;
+use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticatedSessionController as FortifyTwoFactorAuthenticatedSessionController;
 use Laravel\Fortify\LoginRateLimiter as FortifyLoginRateLimiter;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -51,6 +56,9 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->bind(FortifyPasswordResetLinkController::class, PasswordResetLinkController::class);
         $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, PasswordResetLinkRequestedResponse::class);
         $this->app->bind(FailedPasswordResetLinkRequestResponse::class, PasswordResetLinkRequestedResponse::class);
+
+        // Étape TOTP : limite des échecs par compte seul (D3, critère 24).
+        $this->app->bind(FortifyTwoFactorAuthenticatedSessionController::class, TwoFactorAuthenticatedSessionController::class);
     }
 
     /**
@@ -79,11 +87,19 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
-     * Limitation des codes TOTP (C4, critère 17). Les échecs du mot de passe
-     * sont limités par App\Services\LoginRateLimiter.
+     * Limitation des codes TOTP (C4, critère 17 ; D3, critère 24). Les échecs
+     * du mot de passe sont limités par App\Services\LoginRateLimiter.
      */
     private function configureRateLimiting(): void
     {
+        // D3 : chaque code refusé compte pour la limite par compte seul,
+        // vérifiée par App\Http\Controllers\Auth\TwoFactorAuthenticatedSessionController.
+        Event::listen(TwoFactorAuthenticationFailed::class, function (TwoFactorAuthenticationFailed $event): void {
+            if ($event->user instanceof User) {
+                app(TwoFactorAccountRateLimiter::class)->recordFailure($event->user);
+            }
+        });
+
         RateLimiter::for('two-factor', function (Request $request) {
             return Limit::perMinute(self::TWO_FACTOR_ATTEMPTS_PER_MINUTE)
                 ->by($request->session()->get('login.id').'|'.$request->ip())

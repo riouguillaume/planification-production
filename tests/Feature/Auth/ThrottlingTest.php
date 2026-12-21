@@ -2,14 +2,18 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Enums\AuditEvent;
+use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\LoginRateLimiter;
+use App\Services\TwoFactorAccountRateLimiter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\InteractsWithTwoFactor;
 use Tests\TestCase;
 
 /**
- * Limitation des tentatives : critères 5 et 17 (C4), limite par IP (R2).
+ * Limitation des tentatives : critères 5 et 17 (C4), limite par IP (R2),
+ * limite des codes TOTP par compte seul (D3, critère 24).
  */
 class ThrottlingTest extends TestCase
 {
@@ -154,5 +158,82 @@ class ThrottlingTest extends TestCase
 
         $this->submitTwoFactor(['code' => $this->currentOtp($user)])->assertRedirect('/');
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_totp_is_locked_after_ten_failures_in_fifteen_minutes_whatever_the_ip(): void
+    {
+        $this->assertSame(10, TwoFactorAccountRateLimiter::MAX_FAILURES);
+        $this->assertSame(900, TwoFactorAccountRateLimiter::DECAY_SECONDS);
+
+        $user = User::factory()->withTwoFactor()->create();
+        $this->submitPassword($user);
+
+        // 10 échecs depuis 10 adresses différentes : la limite compte + IP n'est jamais atteinte.
+        for ($i = 1; $i <= 10; $i++) {
+            $this->submitTwoFactor(['code' => '000000'], ip: "10.0.1.{$i}")
+                ->assertSessionHasErrors('code');
+            $this->assertStringStartsNotWith('Trop de tentatives.', $this->sessionError('code'));
+            $this->travel(60)->seconds();
+        }
+
+        // 11e tentative depuis une nouvelle adresse, avec un code valide : refusée.
+        $this->submitTwoFactor(['code' => $this->currentOtp($user)], ip: '10.0.2.1')
+            ->assertRedirect(route('two-factor.login'));
+        $this->assertStringStartsWith('Trop de tentatives.', $this->sessionError('code'));
+        $this->assertGuest();
+
+        $lockout = AuditLog::query()->where('event', AuditEvent::Lockout)->sole();
+        $this->assertSame($user->id, $lockout->target_user_id);
+        $this->assertNull($lockout->actor_id);
+        $this->assertSame(['reason' => 'two_factor_account'], $lockout->metadata);
+        $this->assertSame('10.0.2.1', $lockout->ip_address);
+    }
+
+    public function test_totp_account_lock_is_temporary(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $this->submitPassword($user);
+
+        for ($i = 1; $i <= 10; $i++) {
+            $this->submitTwoFactor(['code' => '000000'], ip: "10.0.1.{$i}");
+        }
+
+        $this->travel(TwoFactorAccountRateLimiter::DECAY_SECONDS + 1)->seconds();
+
+        // Les 15 minutes écoulées, le code est de nouveau examiné (le défi
+        // TOTP de la session reste en cours).
+        $this->submitTwoFactor(['code' => $this->currentOtp($user)], ip: '10.0.2.1')->assertRedirect('/');
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_nine_totp_failures_do_not_lock_the_account(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $this->submitPassword($user);
+
+        for ($i = 1; $i <= 9; $i++) {
+            $this->submitTwoFactor(['code' => '000000'], ip: "10.0.1.{$i}");
+        }
+
+        $this->submitTwoFactor(['code' => $this->currentOtp($user)], ip: '10.0.2.1')->assertRedirect('/');
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_totp_account_lock_does_not_affect_another_account(): void
+    {
+        $locked = User::factory()->withTwoFactor()->create();
+        $other = User::factory()->withTwoFactor()->create();
+
+        $limiter = app(TwoFactorAccountRateLimiter::class);
+        for ($i = 1; $i <= 10; $i++) {
+            $limiter->recordFailure($locked);
+        }
+
+        $this->assertTrue($limiter->tooManyFailures($locked));
+        $this->assertFalse($limiter->tooManyFailures($other));
+
+        $this->submitPassword($other);
+        $this->submitTwoFactor(['code' => $this->currentOtp($other)])->assertRedirect('/');
+        $this->assertAuthenticatedAs($other);
     }
 }
