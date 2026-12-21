@@ -48,16 +48,19 @@ class PlanningWindowQuery
                 ))
                 ->orderBy('start_half_day')
                 ->orderBy('id')
-                ->get(['id', 'manufacturing_order_id', 'operation_type_id', 'start_half_day', 'end_half_day']);
+                ->get(['id', 'manufacturing_order_id', 'operation_type_id', 'start_half_day', 'end_half_day', 'version']);
 
-            // Types référencés, actifs ou archivés, avec leur nom et leur
-            // couleur actuels (C-8, C-42).
-            $types = $operations->isEmpty()
-                ? new Collection
-                : OperationType::query()
-                    ->whereIn('id', $operations->pluck('operation_type_id')->unique()->values())
-                    ->orderBy('id')
-                    ->get();
+            // Tous les types actifs (palette, LD1) et les types archivés
+            // référencés par les opérations renvoyées (C-42), avec leur nom
+            // et leur couleur actuels (C-8), triés par nom (lots D et E, § 2).
+            $referencedTypeIds = $operations->pluck('operation_type_id')->unique()->values();
+            $types = OperationType::query()
+                ->where(fn ($query) => $query
+                    ->whereNull('archived_at')
+                    ->when($referencedTypeIds->isNotEmpty(), fn ($query) => $query->orWhereIn('id', $referencedTypeIds)))
+                ->orderBy('name')
+                ->orderBy('id')
+                ->get();
 
             return [
                 'manufacturing_orders' => $orders,

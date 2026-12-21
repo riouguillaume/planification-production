@@ -98,4 +98,19 @@ class HalfDayTest extends TestCase
         $this->assertSame(19794, HalfDay::today());
         $this->assertSame(19782, HalfDay::currentWeekStart());
     }
+
+    /**
+     * LD9 : libellés lisibles du journal, en français, end exclusif.
+     */
+    public function test_labels_a_half_day_and_a_period_in_french(): void
+    {
+        $this->assertSame('lun. 4 janv. 2027 matin', HalfDay::label(19726));
+        $this->assertSame('sam. 9 janv. 2027 après-midi', HalfDay::label(19737));
+        $this->assertSame('le lun. 4 janv. 2027 matin', HalfDay::periodLabel(19726, 19727));
+        $this->assertSame(
+            'du lun. 21 déc. 2026 matin au mar. 22 déc. 2026 après-midi',
+            HalfDay::periodLabel(HalfDay::fromDate('2026-12-21'), HalfDay::fromDate('2026-12-23')),
+        );
+        $this->assertSame('le dim. 2 janv. 2000 après-midi', HalfDay::periodLabel(-1, 0));
+    }
 }

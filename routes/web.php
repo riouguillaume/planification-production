@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\ManufacturingOrderMissing;
+use App\Exceptions\OperationMissing;
 use App\Exceptions\SettingsItemMissing;
 use App\Http\Controllers\Account\OtherSessionsController;
 use App\Http\Controllers\Account\SecurityController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Planning\ManufacturingOrderCompletionController;
 use App\Http\Controllers\Planning\ManufacturingOrderController;
 use App\Http\Controllers\Planning\ManufacturingOrderPositionController;
 use App\Http\Controllers\Planning\ManufacturingOrderSortingController;
+use App\Http\Controllers\Planning\OperationController;
 use App\Http\Controllers\Planning\PlanningController;
 use App\Http\Controllers\Planning\PlanningWindowController;
 use App\Http\Controllers\Settings\MachineController;
@@ -123,6 +125,24 @@ Route::middleware('auth')->group(function () {
                 ->name('orders.move');
             Route::post('/order/reset', [ManufacturingOrderSortingController::class, 'store'])
                 ->name('order.reset');
+        });
+
+        // Opérations (lot D : LD2 à LD8 ; conception des lots D et E, § 3),
+        // en JSON. 300 écritures par minute et par utilisateur (limiteur
+        // « planning-operation-writes »), compteur indépendant des trois
+        // autres (LD10, D-13). Une opération supprimée entre-temps répond
+        // 404 « Cette opération n'existe plus. » (LD8, D-10).
+        Route::middleware('throttle:planning-operation-writes')->group(function () {
+            $missingOperation = fn () => OperationMissing::response();
+
+            Route::post('/operations', [OperationController::class, 'store'])
+                ->name('operations.store');
+            Route::put('/operations/{operation}', [OperationController::class, 'update'])
+                ->missing($missingOperation)
+                ->name('operations.update');
+            Route::delete('/operations/{operation}', [OperationController::class, 'destroy'])
+                ->missing($missingOperation)
+                ->name('operations.destroy');
         });
     });
 

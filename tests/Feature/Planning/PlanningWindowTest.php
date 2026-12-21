@@ -16,8 +16,9 @@ use Tests\TestCase;
 
 /**
  * Lecture d'une fenêtre de la frise : contrat figé de la conception du
- * lot C, § 3.2 ; critères C-3, C-4, C-8 (nom et couleur actuels), C-10
- * (bornes réelles), C-12, C-19, C-42 (type archivé affiché).
+ * lot C, § 3.2, étendu par la conception des lots D et E, § 2 ; critères
+ * C-3, C-4, C-8 (nom et couleur actuels), C-10 (bornes réelles), C-12, C-19,
+ * C-42 (type archivé affiché), D-1 (types actifs de la palette).
  */
 class PlanningWindowTest extends TestCase
 {
@@ -38,7 +39,7 @@ class PlanningWindowTest extends TestCase
     }
 
     /**
-     * Contrat § 3.2 : forme exacte de la réponse.
+     * Contrat § 3.2 (lot C) et § 2 (lot D) : forme exacte de la réponse.
      */
     public function test_response_matches_the_contract_exactly(): void
     {
@@ -62,7 +63,7 @@ class PlanningWindowTest extends TestCase
                 ],
                 'operations' => [
                     ['id' => $operation->id, 'manufacturing_order_id' => $order->id, 'operation_type_id' => $type->id,
-                        'start' => self::MONDAY - 2, 'end' => self::MONDAY + 8],
+                        'start' => self::MONDAY - 2, 'end' => self::MONDAY + 8, 'version' => 1],
                 ],
             ]);
     }
@@ -168,15 +169,16 @@ class PlanningWindowTest extends TestCase
     }
 
     /**
-     * C-8, C-42 : seuls les types référencés sont renvoyés, actifs ou
-     * archivés, avec leur nom et leur couleur actuels.
+     * C-8, C-42, D-1 : tous les types actifs (palette), utilisés ou non, et
+     * les types archivés référencés par les opérations renvoyées, avec leur
+     * nom et leur couleur actuels, triés par nom.
      */
-    public function test_returns_referenced_types_with_current_name_and_color(): void
+    public function test_returns_active_and_referenced_types_with_current_name_and_color(): void
     {
         $order = ManufacturingOrder::factory()->create();
         $renamed = OperationType::factory()->create(['name' => 'Usinage', 'color' => OperationColor::Blue]);
         $archived = OperationType::factory()->archived()->create(['name' => 'Soudage', 'color' => OperationColor::Green]);
-        OperationType::factory()->create(['name' => 'Inutilisé']);
+        $unused = OperationType::factory()->create(['name' => 'Inutilisé', 'color' => OperationColor::Pink]);
         Operation::factory()->for($order)->for($renamed)->between(self::MONDAY, self::MONDAY + 2)->create();
         Operation::factory()->for($order)->for($archived)->between(self::MONDAY + 2, self::MONDAY + 4)->create();
 
@@ -185,9 +187,31 @@ class PlanningWindowTest extends TestCase
         $this->getJson(route('planning.window'))
             ->assertOk()
             ->assertJsonPath('operation_types', [
-                ['id' => $renamed->id, 'name' => 'Usinage CN', 'color' => 'teal', 'archived' => false],
+                ['id' => $unused->id, 'name' => 'Inutilisé', 'color' => 'pink', 'archived' => false],
                 ['id' => $archived->id, 'name' => 'Soudage', 'color' => 'green', 'archived' => true],
+                ['id' => $renamed->id, 'name' => 'Usinage CN', 'color' => 'teal', 'archived' => false],
             ]);
+    }
+
+    /**
+     * D-1 : un type archivé sans opération dans la fenêtre n'est pas
+     * renvoyé (absent de la palette) ; rétabli, il revient.
+     */
+    public function test_d1_unreferenced_archived_type_is_omitted_until_restored(): void
+    {
+        $active = OperationType::factory()->create(['name' => 'Peinture']);
+        $archived = OperationType::factory()->archived()->create(['name' => 'Ébavurage']);
+        // Opération hors de la fenêtre : le type n'est pas référencé.
+        Operation::factory()->for($archived)->between(self::MONDAY - 40, self::MONDAY - 30)->create();
+
+        $this->assertSame([$active->id], array_column($this->getJson(route('planning.window'))->json('operation_types'), 'id'));
+
+        $this->post(route('settings.operation-types.restore', $archived))->assertSessionHasNoErrors();
+
+        $this->assertEqualsCanonicalizing(
+            [$active->id, $archived->id],
+            array_column($this->getJson(route('planning.window'))->json('operation_types'), 'id'),
+        );
     }
 
     /**

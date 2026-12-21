@@ -75,6 +75,15 @@ enum AuditEvent: string
     case ManufacturingOrderReopened = 'manufacturing_order.reopened';
     case ManufacturingOrderDeleted = 'manufacturing_order.deleted';
 
+    // Opérations (spécification 002, lot D : LD9, D-12). Pas de compte
+    // concerné ; metadata : id, manufacturing_order_number, operation_type,
+    // period (libellé lisible, App\Support\HalfDay::periodLabel) et, pour
+    // une modification, old_period / new_period à la place de period. La
+    // suppression d'un OF reste une seule entrée (C-31).
+    case OperationCreated = 'operation.created';
+    case OperationUpdated = 'operation.updated';
+    case OperationDeleted = 'operation.deleted';
+
     public function label(): string
     {
         return match ($this) {
@@ -113,6 +122,9 @@ enum AuditEvent: string
             self::ManufacturingOrderCompleted => 'OF terminé',
             self::ManufacturingOrderReopened => 'OF rouvert',
             self::ManufacturingOrderDeleted => 'OF supprimé',
+            self::OperationCreated => 'Opération créée',
+            self::OperationUpdated => 'Opération modifiée',
+            self::OperationDeleted => 'Opération supprimée',
         };
     }
 }

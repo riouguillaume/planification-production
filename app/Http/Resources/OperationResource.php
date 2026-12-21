@@ -8,7 +8,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Représentation JSON d'une opération sur la frise (conception du lot C,
- * § 3.2) : demi-journées réelles, end exclusif.
+ * § 3.2 ; lots D et E, § 2) : demi-journées réelles, end exclusif, version
+ * pour la concurrence optimiste (LD8). Partagée par la lecture de la
+ * fenêtre et les actions sur les opérations.
  *
  * @mixin Operation
  */
@@ -25,6 +27,7 @@ class OperationResource extends JsonResource
             'operation_type_id' => $this->operation_type_id,
             'start' => $this->start_half_day,
             'end' => $this->end_half_day,
+            'version' => $this->version,
         ];
     }
 }

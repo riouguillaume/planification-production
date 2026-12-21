@@ -12,8 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Opération d'un OF (spécification 002, E7 à E9). Au lot C, les opérations
- * sont seulement affichées (LC2) ; elles se créent au lot D.
+ * Opération d'un OF (spécification 002, E7 à E9). Affichée au lot C (LC2),
+ * créée, modifiée et supprimée depuis la frise au lot D.
  *
  * Demi-journées en index entiers (App\Support\HalfDay) ; end_half_day est
  * exclusif. La version (concurrence optimiste, E14 octies) n'est pas
@@ -33,6 +33,12 @@ class Operation extends Model
 {
     /** @use HasFactory<OperationFactory> */
     use HasFactory;
+
+    /**
+     * Durée maximale d'une opération en demi-journées : « un an » (G7)
+     * traduit en 365 jours (LD3, choix par défaut).
+     */
+    public const MAX_HALF_DAYS = 730;
 
     /**
      * Get the attributes that should be cast.
