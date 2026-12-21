@@ -16,7 +16,7 @@ const client = axios.create({
 
 export class ApiError extends Error {
     /**
-     * @param {'session'|'network'|'server'|'client'|'validation'|'conflict'|'missing'|'throttled'} kind
+     * @param {'session'|'network'|'server'|'client'|'validation'|'conflict'|'order_changed'|'missing'|'throttled'} kind
      * @param {string} message
      * @param {number|null} status
      * @param {object} details  errors (422), code et manufacturingOrder (409, 404)
@@ -71,6 +71,11 @@ export function toApiError(error) {
         return new ApiError('validation', serverMessage || 'La saisie est invalide.', status, {
             errors: firstErrors(body.errors),
         });
+    }
+
+    if (status === 409 && code === 'order_changed') {
+        // Ancre d'un déplacement disparue entre-temps (§ 2.3) : rechargement.
+        return new ApiError('order_changed', serverMessage || 'La frise a changé : réessayez.', status, { code });
     }
 
     if (status === 409) {
@@ -165,6 +170,28 @@ export async function deleteOrder(ordersUrl, order) {
     const data = await send(() => client.delete(orderUrl(ordersUrl, order.id), { data: { version: order.version } }));
 
     return data.deleted_operations ?? 0;
+}
+
+export const positionUrl = (ordersUrl, id) => `${orderUrl(ordersUrl, id)}/position`;
+
+/**
+ * Déplacement d'une ligne avant ou après une ligne ancre (§ 2.3, C-21, C-22).
+ * Renvoie l'ordre complet à jour : [{ id, position }, …].
+ */
+export async function moveOrder(ordersUrl, order, { anchorId, placement }) {
+    const data = await send(() => client.put(positionUrl(ordersUrl, order.id), { anchor_id: anchorId, placement }));
+
+    return data.manufacturing_orders ?? [];
+}
+
+/**
+ * Rétablissement du tri par numéro pour tous les OF (C-24) : POST sur
+ * data-order-reset-url. Renvoie l'ordre complet à jour.
+ */
+export async function resetOrder(resetUrl) {
+    const data = await send(() => client.post(resetUrl, {}));
+
+    return data.manufacturing_orders ?? [];
 }
 
 /** Adresse de la page de connexion avec le motif « session expirée ». */

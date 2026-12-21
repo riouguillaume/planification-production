@@ -123,3 +123,38 @@ describe('api.js — traduction des erreurs', () => {
         expect((await caught(api.fetchWindow('/planning/window'))).kind).toBe('network');
     });
 });
+
+describe('api.js — ordre des lignes (sous-lot C.3)', () => {
+    const positions = [
+        { id: 13, position: 1024 },
+        { id: 12, position: 2048 },
+    ];
+
+    it('déplace par PUT {id}/position avec ancre et placement', async () => {
+        client.put.mockResolvedValue({ data: { manufacturing_orders: positions } });
+        const result = await api.moveOrder(BASE, order, { anchorId: 13, placement: 'after' });
+        expect(client.put).toHaveBeenCalledWith(`${BASE}/12/position`, { anchor_id: 13, placement: 'after' });
+        expect(result).toEqual(positions);
+    });
+
+    it('rétablit le tri par POST sur data-order-reset-url', async () => {
+        client.post.mockResolvedValue({ data: { manufacturing_orders: positions } });
+        const result = await api.resetOrder('/planning/order/reset');
+        expect(client.post).toHaveBeenCalledWith('/planning/order/reset', {});
+        expect(result).toEqual(positions);
+    });
+
+    it('409 order_changed : erreur distincte du conflit de version', async () => {
+        client.put.mockRejectedValue(reject(409, { message: 'La frise a changé : réessayez.', code: 'order_changed' }));
+        const error = await caught(api.moveOrder(BASE, order, { anchorId: 99, placement: 'before' }));
+        expect(error.kind).toBe('order_changed');
+        expect(error.message).toBe('La frise a changé : réessayez.');
+    });
+
+    it('429 sur un déplacement : limite atteinte', async () => {
+        client.put.mockRejectedValue(reject(429, { message: 'Trop de déplacements.' }));
+        expect((await caught(api.moveOrder(BASE, order, { anchorId: 13, placement: 'before' }))).kind).toBe(
+            'throttled',
+        );
+    });
+});
