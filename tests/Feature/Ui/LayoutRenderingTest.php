@@ -29,6 +29,21 @@ class LayoutRenderingTest extends TestCase
             ->assertDontSee('checked', false);
     }
 
+    public function test_guest_layout_shows_the_application_name_in_title_and_under_the_logo(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('<title>Connexion — Planification de production</title>', false)
+            ->assertSeeInOrder(['alt="Damsteel"', 'Planification de production</p>', '<main'], false);
+    }
+
+    public function test_login_button_uses_the_primary_button_style(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('class="bouton bouton-principal w-full"', false);
+    }
+
     public function test_validation_error_is_shown_under_the_field_and_linked_to_it(): void
     {
         $this->from(route('login'))->post(route('login.store'), [
@@ -51,6 +66,7 @@ class LayoutRenderingTest extends TestCase
             ->assertOk()
             ->assertSee('<html lang="fr">', false)
             ->assertSee('images/damsteel-logo.png', false)
+            ->assertSee('— Planification de production</title>', false)
             ->assertSee('aria-label="Navigation principale"', false)
             ->assertSeeInOrder(['aria-current="page"', 'Sécurité du compte'], false);
     }

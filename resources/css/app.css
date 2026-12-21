@@ -28,7 +28,7 @@
 
     --color-marque: #ec6608;
     --color-marque-fonce: #c55305;
-    --color-marque-survol: #a94704;
+    --color-marque-survol: #d45a06;
     --color-encre: #111111;
     --color-texte: #333333;
     --color-texte-discret: #6b7280;
@@ -107,10 +107,16 @@
         cursor: pointer;
     }
 
+    /*
+     * Bouton principal : fond marque, texte encre (5,82 pour 1), survol et
+     * appui marque-survol (4,73 pour 1). Modification du 2026-12-21.
+     * Le contour de focus (marque, décalé de 2 px) se détache sur le fond
+     * blanc de la carte ou de la page.
+     */
     .bouton-principal {
-        background-color: var(--color-marque-fonce);
-        border-color: var(--color-marque-fonce);
-        color: var(--color-fond);
+        background-color: var(--color-marque);
+        border-color: var(--color-marque);
+        color: var(--color-encre);
     }
 
     .bouton-principal:hover,
@@ -125,11 +131,13 @@
         color: var(--color-marque-fonce);
     }
 
+    /*
+     * Survol du bouton secondaire et des liens : la couleur reste marque-fonce
+     * (marque-survol, plus clair, n'a que 4 pour 1 sur fond blanc).
+     */
     .bouton-secondaire:hover,
     .bouton-secondaire:active {
         background-color: var(--color-fond-alt);
-        border-color: var(--color-marque-survol);
-        color: var(--color-marque-survol);
     }
 
     .bouton-destructif {
@@ -153,7 +161,7 @@
     }
 
     .lien:hover {
-        color: var(--color-marque-survol);
+        text-decoration-thickness: 2px;
     }
 
     /* Champs : libellé toujours visible au-dessus, bordure grise. */
