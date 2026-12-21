@@ -57,6 +57,25 @@ class SecurityHeadersTest extends TestCase
     }
 
     /**
+     * Réponses hors groupe web (URL inconnue, route de santé /up) : le
+     * middleware est global.
+     */
+    public function test_responses_outside_the_web_group_carry_the_headers(): void
+    {
+        $this->get('/adresse-qui-n-existe-pas')
+            ->assertNotFound()
+            ->assertHeader('Content-Security-Policy', self::CSP)
+            ->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeaderMissing('X-Powered-By');
+
+        $this->get('/up')
+            ->assertOk()
+            ->assertHeader('Content-Security-Policy', self::CSP)
+            ->assertHeader('X-Frame-Options', 'DENY');
+    }
+
+    /**
      * La CSP interdit scripts et styles en ligne : aucune vue ne doit en
      * contenir, sans quoi la page s'afficherait mal ou ne fonctionnerait plus.
      */
@@ -136,9 +155,12 @@ class SecurityHeadersTest extends TestCase
         $this->assertSame('https://planification.example.fr/login', route('login'));
     }
 
-    public function test_middleware_is_registered_on_the_web_group(): void
+    public function test_middleware_is_global_and_not_repeated_in_the_web_group(): void
     {
-        $this->assertContains(SecurityHeaders::class, $this->app->make(Kernel::class)->getMiddlewareGroups()['web']);
+        $kernel = $this->app->make(Kernel::class);
+
+        $this->assertContains(SecurityHeaders::class, $kernel->getGlobalMiddleware());
+        $this->assertNotContains(SecurityHeaders::class, $kernel->getMiddlewareGroups()['web']);
     }
 
     private function sessionSecureFor(string $appEnv, ?string $secureCookie): bool

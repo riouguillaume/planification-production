@@ -20,6 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
  * toute vérification du code. Le blocage est journalisé une fois par
  * fenêtre de blocage (A1). Les échecs sont comptés à l'événement
  * TwoFactorAuthenticationFailed (App\Listeners\RecordAuthenticationEvents).
+ *
+ * Recrée aussi le jeton « Rester connecté » lorsque la case est cochée (M1).
  */
 class TwoFactorAuthenticatedSessionController extends FortifyTwoFactorAuthenticatedSessionController
 {
@@ -34,6 +36,15 @@ class TwoFactorAuthenticatedSessionController extends FortifyTwoFactorAuthentica
             app(AuditLogger::class)->recordLockout($limiter->key($user), $seconds, $user, 'two_factor_account');
 
             return self::lockedResponse($request, $seconds);
+        }
+
+        // M1 : connexion avec « Rester connecté » coché, nouveau jeton.
+        // L'indicateur ne sert que si le code est accepté et la connexion
+        // ouverte. La session est lue sans être vidée (TwoFactorLoginRequest::
+        // remember() retire la valeur) pour qu'un code erroné ne fasse pas
+        // perdre le choix de l'utilisateur à la tentative suivante.
+        if ($request->session()->get('login.remember', false)) {
+            $user->renewRememberTokenAtLogin();
         }
 
         return parent::store($request);

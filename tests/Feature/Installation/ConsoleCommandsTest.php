@@ -6,15 +6,17 @@ use App\Enums\AuditEvent;
 use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Notifications\TwoFactorResetNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
  * Commandes d'administration : app:create-super-admin (C1, critère 14) et
- * app:reset-two-factor (P5 bis).
+ * app:reset-two-factor (P5 bis, M3, M4).
  */
 class ConsoleCommandsTest extends TestCase
 {
@@ -78,29 +80,71 @@ class ConsoleCommandsTest extends TestCase
         $this->assertSame(0, User::query()->count());
     }
 
-    public function test_reset_two_factor_command_clears_totp_and_closes_sessions(): void
+    /**
+     * P5 bis et M4 : comme la réinitialisation par un administrateur (R5),
+     * mot de passe invalidé, lien envoyé, sessions fermées.
+     */
+    public function test_reset_two_factor_command_clears_totp_invalidates_password_and_closes_sessions(): void
     {
+        Notification::fake();
+        // L'e-mail part à la fin de la commande (DeferredNotifier, ADR 0006) :
+        // envoi immédiat pendant le test.
+        $this->withoutDefer();
+
         $account = User::factory()->superAdmin()->withTwoFactor()->create(['email' => 'chef@example.com']);
-        $password = $account->password;
         $rememberToken = $account->getRememberToken();
         DB::table('sessions')->insert(['id' => 'session-a', 'user_id' => $account->id, 'payload' => '', 'last_activity' => now()->unix()]);
 
         $this->artisan('app:reset-two-factor', ['email' => 'Chef@Example.com'])
-            ->expectsConfirmation("Réinitialiser la double authentification de {$account->fullName()} (chef@example.com) et fermer ses sessions ?", 'yes')
+            ->expectsConfirmation(self::confirmation($account), 'yes')
             ->assertSuccessful();
 
         $account->refresh();
         $this->assertNull($account->two_factor_secret);
         $this->assertNull($account->two_factor_recovery_codes);
         $this->assertNull($account->two_factor_confirmed_at);
-        $this->assertSame($password, $account->password);
+        $this->assertNull($account->password);
         $this->assertNotSame($rememberToken, $account->getRememberToken());
         $this->assertSame(0, DB::table('sessions')->where('user_id', $account->id)->count());
 
-        $entry = AuditLog::query()->where('event', AuditEvent::TwoFactorReset)->sole();
-        $this->assertNull($entry->actor_id);
-        $this->assertSame($account->id, $entry->target_user_id);
-        $this->assertSame(['source' => 'console'], $entry->metadata);
+        foreach ([AuditEvent::TwoFactorReset, AuditEvent::PasswordInvalidated] as $event) {
+            $entry = AuditLog::query()->where('event', $event)->sole();
+            $this->assertNull($entry->actor_id);
+            $this->assertSame($account->id, $entry->target_user_id);
+            $this->assertSame(['source' => 'console'], $entry->metadata);
+        }
+
+        // Le lien envoyé permet de choisir un nouveau mot de passe.
+        $token = null;
+        Notification::assertSentTo($account, TwoFactorResetNotification::class, function (TwoFactorResetNotification $notification) use ($account, &$token) {
+            $token = basename((string) parse_url($notification->toMail($account)->actionUrl, PHP_URL_PATH));
+
+            return true;
+        });
+
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => $account->email,
+            'password' => 'un-nouveau-mot-de-passe-solide',
+            'password_confirmation' => 'un-nouveau-mot-de-passe-solide',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertTrue(Hash::check('un-nouveau-mot-de-passe-solide', $account->fresh()->password));
+    }
+
+    public function test_reset_two_factor_command_refuses_a_deactivated_account(): void
+    {
+        Notification::fake();
+
+        $account = User::factory()->withTwoFactor()->deactivated()->create(['email' => 'chef@example.com']);
+
+        $this->artisan('app:reset-two-factor', ['email' => 'chef@example.com', '--force' => true])
+            ->expectsOutput('Ce compte est désactivé.')
+            ->assertFailed();
+
+        $this->assertNotNull($account->fresh()->two_factor_confirmed_at);
+        $this->assertNotNull($account->fresh()->password);
+        Notification::assertNothingSent();
     }
 
     public function test_reset_two_factor_command_asks_for_confirmation(): void
@@ -108,7 +152,7 @@ class ConsoleCommandsTest extends TestCase
         $account = User::factory()->withTwoFactor()->create(['email' => 'chef@example.com']);
 
         $this->artisan('app:reset-two-factor', ['email' => 'chef@example.com'])
-            ->expectsConfirmation("Réinitialiser la double authentification de {$account->fullName()} (chef@example.com) et fermer ses sessions ?", 'no')
+            ->expectsConfirmation(self::confirmation($account), 'no')
             ->assertFailed();
 
         $this->assertNotNull($account->fresh()->two_factor_confirmed_at);
@@ -117,11 +161,18 @@ class ConsoleCommandsTest extends TestCase
 
     public function test_reset_two_factor_command_with_force_and_unknown_email(): void
     {
+        Notification::fake();
+
         $account = User::factory()->withTwoFactor()->create(['email' => 'chef@example.com']);
 
         $this->artisan('app:reset-two-factor', ['email' => 'inconnu@example.com', '--force' => true])->assertFailed();
         $this->artisan('app:reset-two-factor', ['email' => 'chef@example.com', '--force' => true])->assertSuccessful();
 
         $this->assertNull($account->fresh()->two_factor_confirmed_at);
+    }
+
+    private static function confirmation(User $account): string
+    {
+        return "Réinitialiser la double authentification de {$account->fullName()} ({$account->email}), invalider son mot de passe et fermer ses sessions ?";
     }
 }

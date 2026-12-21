@@ -3,13 +3,17 @@
 namespace Tests\Feature\Auth;
 
 use App\Actions\Accounts\DeactivateAccount;
+use App\Enums\AuditEvent;
+use App\Models\AuditLog;
 use App\Models\User;
+use Database\Factories\UserFactory;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Cookie;
 use Tests\Concerns\InteractsWithTwoFactor;
@@ -17,7 +21,9 @@ use Tests\TestCase;
 
 /**
  * Session et cookies : critères 9, 11 et 25 (P7, P7 bis, D4), contrôle du
- * compte actif à chaque requête (EnsureAccountIsActive).
+ * compte actif à chaque requête (EnsureAccountIsActive), renouvellement du
+ * jeton « Rester connecté » à la connexion (M1), fermeture des sessions au
+ * changement et à la réinitialisation du mot de passe (M2).
  */
 class SessionTest extends TestCase
 {
@@ -317,6 +323,215 @@ class SessionTest extends TestCase
             ->get('/')
             ->assertOk();
         $this->assertAuthenticatedAs($user);
+    }
+
+    /**
+     * M1 : chaque connexion avec « Rester connecté » recrée le jeton ; les
+     * 30 jours (D4) partent de cette connexion et non du jeton précédent.
+     * Jeton émis à la déconnexion du jour 0, reconnexion au jour 20 :
+     * cookie valide au jour 49, refusé au jour 51.
+     */
+    public function test_a_remembered_login_restarts_the_thirty_days(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->rememberedLogin($user);
+        $this->post(route('logout'));
+
+        $this->travel(20)->days();
+        $this->startNewBrowserSession();
+        $cookie = $this->rememberedLogin($user);
+        $this->assertEqualsWithDelta(now()->getTimestamp(), $user->fresh()->remember_token_issued_at->getTimestamp(), 5);
+
+        $this->travel(29)->days();
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
+            ->get('/')
+            ->assertOk();
+        $this->assertAuthenticatedAs($user);
+
+        $this->travel(2)->days();
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
+            ->get('/')
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    /**
+     * M1, effet accepté : une connexion avec « Rester connecté » sur un
+     * appareil annule le cookie posé sur un autre appareil.
+     */
+    public function test_a_remembered_login_cancels_remember_on_other_devices(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $firstDevice = $this->rememberedLogin($user);
+
+        $this->travel(2)->minutes(); // Nouveau code TOTP (anti-rejeu de Fortify : 90 secondes).
+        $this->startNewBrowserSession();
+        $secondDevice = $this->rememberedLogin($user);
+        $this->assertNotSame($firstDevice->getValue(), $secondDevice->getValue());
+
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($firstDevice->getName(), $firstDevice->getValue())
+            ->get('/')
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($secondDevice->getName(), $secondDevice->getValue())
+            ->get('/')
+            ->assertOk();
+        $this->assertAuthenticatedAs($user);
+    }
+
+    /**
+     * M1 sans effet de bord : un code TOTP erroné ne touche pas au jeton,
+     * et le choix « Rester connecté » est conservé pour l'essai suivant.
+     */
+    public function test_a_wrong_code_keeps_the_token_and_the_remember_choice(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $cookie = $this->rememberedLogin($user);
+        $token = $user->fresh()->remember_token;
+
+        $this->startNewBrowserSession();
+        $this->submitPassword($user, remember: true);
+        $this->submitTwoFactor(['code' => '000000']);
+        $this->assertSame($token, $user->fresh()->remember_token);
+
+        $this->travel(2)->minutes();
+        $newCookie = $this->recallerCookie(
+            $this->submitTwoFactor(['code' => $this->currentOtp($user)])->headers->getCookies()
+        );
+        $this->assertNotNull($newCookie);
+        $this->assertNotSame($cookie->getValue(), $newCookie->getValue());
+        $this->assertNotSame($token, $user->fresh()->remember_token);
+    }
+
+    /**
+     * M1 pour un compte sans TOTP configuré, connecté dès le mot de passe
+     * (puis dirigé vers l'enrôlement, P4).
+     */
+    public function test_a_remembered_login_before_enrolment_also_renews_the_token(): void
+    {
+        $user = User::factory()->create();
+
+        $this->submitPassword($user, remember: true)->assertRedirect(route('two-factor.setup'));
+        $first = $user->fresh()->remember_token;
+        $this->assertNotNull($first);
+
+        $this->travel(1)->days();
+        $this->startNewBrowserSession();
+        $this->submitPassword($user, remember: true)->assertRedirect(route('two-factor.setup'));
+
+        $this->assertNotSame($first, $user->fresh()->remember_token);
+        $this->assertEqualsWithDelta(now()->getTimestamp(), $user->fresh()->remember_token_issued_at->getTimestamp(), 5);
+    }
+
+    /**
+     * M2, sessions réelles en base : changer son mot de passe ferme les
+     * autres sessions du compte et annule « Rester connecté » ; la session
+     * en cours reste ouverte.
+     */
+    public function test_changing_own_password_closes_other_sessions_and_cancels_remember(): void
+    {
+        config(['session.driver' => 'database']);
+
+        $user = User::factory()->withTwoFactor()->create();
+        $other = User::factory()->withTwoFactor()->create();
+        DB::table('sessions')->insert(['id' => 'autre-compte', 'user_id' => $other->id, 'payload' => '', 'last_activity' => now()->unix()]);
+
+        // Appareil A, avec « Rester connecté ».
+        $this->submitPassword($user, remember: true);
+        $responseA = $this->submitTwoFactor(['code' => $this->currentOtp($user)]);
+        $sessionA = $this->sessionCookie($responseA->headers->getCookies());
+        $recallerA = $this->recallerCookie($responseA->headers->getCookies());
+        $this->assertNotNull($recallerA);
+
+        // Appareil B, sans la case.
+        $this->travel(2)->minutes();
+        $this->startNewBrowserSession();
+        $this->submitPassword($user);
+        $sessionB = $this->sessionCookie($this->submitTwoFactor(['code' => $this->currentOtp($user)])->headers->getCookies());
+        $this->assertSame(2, DB::table('sessions')->where('user_id', $user->id)->count());
+
+        // Changement du mot de passe depuis l'appareil B.
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($sessionB->getName(), $sessionB->getValue())
+            ->from(route('account.security'))
+            ->put(route('user-password.update'), [
+                'current_password' => UserFactory::PASSWORD,
+                'password' => 'un-nouveau-mot-de-passe-solide',
+                'password_confirmation' => 'un-nouveau-mot-de-passe-solide',
+            ])
+            ->assertRedirect(route('account.security'))
+            ->assertSessionHasNoErrors();
+
+        // Une seule session conservée : celle de l'appareil B (vérifié ci-dessous).
+        $this->assertSame(1, DB::table('sessions')->where('user_id', $user->id)->count());
+        $this->assertSame(1, DB::table('sessions')->where('user_id', $other->id)->count());
+        $this->assertSame(1, AuditLog::query()->where('event', AuditEvent::PasswordChanged)->where('target_user_id', $user->id)->count());
+
+        // Appareil A : ni sa session ni son cookie « Rester connecté » ne rouvrent l'accès.
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($sessionA->getName(), $sessionA->getValue())
+            ->withUnencryptedCookie($recallerA->getName(), $recallerA->getValue())
+            ->get('/')
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+
+        // Appareil B : toujours connecté.
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($sessionB->getName(), $sessionB->getValue())
+            ->get('/')
+            ->assertOk();
+        $this->assertAuthenticatedAs($user);
+    }
+
+    /**
+     * M2, sessions réelles en base : réinitialiser son mot de passe par le
+     * lien reçu (« mot de passe oublié » ou R5) ferme toutes les sessions du
+     * compte et annule « Rester connecté ».
+     */
+    public function test_resetting_the_password_closes_all_sessions_and_cancels_remember(): void
+    {
+        config(['session.driver' => 'database']);
+
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->submitPassword($user, remember: true);
+        $response = $this->submitTwoFactor(['code' => $this->currentOtp($user)]);
+        $session = $this->sessionCookie($response->headers->getCookies());
+        $recaller = $this->recallerCookie($response->headers->getCookies());
+        $this->assertNotNull($recaller);
+        $this->assertSame(1, DB::table('sessions')->where('user_id', $user->id)->count());
+
+        // Lien reçu par e-mail, utilisé depuis un autre navigateur.
+        $token = Password::broker('users')->createToken($user);
+        $this->startNewBrowserSession();
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'un-nouveau-mot-de-passe-solide',
+            'password_confirmation' => 'un-nouveau-mot-de-passe-solide',
+        ])->assertSessionHasNoErrors();
+        $this->assertGuest();
+
+        $this->assertSame(0, DB::table('sessions')->where('user_id', $user->id)->count());
+
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($session->getName(), $session->getValue())
+            ->get('/')
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($session->getName(), 'session-inconnue')
+            ->withUnencryptedCookie($recaller->getName(), $recaller->getValue())
+            ->get('/')
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 
     /**

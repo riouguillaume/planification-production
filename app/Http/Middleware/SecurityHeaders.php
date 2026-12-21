@@ -8,7 +8,10 @@ use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * En-têtes HTTP de sécurité des pages du groupe web (audit M1).
+ * En-têtes HTTP de sécurité de toutes les réponses (audit M1) : middleware
+ * global (bootstrap/app.php), qui couvre aussi les réponses hors groupe
+ * web (404 d'une URL inconnue, /up). L'en-tête X-Powered-By ajouté par
+ * PHP est retiré de chaque réponse.
  *
  * La politique de sécurité du contenu (CSP) n'autorise que les ressources
  * servies par l'application : aucun script ni style en ligne. Les vues

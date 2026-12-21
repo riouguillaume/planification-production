@@ -49,6 +49,14 @@ class AuthenticateUser
             $user->forceFill(['password' => $password])->save();
         }
 
+        // M1 : si Fortify connecte directement ce compte (TOTP pas encore
+        // configuré) avec « Rester connecté », le jeton est recréé. Pour un
+        // compte enrôlé, cette instance n'est pas connectée : la demande
+        // est reprise à l'étape TOTP (TwoFactorAuthenticatedSessionController).
+        if ($request->boolean('remember')) {
+            $user->renewRememberTokenAtLogin();
+        }
+
         return $user;
     }
 

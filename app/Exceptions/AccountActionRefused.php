@@ -25,6 +25,17 @@ class AccountActionRefused extends RuntimeException
         return new self('Action refusée : au moins deux super administrateurs actifs (compte activé et double authentification configurée) sont requis.');
     }
 
+    /**
+     * M3 : la double authentification effacée, le super administrateur ne
+     * compte plus parmi les actifs (Q1) jusqu'à sa reconfiguration.
+     */
+    public static function superAdminQuorumForTwoFactorReset(): self
+    {
+        return new self('Réinitialisation refusée : sans double authentification, ce super administrateur ne compterait plus '
+            .'parmi les actifs, et au moins deux super administrateurs actifs (compte activé et double authentification '
+            .'configurée) sont requis.');
+    }
+
     public static function anonymized(): self
     {
         return new self('Ce compte a été anonymisé et ne peut pas être réactivé. Créez un nouveau compte.');

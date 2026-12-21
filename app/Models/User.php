@@ -63,6 +63,29 @@ class User extends Authenticatable
     }
 
     /**
+     * Demande de nouveau jeton « Rester connecté » à la prochaine connexion
+     * de cette instance (M1). Indicateur en mémoire seulement, jamais
+     * enregistré en base.
+     */
+    private bool $rememberTokenRenewalRequested = false;
+
+    /**
+     * M1 : une connexion réussie avec « Rester connecté » coché recrée le
+     * jeton, pour que les 30 jours (D4) partent de cette connexion. Effet
+     * accepté : « Rester connecté » est annulé sur les autres appareils.
+     *
+     * Le garde de session ne recrée le jeton que s'il est vide
+     * (SessionGuard::ensureRememberTokenIsSet) : getRememberToken()
+     * répond donc « aucun jeton » jusqu'au prochain setRememberToken().
+     * À appeler juste avant la connexion, une fois les identifiants
+     * vérifiés : sans connexion, l'indicateur reste sans effet.
+     */
+    public function renewRememberTokenAtLogin(): void
+    {
+        $this->rememberTokenRenewalRequested = true;
+    }
+
+    /**
      * Chaque nouveau jeton « Rester connecté » (connexion, déconnexion,
      * fermeture des sessions) note sa date d'émission (D4).
      *
@@ -73,6 +96,7 @@ class User extends Authenticatable
         parent::setRememberToken($value);
 
         $this->remember_token_issued_at = now();
+        $this->rememberTokenRenewalRequested = false;
     }
 
     /**
@@ -82,10 +106,15 @@ class User extends Authenticatable
      * connexion suivante avec « Rester connecté ».
      *
      * Le jeton étant commun à tous les appareils du compte, la durée court
-     * depuis son émission et non depuis la pose de chaque cookie.
+     * depuis son émission, c'est-à-dire depuis la dernière connexion avec
+     * « Rester connecté » (M1), et non depuis la pose de chaque cookie.
      */
     public function getRememberToken(): ?string
     {
+        if ($this->rememberTokenRenewalRequested) {
+            return null;
+        }
+
         $lifetimeMinutes = (int) config('auth.guards.web.remember');
 
         if ($this->remember_token_issued_at === null

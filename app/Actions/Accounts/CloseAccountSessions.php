@@ -39,7 +39,8 @@ class CloseAccountSessions
 
     /**
      * Fermeture sans journalisation propre, utilisée par d'autres actions
-     * (désactivation, réinitialisation du TOTP) qui journalisent leur événement.
+     * (désactivation, réinitialisation du TOTP, changement et réinitialisation
+     * du mot de passe, M2) qui journalisent leur événement.
      */
     public function terminate(User $target, ?string $keepSessionId = null): void
     {
