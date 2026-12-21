@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { e2eEnvironment, E2E_PORT } from './tests/e2e/support/environment.js';
+import { e2eEnvironment, E2E_PORT, PHP } from './tests/e2e/support/environment.js';
 
 /*
  * Tests en navigateur (ADR 0011) : gestes de la frise et mise en page.
@@ -11,6 +11,7 @@ import { e2eEnvironment, E2E_PORT } from './tests/e2e/support/environment.js';
 export default defineConfig({
     testDir: 'tests/e2e',
     globalSetup: './tests/e2e/global-setup.js',
+    globalTeardown: './tests/e2e/global-teardown.js',
     fullyParallel: false,
     workers: 1,
     retries: 0,
@@ -33,7 +34,7 @@ export default defineConfig({
         },
     ],
     webServer: {
-        command: `"${process.env.PHP_BINARY ?? 'C:/wamp64/bin/php/php8.3.6/php.exe'}" -S 127.0.0.1:${E2E_PORT} -t . ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
+        command: `"${PHP}" -S 127.0.0.1:${E2E_PORT} -t . ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
         // Le routeur de Laravel sert le dossier courant : il doit être public/.
         cwd: 'public',
         // Fichier statique : la base peut ne pas être encore migrée (global-setup).

@@ -95,7 +95,7 @@ Retour visuel d'un geste : barre fantôme positionnée par variables CSS (CSSOM,
 
 ## 5. Tests en navigateur (ADR 0011)
 
-Playwright avec le Chrome installé (`channel: 'chrome'`), dossier `tests/e2e/`, commande `npm run test:e2e`. Serveur `php artisan serve` sur le port 8010 avec la base **`planification_test`** (variable d'environnement `DB_DATABASE`, jamais `--env=testing`), préparée par `E2eSeeder` (refusé si la base ne se termine pas par `_test` ou hors `local`/`testing`). Connexion réelle (mot de passe + TOTP calculé dans le test à partir d'un secret connu du compte E2E). Ne jamais lancer en même temps que `php artisan test` (base partagée).
+Playwright avec le Chrome installé (`channel: 'chrome'`), dossier `tests/e2e/`, commande `npm run test:e2e`. Serveur PHP intégré sur le port 8010 (dossier courant `public/`) avec la base dédiée **`planification_e2e`** (variables d'environnement `DB_DATABASE`, `DB_URL` vidée, `APP_ENV=local` ; jamais `--env=testing`). Le nom de la base est contrôlé avant toute migration ; `E2eSeeder` refuse toute base sans suffixe `_e2e` et tout environnement autre que local ou test ; il crée le compte de test et 30 OF de fond. Connexion réelle (mot de passe + TOTP calculé dans le test, secrets tirés au hasard à chaque exécution) ; la session enregistrée est supprimée en fin d'exécution. Base distincte de PHPUnit : les deux suites peuvent tourner en même temps.
 
 ## 6. Sous-lots
 

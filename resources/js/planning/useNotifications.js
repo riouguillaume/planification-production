@@ -31,7 +31,7 @@ export function useNotifications() {
 
     function success(text, action = null) {
         notice.value = { id: ++sequence, type: 'success', text, action };
-        announcement.value = text;
+        announce(text);
     }
 
     function failure(text) {

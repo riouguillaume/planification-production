@@ -54,6 +54,7 @@ import OrderDialog from './OrderDialog.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
 import OperationDialog from './OperationDialog.vue';
 import AddOperationDialog from './AddOperationDialog.vue';
+import GestureTip from './GestureTip.vue';
 
 const props = defineProps({
     windowUrl: { type: String, required: true },
@@ -119,8 +120,15 @@ async function load(start, { announce: announcePeriod = true, passive = false, p
             completed: showCompleted.value,
         });
 
-        if (current !== requestNumber || (passive && mutations !== mutationCount)) {
+        if (current !== requestNumber) {
             return false;
+        }
+
+        // Réponse partie avant une modification locale (geste enregistré,
+        // action sur un OF) : périmée. Ignorée pour une actualisation
+        // automatique ; relue pour un chargement demandé, qui doit aboutir.
+        if (mutations !== mutationCount) {
+            return passive ? false : load(start, { announce: announcePeriod, passive, preserveView });
         }
 
         data.value = response;
@@ -376,8 +384,22 @@ const {
 
 /* ---------- Édition des opérations (lot D) ---------- */
 
-const editing = useOperationEditing({ props, data, root, scroller, reload, markMutated, notifications, orderActions });
-const { editable, paletteTypes, gesture, gesturing, savingIds, tip, previewFor, dropTargetFor } = editing;
+const editing = useOperationEditing({
+    props,
+    data,
+    root,
+    scroller,
+    loading,
+    reload,
+    markMutated,
+    notifications,
+    orderActions,
+});
+const { editable, paletteTypes, gesture, gesturing, savingIds, tip, pointerPosition, previewFor, dropTargetFor } =
+    editing;
+
+// Lue seulement par GestureTip : un mouvement du pointeur ne redessine pas la frise.
+const readPointer = () => pointerPosition.value;
 
 const activeTypes = paletteTypes;
 
@@ -394,10 +416,6 @@ const defaultOperationStart = computed(() => {
         : window.start;
 });
 
-const tipPosition = computed(() => (tip.value ? { '--x': `${tip.value.x}px`, '--y': `${tip.value.y}px` } : null));
-const tipColorClass = computed(() =>
-    tip.value?.color ? `couleur-operation-${tip.value.color.replace(/_/g, '-')}` : null,
-);
 
 const operationDeleteSummary = computed(() => {
     const current = dialog.value;
@@ -701,15 +719,7 @@ onMounted(() => {
         />
 
         <!-- Info-bulle d'un geste en cours (LD13) : suit le pointeur, ignorée par le pointeur. -->
-        <div
-            v-if="tip"
-            class="planning-gesture-tip"
-            :class="tipColorClass"
-            :style="tipPosition"
-            aria-hidden="true"
-        >
-            {{ tip.text }}
-        </div>
+        <GestureTip v-if="tip" :text="tip.text" :color="tip.color" :position="readPointer" />
 
         <ConfirmDialog
             v-if="dialog && dialog.kind === 'reset'"

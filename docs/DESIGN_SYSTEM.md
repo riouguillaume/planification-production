@@ -123,6 +123,8 @@ Mise en œuvre : composants `resources/js/planning/*.vue`, styles `resources/css
 
 **Écarts à valider par l'utilisateur** :
 
+- **Limites à vérifier en recette (lot D)** : aucun défilement horizontal automatique pendant un geste (le défilement vertical automatique ne vaut que pour le glisser d'une pastille, après 300 ms près d'un bord) ; sur tablette, un glisser commencé sur une barre ou une pastille ne fait pas défiler la frise (`touch-action: none`).
+
 - **Poignées d'étirement sur une barre d'une demi-journée (lot D)** : une barre d'une demi-journée mesure 20 px au minimum ; ses poignées font 5 px (6 px au doigt) et le corps restant 10 px (8 px au doigt), sous la cible de 40 px du § 8. La fenêtre « Opération » (dates et créneaux) est l'alternative ; à vérifier sur une tablette réelle à la recette (LD12).
 - **Info-bulle d'un geste et contours pointillés** : contour `encre` et ombre légère, comme les notifications.
 

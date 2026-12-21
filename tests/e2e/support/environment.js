@@ -10,6 +10,9 @@ import { base32Encode } from './totp.js';
 
 export const E2E_PORT = 8010;
 
+// PHP de WampServer (DEV_ENVIRONMENT.md) ; PHP_BINARY pour un autre poste.
+export const PHP = process.env.PHP_BINARY ?? 'C:/wamp64/bin/php/php8.3.6/php.exe';
+
 if (!process.env.E2E_PASSWORD) {
     process.env.E2E_PASSWORD = randomBytes(18).toString('base64url');
     process.env.E2E_TOTP_SECRET = base32Encode(randomBytes(20));
@@ -18,6 +21,11 @@ if (!process.env.E2E_PASSWORD) {
 export function e2eEnvironment() {
     return {
         ...process.env,
+        // Fixés explicitement, quel que soit l'environnement du poste (F-D2) ;
+        // DB_URL l'emporterait sur DB_DATABASE (F-D1).
+        APP_ENV: 'local',
+        APP_DEBUG: 'true',
+        DB_URL: '',
         APP_URL: `http://127.0.0.1:${E2E_PORT}`,
         DB_DATABASE: 'planification_e2e',
         SESSION_SECURE_COOKIE: 'false',

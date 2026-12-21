@@ -560,7 +560,7 @@ describe('Ajouter une opération… (D-9, LD7)', () => {
 describe('Modifications simultanées (D-10, LD8)', () => {
     const STALE = 'Cette opération a été modifiée par un autre utilisateur.';
 
-    it('geste refusé : message, barre à jour, rechargement de la frise', async () => {
+    it('déplacement refusé (409) : message, barre à jour, rechargement de la frise', async () => {
         await mount();
         const reloaded = deferred();
         api.fetchWindow.mockReturnValueOnce(reloaded.promise);
@@ -600,7 +600,7 @@ describe('Modifications simultanées (D-10, LD8)', () => {
         expect(dialog()).toBeNull();
     });
 
-    it('opération supprimée entre-temps : « Cette opération n’existe plus. »', async () => {
+    it('déplacement refusé (404) : « Cette opération n’existe plus. », barre retirée', async () => {
         await mount();
         api.fetchWindow.mockImplementation(() => new Promise(() => {}));
         api.updateOperation.mockRejectedValue(apiError('missing', "Cette opération n'existe plus."));
@@ -638,6 +638,141 @@ describe('Modifications simultanées (D-10, LD8)', () => {
         } finally {
             Object.defineProperty(window, 'location', { value: original, configurable: true });
         }
+    });
+});
+
+describe('Refus, annulation et enregistrement en cours (M7, LD13)', () => {
+    it('déplacement refusé (409) sans opération renvoyée : la barre revient à sa place d’origine', async () => {
+        await mount();
+        api.fetchWindow.mockImplementation(() => new Promise(() => {}));
+        api.updateOperation.mockRejectedValue(
+            apiError('conflict', 'Cette opération a été modifiée par un autre utilisateur.', { code: 'stale' }),
+        );
+        await gesture(bar(101), { x: 250, y: 10 }, { x: 290, y: 10 });
+        expect(position(bar(101))).toEqual({ start: 4, span: 4 });
+        expect(bar(101).classList.contains('is-busy')).toBe(false);
+        expect(api.fetchWindow).toHaveBeenCalledTimes(2);
+    });
+
+    it('pointercancel annule le geste sans rien enregistrer', async () => {
+        await mount();
+        pointer('pointerdown', bar(101), { x: 250, y: 10 });
+        pointer('pointermove', window, { x: 290, y: 10 });
+        await nextTick();
+        expect(position(bar(101))).toEqual({ start: 8, span: 4 });
+        pointer('pointercancel', window, { x: 290, y: 10 });
+        await flush();
+        expect(position(bar(101))).toEqual({ start: 4, span: 4 });
+        expect(bar(101).classList.contains('is-previewing')).toBe(false);
+        expect(tip()).toBeNull();
+        pointer('pointerup', window, { x: 290, y: 10 });
+        await flush();
+        expect(api.updateOperation).not.toHaveBeenCalled();
+        expect(dialog()).toBeNull();
+        expect(announcement()).toBe('Modification annulée.');
+    });
+
+    it('une barre en cours d’enregistrement refuse un nouveau geste', async () => {
+        await mount();
+        const saving = deferred();
+        api.updateOperation.mockReturnValue(saving.promise);
+        await gesture(bar(101), { x: 250, y: 10 }, { x: 290, y: 10 });
+        expect(bar(101).getAttribute('aria-disabled')).toBe('true');
+        expect(bar(101).querySelector('.planning-bar__handle')).toBeNull();
+
+        await gesture(bar(101), { x: 290, y: 10 }, { x: 330, y: 10 });
+        key(bar(101), 'Enter');
+        key(bar(101), 'Delete');
+        await flush();
+        expect(api.updateOperation).toHaveBeenCalledTimes(1);
+        expect(dialog()).toBeNull();
+
+        saving.resolve({ ...windowData().operations[1], start: START + 8, end: START + 12, version: 2 });
+        await flush();
+        expect(bar(101).getAttribute('aria-disabled')).toBeNull();
+    });
+});
+
+describe('Chargement de la fenêtre et gestes (I1)', () => {
+    const refreshButton = () =>
+        [...root.querySelectorAll('.planning-toolbar button')].find((b) => b.textContent.includes('Actualiser maintenant'));
+
+    it('aucun geste ne commence pendant un chargement', async () => {
+        await mount();
+        const loaded = deferred();
+        api.fetchWindow.mockReturnValueOnce(loaded.promise);
+        refreshButton().click();
+        await flush();
+
+        await gesture(bar(101), { x: 250, y: 10 }, { x: 290, y: 10 });
+        await gesture(chip('Usinage'), { x: 50, y: -20 }, { x: columnX(3), y: rowY(2) });
+        expect(api.updateOperation).not.toHaveBeenCalled();
+        expect(api.createOperation).not.toHaveBeenCalled();
+
+        loaded.resolve(windowData());
+        await flush();
+        layout();
+        api.updateOperation.mockResolvedValue({ ...windowData().operations[1], start: START + 8, end: START + 12, version: 2 });
+        await gesture(bar(101), { x: 250, y: 10 }, { x: 290, y: 10 });
+        expect(api.updateOperation).toHaveBeenCalledTimes(1);
+    });
+
+    it('une réponse partie avant un geste enregistré est relue au lieu d’être appliquée', async () => {
+        await mount();
+        const saving = deferred();
+        api.updateOperation.mockReturnValue(saving.promise);
+        await gesture(bar(101), { x: 250, y: 10 }, { x: 290, y: 10 });
+
+        // Chargement demandé pendant l'enregistrement : sa réponse sera périmée.
+        const stale = deferred();
+        api.fetchWindow.mockReturnValueOnce(stale.promise);
+        refreshButton().click();
+        await flush();
+
+        const saved = { ...windowData().operations[1], start: START + 8, end: START + 12, version: 2 };
+        saving.resolve(saved);
+        await flush();
+        expect(position(bar(101))).toEqual({ start: 8, span: 4 });
+
+        // Le serveur a maintenant l'opération à jour.
+        api.fetchWindow.mockImplementation(() => {
+            const fresh = windowData();
+            fresh.operations = fresh.operations.map((operation) => (operation.id === 101 ? saved : operation));
+
+            return Promise.resolve(fresh);
+        });
+        stale.resolve(windowData());
+        await flush();
+        await flush();
+
+        expect(api.fetchWindow).toHaveBeenCalledTimes(3);
+        expect(position(bar(101))).toEqual({ start: 8, span: 4 });
+
+        // Le geste suivant part de la version 2 : pas de faux refus.
+        layout();
+        api.updateOperation.mockResolvedValue({ ...saved, end: START + 13, version: 3 });
+        await gesture(bar(101).querySelector('.planning-bar__handle--end'), { x: 320, y: 10 }, { x: 330, y: 10 });
+        expect(api.updateOperation).toHaveBeenLastCalledWith(OPERATIONS_URL, expect.objectContaining({ version: 2 }), {
+            start: START + 8,
+            end: START + 13,
+        });
+    });
+
+    it('une création enregistrée pendant un rechargement n’est pas perdue', async () => {
+        await mount();
+        const saving = deferred();
+        api.createOperation.mockReturnValue(saving.promise);
+        await gesture(chip('Usinage'), { x: 50, y: -20 }, { x: columnX(3), y: rowY(2) });
+
+        // Rechargement demandé puis appliqué avant la réponse : la barre provisoire disparaît.
+        refreshButton().click();
+        await flush();
+        expect(rowOf('OF-10').querySelector('.planning-bar')).toBeNull();
+
+        saving.resolve({ id: 700, manufacturing_order_id: 13, operation_type_id: 1, start: START + 3, end: START + 4, version: 1 });
+        await flush();
+        expect(bar(700)).not.toBeNull();
+        expect(root.querySelectorAll('.planning-bar[data-operation-id="700"]')).toHaveLength(1);
     });
 });
 

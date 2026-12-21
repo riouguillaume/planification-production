@@ -36,6 +36,15 @@ Définir `XDEBUG_MODE=off` accélère nettement l'exécution des tests PHP.
 - **Fuseau** : `vitest.config.js` force `process.env.TZ = 'Europe/Paris'`, pour vérifier que les calculs de demi-journées ne dépendent pas des changements d'heure (C-6).
 - Outils de développement uniquement : rien n'entre dans le build déployé.
 
+## Tests en navigateur (Playwright, ADR 0011)
+
+- Commande : `npm run test:e2e` (build puis tests). Fichiers `tests/e2e/**/*.spec.js` ; configuration `playwright.config.js`.
+- Navigateur : le **Chrome installé** (`channel: 'chrome'`), aucun navigateur téléchargé. Profils « bureau » (1440 × 900) et « tablette » (1024 × 768, toucher : vrais événements tactiles envoyés par le protocole DevTools).
+- Serveur : PHP intégré de WampServer sur `127.0.0.1:8010` (chemin dans `tests/e2e/support/environment.js`, variable `PHP_BINARY` pour un autre poste), base dédiée **`planification_e2e`** (créée le 2026-12-21). Le nom de la base est contrôlé avant toute migration ; `E2eSeeder` refuse toute autre base. Peut tourner en même temps que `php artisan test`.
+- Connexion réelle (mot de passe et TOTP) d'un compte de test dont le mot de passe et le secret sont tirés au hasard à chaque exécution ; session supprimée en fin d'exécution. Les traces d'échec (`test-results/`, ignoré par Git) contiennent ce mot de passe éphémère : ne pas les partager.
+- Données : 30 OF de fond « E2E-FOND-… » créés une fois ; chaque test crée et supprime ses propres OF et opérations, sous les limites d'écritures (C-33).
+- Couverture : mise en page de la frise (D-16), gestes du lot D (D-2, D-4 à D-6, D-8, D-15).
+
 ## Organisation
 
 - `tests/Unit` : énumérations (`RoleTest`, `AuditEventTest`), `HalfDayTest`, `ManufacturingOrderNaturalSortTest`.

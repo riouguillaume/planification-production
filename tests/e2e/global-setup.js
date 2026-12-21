@@ -6,17 +6,30 @@
  */
 import { execFileSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
-import { e2eEnvironment, E2E_PORT } from './support/environment.js';
+import { e2eEnvironment, E2E_PORT, PHP } from './support/environment.js';
 import { totp } from './support/totp.js';
 
-const PHP = process.env.PHP_BINARY ?? 'C:/wamp64/bin/php/php8.3.6/php.exe';
 const EMAIL = 'e2e@planification.test';
 
 function artisan(...args) {
     execFileSync(PHP, ['artisan', ...args], { env: e2eEnvironment(), stdio: 'inherit' });
 }
 
+// Contrôle de la base AVANT toute migration (F-D1) : seule une base « _e2e ».
+function assertE2eDatabase() {
+    const name = execFileSync(
+        PHP,
+        ['artisan', 'tinker', '--execute', 'echo DB::connection()->getDatabaseName();'],
+        { env: e2eEnvironment(), encoding: 'utf8' },
+    ).trim();
+
+    if (!name.endsWith('_e2e')) {
+        throw new Error(`Base « ${name} » refusée : les tests en navigateur n'utilisent qu'une base « _e2e ».`);
+    }
+}
+
 export default async function globalSetup() {
+    assertE2eDatabase();
     artisan('migrate', '--force');
     artisan('db:seed', '--class=E2eSeeder', '--force');
 
