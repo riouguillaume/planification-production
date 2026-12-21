@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Settings;
+namespace App\Services;
 
 use Illuminate\Database\Eloquent\Model;
 
