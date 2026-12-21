@@ -15,6 +15,7 @@
     <div id="planning-app"
          data-window-url="{{ route('planning.window') }}"
          data-refresh-url="{{ route('planning.window.refresh') }}"
+         data-orders-url="{{ route('planning.orders.store') }}"
          data-login-url="{{ route('login') }}">
         <p class="text-sm">Chargement de la frise…</p>
         <noscript>

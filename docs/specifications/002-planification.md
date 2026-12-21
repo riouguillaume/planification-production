@@ -3,7 +3,7 @@
 - Statut : **validée par lots**. Exigences des sections 2 et 3 acquises ; lots A et C validés (sections 8 à 13) ; lots D à F à instruire ; la question 1 de la section 4 bis (écran d'atelier) reste ouverte, renvoyée à une spécification 003. Mise à jour : 2026-12-21, session 006.
 - Mise à jour du 2026-12-21 (session 005) : P8 acceptée, questions 2 et 3 de la section 4 bis tranchées, découpage en lots et décisions consignés en section 8.
 - Statut du **lot A (paramétrage)** : **validé** par l'utilisateur le 2026-12-21 (session 005) — décisions (section 8), cas particuliers (section 9, réponses en section 9 bis) et critères A-1 à A-27 (section 10, adaptés). Gestion des OF rattachée au lot C (accepté).
-- Statut du **lot C (frise en consultation, gestion des OF, recherche)** : **validé** par l'utilisateur le 2026-12-21 (session 006) — décisions LC1 à LC13 (section 11), cas particuliers QC1 à QC43 (section 12, réponses en section 12 bis) et critères C-1 à C-51 (section 13). Aucune question du lot C ne reste ouverte.
+- Statut du **lot C (frise en consultation, gestion des OF, recherche)** : **validé** par l'utilisateur le 2026-12-21 (session 006) — décisions LC1 à LC13 (section 11), cas particuliers QC1 à QC43 (section 12, réponses en section 12 bis) et critères C-1 à C-51 (section 13) ; ajouts du 2026-12-21 après la première présentation de la frise : LC14 et critères C-52 à C-58 (choix par défaut à valider en fin de lot). Aucune question du lot C ne reste ouverte.
 - Date : 2026-12-21
 - Sources : `000-apercu-du-besoin.md`, maquette `sources/2026-12-21-planning-of-01.png`, réponses de l'utilisateur du 2026-12-21 dans la conversation de cadrage.
 - Remplace les hypothèses H1, H3 et H4 de l'aperçu du besoin pour les points traités ici.
@@ -495,6 +495,18 @@ Statut : **validés par l'utilisateur le 2026-12-21 (session 006)**, avec l'adap
 
 - **C-40** (QC34, LC13) — Sur un écran de **1024 px de large, en paysage** (largeur de référence de la tablette), la colonne des OF (numéro, description, actions) reste fixe à gauche pendant que la frise défile horizontalement ; une description longue est tronquée sur la ligne et lisible en entier dans l'info-bulle et dans la fenêtre de modification. Le téléphone n'est pas visé.
 
+### Menu et largeur (retours de l'utilisateur sur la frise, 2026-12-21, session 006)
+
+Décision **LC14** (utilisateur) : le menu principal est réorganisé ; la page de la frise ne défile jamais horizontalement, seule la frise défile dans son cadre. Les valeurs marquées « choix par défaut » sont des propositions de la session principale, à valider en fin de lot.
+
+- **C-52** (LC14) — À gauche du menu : « Accueil », « Planification », « Paramétrage », puis « Administration », qui regroupe « Comptes » et « Journal ». « Administration » n'est visible que si l'utilisateur a accès à au moins l'une de ces deux pages, et ne contient que celles auxquelles il a accès (règles d'accès existantes inchangées : un utilisateur ne voit pas « Administration »).
+- **C-53** (LC14) — À droite du menu, le nom de l'utilisateur ouvre un menu contenant « Sécurité du compte » et « Se déconnecter ». Ce menu et celui d'« Administration » s'ouvrent à la souris, au toucher et au clavier (Entrée ou Espace), se ferment par Échap ou un clic à l'extérieur, et exposent leur état (`aria-expanded`). La déconnexion reste une requête POST protégée contre la falsification (CSRF).
+- **C-54** (LC14) — Le menu n'affiche **jamais** de barre de défilement, quelle que soit la largeur, de 360 px à un écran large. Sous une largeur de bascule (choix par défaut : **1024 px**), les entrées se replient derrière un bouton « Menu » qui les affiche en liste verticale.
+- **C-55** (LC14) — La page de la frise ne défile jamais horizontalement, de 1024 px à un écran large : le titre, les boutons de navigation et le filtre « Afficher les OF terminés » restent visibles en entier ; si la place manque, les boutons passent à la ligne.
+- **C-56** (LC14, C-40) — Seule la frise défile, horizontalement et verticalement, à l'intérieur de son cadre ; l'échelle de temps reste visible en haut et la colonne des OF reste fixe à gauche.
+- **C-57** (LC14) — Sur grand écran, les colonnes de demi-journée s'élargissent pour occuper toute la largeur disponible du cadre, sans défilement horizontal de la frise. En dessous d'une largeur minimale par demi-journée (choix par défaut : **20 px**, la largeur actuelle), les colonnes gardent cette largeur et la frise défile dans son cadre.
+- **C-58** (C-20, E2 quinquies) — Le tri naturel compare les suites de chiffres par leur **valeur numérique**, zéros de tête compris : « OF-2 » avant « OF-10 » avant « OF-0125 ». À valeur égale (« OF-125 » et « OF-0125 »), choix par défaut : le numéro sans zéro de tête d'abord, puis l'ordre de création. Corrige un défaut constaté sur la démonstration (« OF-0125 » rangé avant « OF-2 »).
+
 ### Recherche (LC7)
 
 - **C-44** (LC7, QC35 à QC37, QC43) — Une barre de recherche est placée au-dessus de la frise. Dès le premier caractère, au fil de la saisie et sans validation, seules restent affichées les lignes d'OF dont le numéro ou la description **contient** chacun des mots saisis, dans n'importe quel ordre, sans tenir compte de la casse, des accents, de la ponctuation ni des espaces. Exemples : « of-12 » trouve « OF-12 » ; « OF12 » trouve « OF-12 » et « OF 12 » ; « 12 » trouve « OF-0125 » et « Bride 120 mm » ; « percage » trouve « Perçage du bâti » ; « bride inox » trouve « Bride DN150 inox ». Une saisie vide ou faite seulement d'espaces équivaut à aucune recherche. Les types d'opérations, personnes et machines ne sont pas pris en compte. Cette normalisation ne change pas la règle d'unicité de C-15 : les numéros « OF12 » et « OF-12 » peuvent coexister.
@@ -513,7 +525,7 @@ Statut : **validés par l'utilisateur le 2026-12-21 (session 006)**, avec l'adap
 ### Couverture
 
 - **C-35** (condition 1 de l'ADR 0009) — Le calcul de l'empilement et celui du réordonnancement des lignes (glisser et boutons) sont couverts par des tests automatisés. L'outil de test JavaScript nécessaire est réservé au développement, maintenu, sans alerte de `npm audit`, et justifié dans un ADR (accord préalable de l'utilisateur du 2026-12-21, session 006).
-- **C-36** — Chaque critère non reporté de C-1 à C-51 est couvert par un test automatisé réellement exécuté, sauf la mesure de temps de C-43, faite sur le poste de recette et consignée avec ses conditions ; les critères reportés ci-dessous sont inscrits dans les critères des lots concernés.
+- **C-36** — Chaque critère non reporté de C-1 à C-58 est couvert par un test automatisé réellement exécuté, sauf la mesure de temps de C-43, faite sur le poste de recette et consignée avec ses conditions ; les critères reportés ci-dessous sont inscrits dans les critères des lots concernés.
 
 ### 13.1 Critères des lots précédents
 

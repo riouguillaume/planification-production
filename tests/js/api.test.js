@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const client = vi.hoisted(() => ({
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+}));
+
+vi.mock('axios', () => ({ default: { create: () => client } }));
+
+const api = await import('../../resources/js/planning/api.js');
+
+const BASE = 'http://localhost/planning/manufacturing-orders';
+const order = { id: 12, number: 'OF-12', description: null, completed: false, version: 3, operations_count: 5 };
+
+function reject(status, data = {}) {
+    return Object.assign(new Error('HTTP'), { response: { status, data } });
+}
+
+async function caught(promise) {
+    try {
+        await promise;
+    } catch (error) {
+        return error;
+    }
+
+    throw new Error('La promesse aurait dû échouer.');
+}
+
+beforeEach(() => {
+    for (const method of Object.values(client)) {
+        method.mockReset();
+    }
+});
+
+describe('api.js — URL et corps des actions (§ 3.3)', () => {
+    it('crée un OF par POST sur data-orders-url', async () => {
+        client.post.mockResolvedValue({ data: { manufacturing_order: { ...order, id: 99 } } });
+        const created = await api.createOrder(BASE, { number: 'OF-99', description: '' });
+        expect(client.post).toHaveBeenCalledWith(BASE, { number: 'OF-99', description: '' });
+        expect(created.id).toBe(99);
+    });
+
+    it('modifie un OF par PUT avec sa version', async () => {
+        client.put.mockResolvedValue({ data: { manufacturing_order: order } });
+        await api.updateOrder(BASE, order, { number: 'OF-13', description: 'x' });
+        expect(client.put).toHaveBeenCalledWith(`${BASE}/12`, { number: 'OF-13', description: 'x', version: 3 });
+    });
+
+    it('termine, rouvre et supprime avec la version', async () => {
+        client.post.mockResolvedValue({ data: { manufacturing_order: order } });
+        client.delete.mockResolvedValueOnce({ data: { manufacturing_order: order } });
+        client.delete.mockResolvedValueOnce({ data: { deleted_operations: 5 } });
+
+        await api.completeOrder(BASE, order);
+        expect(client.post).toHaveBeenCalledWith(`${BASE}/12/completion`, { version: 3 });
+
+        await api.reopenOrder(BASE, order);
+        expect(client.delete).toHaveBeenCalledWith(`${BASE}/12/completion`, { data: { version: 3 } });
+
+        expect(await api.deleteOrder(BASE, order)).toBe(5);
+        expect(client.delete).toHaveBeenLastCalledWith(`${BASE}/12`, { data: { version: 3 } });
+    });
+});
+
+describe('api.js — traduction des erreurs', () => {
+    it('422 : validation avec la première erreur de chaque champ', async () => {
+        client.post.mockRejectedValue(
+            reject(422, {
+                message: 'Le numéro est obligatoire.',
+                errors: { number: ['Le numéro est obligatoire.', 'autre'], description: ['Trop long.'] },
+            }),
+        );
+        const error = await caught(api.createOrder(BASE, { number: '', description: '' }));
+        expect(error).toBeInstanceOf(api.ApiError);
+        expect(error.kind).toBe('validation');
+        expect(error.errors).toEqual({ number: 'Le numéro est obligatoire.', description: 'Trop long.' });
+    });
+
+    it("409 stale : conflit avec l'OF à jour", async () => {
+        const current = { ...order, number: 'OF-13', version: 4 };
+        client.put.mockRejectedValue(
+            reject(409, { message: 'Modifié entre-temps.', code: 'stale', manufacturing_order: current }),
+        );
+        const error = await caught(api.updateOrder(BASE, order, { number: 'A', description: '' }));
+        expect(error.kind).toBe('conflict');
+        expect(error.code).toBe('stale');
+        expect(error.message).toBe('Modifié entre-temps.');
+        expect(error.manufacturingOrder).toEqual(current);
+    });
+
+    it('404 missing : OF supprimé entre-temps', async () => {
+        client.post.mockRejectedValue(reject(404, { message: "Cet OF n'existe plus.", code: 'missing' }));
+        const error = await caught(api.completeOrder(BASE, order));
+        expect(error.kind).toBe('missing');
+        expect(error.message).toBe("Cet OF n'existe plus.");
+    });
+
+    it('404 sans code : erreur générique', async () => {
+        client.post.mockRejectedValue(reject(404, { message: 'Introuvable.' }));
+        expect((await caught(api.completeOrder(BASE, order))).kind).toBe('client');
+    });
+
+    it('429 : limite atteinte, message du serveur', async () => {
+        client.post.mockRejectedValue(reject(429, { message: 'Trop de tentatives.' }));
+        const error = await caught(api.createOrder(BASE, { number: 'X', description: '' }));
+        expect(error.kind).toBe('throttled');
+        expect(error.message).toBe('Trop de tentatives.');
+    });
+
+    it('401 et 419 : session, 500 : serveur, sans réponse : réseau', async () => {
+        client.delete.mockRejectedValueOnce(reject(419));
+        expect((await caught(api.deleteOrder(BASE, order))).kind).toBe('session');
+        client.delete.mockRejectedValueOnce(reject(401));
+        expect((await caught(api.deleteOrder(BASE, order))).kind).toBe('session');
+        client.delete.mockRejectedValueOnce(reject(500, { message: 'Trace interne' }));
+        const server = await caught(api.deleteOrder(BASE, order));
+        expect(server.kind).toBe('server');
+        expect(server.message).not.toContain('Trace interne');
+        client.get.mockRejectedValueOnce(new Error('Network Error'));
+        expect((await caught(api.fetchWindow('/planning/window'))).kind).toBe('network');
+    });
+});

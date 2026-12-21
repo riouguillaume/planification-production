@@ -5,10 +5,10 @@ namespace Database\Seeders;
 use App\Enums\OperationColor;
 use App\Models\ManufacturingOrder;
 use App\Models\OperationType;
+use App\Services\Planning\ManufacturingOrderPositions;
 use App\Support\HalfDay;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -162,10 +162,7 @@ class PlanningDemoSeeder extends Seeder
      */
     private function naturallySorted(array $orders): array
     {
-        usort($orders, fn (array $a, array $b): int => strnatcmp(
-            Str::lower(Str::ascii($a['number'])),
-            Str::lower(Str::ascii($b['number'])),
-        ));
+        usort($orders, fn (array $a, array $b): int => ManufacturingOrderPositions::compareNumbers($a['number'], $b['number']));
 
         return $orders;
     }

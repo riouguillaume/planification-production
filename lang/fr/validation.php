@@ -182,6 +182,7 @@ return [
         'first_name' => 'prénom',
         'last_name' => 'nom',
         'name' => 'nom',
+        'number' => 'numéro',
         'password' => 'mot de passe',
         'password_confirmation' => 'confirmation du mot de passe',
         'recovery_code' => 'code de secours',

@@ -242,9 +242,163 @@
         color: var(--color-marque);
     }
 
-    .nav-lien[aria-current='page'] {
+    /* data-actif : parent d'un sous-menu contenant la page courante. */
+    .nav-lien[aria-current='page'],
+    .nav-lien[data-actif] {
         border-bottom-color: var(--color-marque);
         color: var(--color-marque);
+    }
+
+    /*
+     * Menu principal (DESIGN_SYSTEM.md, « Menu principal » ; C-52 à C-54).
+     * Jamais de barre de défilement : les entrées passent à la ligne ou se
+     * replient, elles ne défilent pas. La classe « js » est posée sur <html>
+     * par resources/js/navigation.js ; sans elle, tout reste déplié.
+     * État d'ouverture porté par aria-expanded, seule source de vérité.
+     */
+    .menu-barre {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 1.5rem;
+        row-gap: 0.25rem;
+    }
+
+    /* Bouton « Menu » : utile seulement avec JavaScript, sous 1024 px. */
+    .menu-bascule {
+        display: none;
+        gap: 0.5rem;
+        margin-left: auto;
+    }
+
+    .js .menu-bascule {
+        display: inline-flex;
+    }
+
+    /* Écran étroit : liste verticale sur toute la largeur, sous le logo. */
+    .menu-panneau {
+        width: 100%;
+        padding-bottom: 0.5rem;
+    }
+
+    .js .menu-bascule[aria-expanded='false'] ~ .menu-panneau {
+        display: none;
+    }
+
+    .menu-liste {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .menu-panneau .nav-lien {
+        width: 100%;
+        text-align: left;
+    }
+
+    /* Sous-menus dépliés en place, en retrait. */
+    .sous-menu {
+        padding-left: 1rem;
+    }
+
+    .js .menu-declencheur[aria-expanded='false'] + .sous-menu {
+        display: none;
+    }
+
+    /* Chevron du déclencheur, tourné vers le haut une fois ouvert. */
+    .js .menu-declencheur::after {
+        content: '';
+        flex-shrink: 0;
+        width: 0.4rem;
+        height: 0.4rem;
+        margin-left: 0.5rem;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: translateY(-2px) rotate(45deg);
+    }
+
+    .js .menu-declencheur[aria-expanded='true']::after {
+        transform: translateY(2px) rotate(-135deg);
+    }
+
+    .menu-compte {
+        margin-top: 0.25rem;
+        padding-top: 0.25rem;
+        border-top: 1px solid var(--color-texte-discret);
+    }
+
+    /* Nom de l'utilisateur : casse normale, tronqué s'il est trop long. */
+    .menu-nom {
+        min-width: 0;
+        max-width: 12rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-transform: none;
+        letter-spacing: normal;
+    }
+
+    /*
+     * Écran large : barre horizontale sur une seule ligne, sous-menus
+     * déroulants. SEUL endroit où le point de bascule est défini (64rem =
+     * 1024 px, inclus) ; pour replier aussi à 1024 px, écrire width > 64rem.
+     */
+    @media (width >= 64rem) {
+        .js .menu-bascule {
+            display: none;
+        }
+
+        .menu-panneau,
+        .js .menu-bascule[aria-expanded='false'] ~ .menu-panneau {
+            display: flex;
+            flex: 1 1 0%;
+            min-width: 0;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.5rem;
+            width: auto;
+            padding-bottom: 0;
+        }
+
+        .menu-liste {
+            flex-direction: row;
+            flex-wrap: nowrap;
+        }
+
+        .menu-panneau .nav-lien {
+            width: auto;
+        }
+
+        .menu-compte {
+            min-width: 0;
+            margin-top: 0;
+            padding-top: 0;
+            border-top: 0;
+        }
+
+        .menu-entree {
+            position: relative;
+        }
+
+        .js .sous-menu {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            z-index: 30;
+            width: max-content;
+            min-width: 100%;
+            padding: 0.25rem 0;
+            border-top: 3px solid var(--color-marque);
+            background-color: var(--color-encre);
+        }
+
+        .js .sous-menu-droite {
+            left: auto;
+            right: 0;
+        }
+
+        .js .sous-menu .nav-lien {
+            width: 100%;
+        }
     }
 
     /* Tableaux : 14 px minimum, lignes alternées. */

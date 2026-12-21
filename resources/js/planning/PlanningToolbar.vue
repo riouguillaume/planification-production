@@ -1,7 +1,8 @@
 <script setup>
 /*
  * Barre d'outils de la frise : période en toutes lettres (C-7), navigation
- * par semaine sans borne (C-5), filtre des OF terminés (C-18, C-19).
+ * par semaine sans borne (C-5), filtre des OF terminés (C-18, C-19),
+ * création d'un OF (C-13, LC3).
  */
 import { computed } from 'vue';
 import { windowLabel } from './time.js';
@@ -13,13 +14,17 @@ const props = defineProps({
     busy: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['previous', 'next', 'today', 'update:showCompleted']);
+const emit = defineEmits(['previous', 'next', 'today', 'update:showCompleted', 'create']);
 
 const period = computed(() => windowLabel(props.windowStart, props.windowEnd));
 </script>
 
 <template>
     <div class="planning-toolbar">
+        <button type="button" class="bouton bouton-principal planning-toolbar__button" @click="emit('create')">
+            Nouvel OF
+        </button>
+
         <div class="planning-toolbar__nav" role="group" aria-label="Navigation dans le temps">
             <button type="button" class="bouton bouton-secondaire planning-toolbar__button" @click="emit('previous')">
                 <span aria-hidden="true">‹</span> Semaine précédente

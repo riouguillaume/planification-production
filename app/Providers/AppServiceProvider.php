@@ -22,6 +22,12 @@ class AppServiceProvider extends ServiceProvider
     public const SETTINGS_WRITES_MESSAGE = 'Trop de modifications en peu de temps. Patientez quelques instants avant de réessayer.';
 
     /**
+     * Limite technique des écritures sur les OF, par utilisateur (QC32,
+     * LC11, C-33), indépendante de celle du paramétrage.
+     */
+    public const PLANNING_OF_WRITES_PER_MINUTE = 60;
+
+    /**
      * Register any application services.
      */
     public function register(): void
@@ -42,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
         Event::subscribe(RecordAuthenticationEvents::class);
 
         $this->configureSettingsWritesLimiter();
+        $this->configurePlanningOfWritesLimiter();
 
         $this->useApplicationUrlInProduction();
     }
@@ -61,6 +68,28 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(self::SETTINGS_WRITES_PER_MINUTE)
                 ->by('settings-writes|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
+                ->response(function (Request $request, array $headers): never {
+                    throw new ThrottleRequestsException(self::SETTINGS_WRITES_MESSAGE, null, $headers);
+                });
+        });
+    }
+
+    /**
+     * Limiteur « planning-of-writes » (création, modification, passage à
+     * terminé, réouverture, suppression d'un OF) : 60 écritures par minute
+     * et par utilisateur connecté, sur un compteur propre (clé distincte de
+     * celle du paramétrage, LC11). Au-delà : 429 avec un message JSON en
+     * français, rien n'est enregistré (C-33).
+     */
+    private function configurePlanningOfWritesLimiter(): void
+    {
+        RateLimiter::for('planning-of-writes', function (Request $request) {
+            if ($request->isMethodSafe()) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute(self::PLANNING_OF_WRITES_PER_MINUTE)
+                ->by('planning-of-writes|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
                 ->response(function (Request $request, array $headers): never {
                     throw new ThrottleRequestsException(self::SETTINGS_WRITES_MESSAGE, null, $headers);
                 });

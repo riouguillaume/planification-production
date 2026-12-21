@@ -50,10 +50,12 @@ enum AuditEvent: string
     // Paramétrage de la planification (spécification 002, lot A : A2,
     // E16 ter, QA13). Pas de compte concerné ; metadata : id, label et,
     // pour une modification, <champ>.old / <champ>.new des seuls champs
-    // modifiés. operation_type.archived arrivera au lot D (A-12).
+    // modifiés. L'archivage d'un type utilisé (A-12) est avancé au lot C
+    // (QC30, C-42).
     case OperationTypeCreated = 'operation_type.created';
     case OperationTypeUpdated = 'operation_type.updated';
     case OperationTypeDeleted = 'operation_type.deleted';
+    case OperationTypeArchived = 'operation_type.archived';
     case OperationTypeRestored = 'operation_type.restored';
     case PersonCreated = 'person.created';
     case PersonUpdated = 'person.updated';
@@ -61,6 +63,17 @@ enum AuditEvent: string
     case MachineCreated = 'machine.created';
     case MachineUpdated = 'machine.updated';
     case MachineDeleted = 'machine.deleted';
+
+    // OF (spécification 002, lot C : E16 ter, QC31, C-31). Pas de compte
+    // concerné ; metadata : id, label (numéro) et, pour une modification,
+    // <champ>.old / <champ>.new des seuls champs modifiés ; pour une
+    // suppression, deleted_operations. L'ordre des lignes n'est pas
+    // journalisé (QC31).
+    case ManufacturingOrderCreated = 'manufacturing_order.created';
+    case ManufacturingOrderUpdated = 'manufacturing_order.updated';
+    case ManufacturingOrderCompleted = 'manufacturing_order.completed';
+    case ManufacturingOrderReopened = 'manufacturing_order.reopened';
+    case ManufacturingOrderDeleted = 'manufacturing_order.deleted';
 
     public function label(): string
     {
@@ -87,6 +100,7 @@ enum AuditEvent: string
             self::OperationTypeCreated => 'Type d\'opération créé',
             self::OperationTypeUpdated => 'Type d\'opération modifié',
             self::OperationTypeDeleted => 'Type d\'opération supprimé',
+            self::OperationTypeArchived => 'Type d\'opération archivé',
             self::OperationTypeRestored => 'Type d\'opération rétabli',
             self::PersonCreated => 'Personne créée',
             self::PersonUpdated => 'Personne modifiée',
@@ -94,6 +108,11 @@ enum AuditEvent: string
             self::MachineCreated => 'Machine créée',
             self::MachineUpdated => 'Machine modifiée',
             self::MachineDeleted => 'Machine supprimée',
+            self::ManufacturingOrderCreated => 'OF créé',
+            self::ManufacturingOrderUpdated => 'OF modifié',
+            self::ManufacturingOrderCompleted => 'OF terminé',
+            self::ManufacturingOrderReopened => 'OF rouvert',
+            self::ManufacturingOrderDeleted => 'OF supprimé',
         };
     }
 }

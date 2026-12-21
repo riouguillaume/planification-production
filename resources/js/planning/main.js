@@ -1,6 +1,7 @@
 /*
  * Point d'entrée de la frise de planification (ADR 0003, 0009).
- * Monté sur <div id="planning-app" data-window-url="…" data-login-url="…">
+ * Monté sur <div id="planning-app" data-window-url="…" data-orders-url="…"
+ * data-login-url="…">
  * posé par resources/views/planning/index.blade.php. Aucune donnée ni script
  * en ligne (CSP, ADR 0008) : tout passe par les attributs data-* et l'API.
  * Les styles sont dans resources/css/planning.css, importé par app.css.
@@ -13,6 +14,7 @@ const element = document.getElementById('planning-app');
 if (element) {
     createApp(PlanningApp, {
         windowUrl: element.dataset.windowUrl,
+        ordersUrl: element.dataset.ordersUrl,
         loginUrl: element.dataset.loginUrl,
     }).mount(element);
 }

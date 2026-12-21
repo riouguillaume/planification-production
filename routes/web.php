@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\ManufacturingOrderMissing;
 use App\Exceptions\SettingsItemMissing;
 use App\Http\Controllers\Account\OtherSessionsController;
 use App\Http\Controllers\Account\SecurityController;
@@ -14,6 +15,8 @@ use App\Http\Controllers\Auth\AccountActivationController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InstallationController;
+use App\Http\Controllers\Planning\ManufacturingOrderCompletionController;
+use App\Http\Controllers\Planning\ManufacturingOrderController;
 use App\Http\Controllers\Planning\PlanningController;
 use App\Http\Controllers\Planning\PlanningWindowController;
 use App\Http\Controllers\Settings\MachineController;
@@ -78,6 +81,30 @@ Route::middleware('auth')->group(function () {
         Route::get('/', PlanningController::class)->name('index');
         Route::get('/window', PlanningWindowController::class)->name('window');
         Route::get('/window/refresh', PlanningWindowController::class)->name('window.refresh');
+
+        // Gestion des OF (LC1, LC3 ; contrat de la conception, § 3.3), en
+        // JSON. Écritures limitées à 60 par minute et par utilisateur
+        // (limiteur « planning-of-writes », AppServiceProvider), compteur
+        // indépendant de celui du paramétrage (LC11, C-33). Un OF supprimé
+        // entre-temps répond 404 « Cet OF n'existe plus. » (C-27).
+        Route::middleware('throttle:planning-of-writes')->group(function () {
+            $missingOrder = fn () => ManufacturingOrderMissing::response();
+
+            Route::post('/manufacturing-orders', [ManufacturingOrderController::class, 'store'])
+                ->name('orders.store');
+            Route::put('/manufacturing-orders/{manufacturing_order}', [ManufacturingOrderController::class, 'update'])
+                ->missing($missingOrder)
+                ->name('orders.update');
+            Route::delete('/manufacturing-orders/{manufacturing_order}', [ManufacturingOrderController::class, 'destroy'])
+                ->missing($missingOrder)
+                ->name('orders.destroy');
+            Route::post('/manufacturing-orders/{manufacturing_order}/completion', [ManufacturingOrderCompletionController::class, 'store'])
+                ->missing($missingOrder)
+                ->name('orders.complete');
+            Route::delete('/manufacturing-orders/{manufacturing_order}/completion', [ManufacturingOrderCompletionController::class, 'destroy'])
+                ->missing($missingOrder)
+                ->name('orders.reopen');
+        });
     });
 
     // Paramétrage de la planification (spécification 002, lot A) : tous les

@@ -7,16 +7,26 @@
  * couleurs des barres viennent des classes couleur-operation-* d'app.css.
  * Colonne des OF fixe à gauche (position: sticky) pendant le défilement
  * horizontal de la frise (C-40).
+ *
+ * Largeur (C-55 à C-57) : la page ne défile jamais horizontalement ; seule
+ * la frise défile dans son cadre (.planning-scroll). La grille occupe toute
+ * la largeur du cadre et les 70 demi-journées se la partagent ; sous
+ * --planning-column-width (20 px) par demi-journée, la grille garde sa
+ * largeur minimale et défile dans le cadre. Les barres sont placées en
+ * pourcentage de la piste, donc suivent la largeur réelle des colonnes.
  */
 
 @layer components {
     .planning {
         --planning-label-width: 15rem;
+        /* Largeur minimale d'une demi-journée (C-57). */
         --planning-column-width: 1.25rem;
         --planning-track-height: 1.75rem;
         --planning-columns: 70;
         --planning-line: #e5e7eb;
         --planning-today: color-mix(in srgb, var(--color-marque) 14%, transparent);
+        min-width: 0;
+        max-width: 100%;
         font-size: 0.875rem;
         line-height: 1.25rem;
     }
@@ -41,6 +51,7 @@
     }
 
     .planning-toolbar__period {
+        min-width: 0;
         font-weight: 600;
         color: var(--color-encre);
     }
@@ -81,6 +92,24 @@
         color: var(--color-erreur);
     }
 
+    .planning-message--success {
+        border-color: var(--color-succes);
+        border-left-width: 4px;
+        color: var(--color-texte);
+    }
+
+    /* Conteneur focalisable par programme (focus rendu après une ligne disparue). */
+    .planning:focus {
+        outline: none;
+    }
+
+    .planning-icon {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        margin-top: 0.125rem;
+    }
+
     .planning-empty {
         position: sticky;
         left: 0;
@@ -91,6 +120,7 @@
 
     /* Zone de défilement : en-tête collé en haut, colonne des OF collée à gauche */
     .planning-scroll {
+        max-width: 100%;
         max-height: calc(100vh - 16rem);
         min-height: 16rem;
         overflow: auto;
@@ -103,7 +133,8 @@
     }
 
     .planning-grid {
-        width: calc(var(--planning-label-width) + var(--planning-columns) * var(--planning-column-width));
+        width: 100%;
+        min-width: calc(var(--planning-label-width) + var(--planning-columns) * var(--planning-column-width));
     }
 
     /* Échelle de temps */
@@ -138,8 +169,10 @@
     }
 
     .planning-scale__grid {
+        flex: 1 1 auto;
+        min-width: 0;
         display: grid;
-        grid-template-columns: repeat(var(--planning-columns), var(--planning-column-width));
+        grid-template-columns: repeat(var(--planning-columns), minmax(0, 1fr));
     }
 
     .planning-scale__week {
@@ -148,6 +181,7 @@
         padding: 0.25rem 0;
         border-left: 1px solid var(--color-bordure);
         border-bottom: 1px solid var(--color-bordure);
+        overflow: hidden;
         font-weight: 600;
         color: var(--color-encre);
         white-space: nowrap;
@@ -200,8 +234,9 @@
         top: 0;
         bottom: 0;
         left: var(--planning-label-width);
+        right: 0;
         display: grid;
-        grid-template-columns: repeat(var(--planning-columns), var(--planning-column-width));
+        grid-template-columns: repeat(var(--planning-columns), minmax(0, 1fr));
         pointer-events: none;
     }
 
@@ -240,13 +275,194 @@
         z-index: 2;
         flex: none;
         display: flex;
-        flex-direction: column;
-        justify-content: center;
+        align-items: center;
+        gap: 0.25rem;
         width: var(--planning-label-width);
         min-width: 0;
-        padding: 0.25rem 0.75rem;
+        padding: 0.25rem 0.25rem 0.25rem 0.75rem;
         background-color: var(--color-fond);
         border-right: 1px solid var(--color-bordure);
+    }
+
+    /* Menu ouvert : la colonne passe au-dessus des lignes suivantes. */
+    .planning-row.has-menu-open .planning-row__label {
+        z-index: 5;
+    }
+
+    .planning-row__text {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+    }
+
+    /* Menu d'actions de la ligne (C.2) */
+    .planning-row__actions {
+        position: relative;
+        flex: none;
+    }
+
+    .planning-row__menu-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border: 1px solid transparent;
+        border-radius: 2px;
+        background-color: transparent;
+        color: var(--color-marque-fonce);
+        cursor: pointer;
+    }
+
+    .planning-row__menu-button:hover,
+    .planning-row__menu-button[aria-expanded='true'] {
+        border-color: var(--color-marque-fonce);
+        background-color: var(--color-fond-alt);
+    }
+
+    .planning-row__menu-button:disabled {
+        cursor: wait;
+        opacity: 0.5;
+    }
+
+    .planning-row__menu-button .planning-icon {
+        width: 1.25rem;
+        height: 1.25rem;
+        margin: 0;
+    }
+
+    .planning-row__menu {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        z-index: 1;
+        min-width: 12rem;
+        margin: 0.125rem 0 0;
+        padding: 0.25rem 0;
+        list-style: none;
+        border: 1px solid var(--color-bordure);
+        border-radius: 2px;
+        background-color: var(--color-fond);
+    }
+
+    .planning-row__menu-item {
+        display: block;
+        width: 100%;
+        min-height: 2.5rem;
+        padding: 0.5rem 0.75rem;
+        border: 0;
+        background-color: transparent;
+        color: var(--color-texte);
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .planning-row__menu-item:hover,
+    .planning-row__menu-item:focus-visible {
+        background-color: var(--color-fond-alt);
+    }
+
+    .planning-row__menu-item--danger {
+        color: var(--color-erreur);
+    }
+
+    /* Fenêtres modales (OrderDialog, ConfirmDialog) : <dialog> natif. */
+    .planning-dialog {
+        width: min(32rem, calc(100vw - 2rem));
+        max-height: calc(100vh - 2rem);
+        margin: auto;
+        padding: 1.5rem;
+        border: 1px solid var(--color-bordure);
+        border-radius: 2px;
+        background-color: var(--color-fond);
+        color: var(--color-texte);
+    }
+
+    .planning-dialog--wide {
+        width: min(48rem, calc(100vw - 2rem));
+    }
+
+    .planning-dialog::backdrop {
+        background-color: rgb(17 17 17 / 0.5);
+    }
+
+    .planning-dialog__title {
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 3px solid var(--color-marque);
+        font-family: var(--font-titre);
+        font-size: 1.125rem;
+        line-height: 1.75rem;
+        font-weight: 600;
+        color: var(--color-encre);
+    }
+
+    .planning-dialog__alert {
+        margin-bottom: 1rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--color-erreur);
+        border-left-width: 4px;
+        border-radius: 2px;
+        color: var(--color-erreur);
+    }
+
+    .planning-dialog__body > p + p {
+        margin-top: 0.5rem;
+    }
+
+    .planning-dialog__field + .planning-dialog__field {
+        margin-top: 1.25rem;
+    }
+
+    .planning-dialog__columns.has-conflict {
+        display: grid;
+        gap: 1.5rem;
+    }
+
+    @media (min-width: 40rem) {
+        .planning-dialog__columns.has-conflict {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    .planning-dialog__column-title {
+        margin-bottom: 0.75rem;
+        font-weight: 600;
+        color: var(--color-encre);
+    }
+
+    .planning-dialog__current {
+        padding: 0.75rem 1rem;
+        border-left: 4px solid var(--color-info);
+        background-color: var(--color-fond-alt);
+    }
+
+    .planning-dialog__current dt {
+        font-weight: 600;
+        color: var(--color-encre);
+    }
+
+    .planning-dialog__current dd {
+        margin-bottom: 0.5rem;
+    }
+
+    .planning-dialog__value {
+        overflow-wrap: anywhere;
+    }
+
+    .planning-dialog__actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+    }
+
+    .planning-dialog .bouton:disabled {
+        cursor: wait;
+        opacity: 0.6;
     }
 
     .planning-row__number {
@@ -280,8 +496,8 @@
 
     .planning-row__track {
         position: relative;
-        flex: none;
-        width: calc(var(--planning-columns) * var(--planning-column-width));
+        flex: 1 1 auto;
+        min-width: 0;
         height: calc(var(--tracks, 1) * var(--planning-track-height) + 0.5rem);
         min-height: 3rem;
     }
@@ -296,8 +512,8 @@
     .planning-bar {
         position: absolute;
         top: calc(0.25rem + var(--track) * var(--planning-track-height));
-        left: calc(var(--start) * var(--planning-column-width));
-        width: calc(var(--span) * var(--planning-column-width));
+        left: calc(var(--start) * 100% / var(--planning-columns));
+        width: calc(var(--span) * 100% / var(--planning-columns));
         height: calc(var(--planning-track-height) - 0.1875rem);
         display: flex;
         align-items: center;

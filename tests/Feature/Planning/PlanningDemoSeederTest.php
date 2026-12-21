@@ -57,6 +57,8 @@ class PlanningDemoSeederTest extends TestCase
         $this->assertLessThan(array_search('of-3', $numbers, true), array_search('OF-2', $numbers, true));
         $this->assertLessThan(array_search('OF-4', $numbers, true), array_search('of-3', $numbers, true));
         $this->assertLessThan(array_search('OF-10', $numbers, true), array_search('OF-4', $numbers, true));
+        // C-58 : suites de chiffres comparées par valeur, zéros de tête compris.
+        $this->assertLessThan(array_search('OF-0125', $numbers, true), array_search('OF-10', $numbers, true));
     }
 
     /**

@@ -22,7 +22,11 @@ let root;
 async function mount() {
     root = document.createElement('div');
     document.body.appendChild(root);
-    app = createApp(PlanningApp, { windowUrl: '/planning/window', loginUrl: '/login' });
+    app = createApp(PlanningApp, {
+        windowUrl: '/planning/window',
+        ordersUrl: '/planning/manufacturing-orders',
+        loginUrl: '/login',
+    });
     app.mount(root);
     await flush();
 }
