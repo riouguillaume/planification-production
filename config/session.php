@@ -169,7 +169,11 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // P7 : cookie « Secure » par défaut en production (HTTPS). Une valeur
+    // vide dans .env est traitée comme absente ; true ou false l'emporte.
+    'secure' => filled(env('SESSION_SECURE_COOKIE'))
+        ? (bool) env('SESSION_SECURE_COOKIE')
+        : env('APP_ENV') === 'production',
 
     /*
     |--------------------------------------------------------------------------

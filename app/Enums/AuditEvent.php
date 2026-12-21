@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Événements du journal d'audit (P10, Q4, R3, R5, R7, R8, R9, Q8).
+ * Les valeurs sont stockées dans audit_logs.event et ne doivent pas être traduites.
+ *
+ * Interdit dans le journal : mot de passe, jeton, secret ou code TOTP,
+ * code de secours, remember_token.
+ */
+enum AuditEvent: string
+{
+    // P10. Une reconnexion par « Rester connecté » est une connexion réussie
+    // portant metadata.remembered = true (R9, « session prolongée »).
+    case LoginSucceeded = 'auth.login_succeeded';
+    // P10. Motif éventuel dans metadata.reason (mot de passe, code TOTP...).
+    case LoginFailed = 'auth.login_failed';
+    case TwoFactorEnabled = 'two_factor.enabled';
+    case TwoFactorReset = 'two_factor.reset';
+    case UserCreated = 'user.created';
+    case UserDeactivated = 'user.deactivated';
+    case UserRoleChanged = 'user.role_changed';
+
+    // Q4
+    case UserActivated = 'user.activated';
+    case PasswordReset = 'auth.password_reset';
+    case RecoveryCodeUsed = 'two_factor.recovery_code_used';
+    case SessionsClosed = 'user.sessions_closed';
+    case InstallationCompleted = 'installation.completed';
+    case ActivationLinkResent = 'user.activation_link_resent';
+
+    // R3 : modification du nom, du prénom ou de l'e-mail.
+    case UserUpdated = 'user.updated';
+
+    // R5 : mot de passe invalidé après une réinitialisation du TOTP.
+    case PasswordInvalidated = 'user.password_invalidated';
+
+    // R8
+    case PasswordChanged = 'auth.password_changed';
+    case RecoveryCodesRegenerated = 'two_factor.recovery_codes_regenerated';
+
+    // Q8
+    case UserReactivated = 'user.reactivated';
+
+    // Blocage temporaire après trop d'échecs (P6, C4, R2), sur le mot de
+    // passe ou le code TOTP (metadata.reason). Prévu par la conception § 2.5.
+    case Lockout = 'auth.lockout';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::LoginSucceeded => 'Connexion réussie',
+            self::LoginFailed => 'Connexion échouée',
+            self::TwoFactorEnabled => 'Double authentification activée',
+            self::TwoFactorReset => 'Double authentification réinitialisée',
+            self::UserCreated => 'Compte créé',
+            self::UserDeactivated => 'Compte désactivé',
+            self::UserRoleChanged => 'Rôle modifié',
+            self::UserActivated => 'Compte activé',
+            self::PasswordReset => 'Mot de passe réinitialisé',
+            self::RecoveryCodeUsed => 'Code de secours utilisé',
+            self::SessionsClosed => 'Sessions fermées',
+            self::InstallationCompleted => 'Page d\'installation utilisée',
+            self::ActivationLinkResent => 'Lien d\'activation renvoyé',
+            self::UserUpdated => 'Compte modifié',
+            self::PasswordInvalidated => 'Mot de passe invalidé',
+            self::PasswordChanged => 'Mot de passe modifié',
+            self::RecoveryCodesRegenerated => 'Codes de secours régénérés',
+            self::UserReactivated => 'Compte réactivé',
+            self::Lockout => 'Tentatives temporairement bloquées',
+        };
+    }
+}

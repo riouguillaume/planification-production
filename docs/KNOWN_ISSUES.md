@@ -21,6 +21,20 @@
 - Contournement : si un build échoue, examiner `npm install-scripts ls` avant d'approuver le script.
 - Statut : ouverte (surveillance)
 
+### AN-004 — Confirmation des actions destructives dépendante de JavaScript
+- Constatée le : 2026-12-21
+- Description : la confirmation avant désactivation, réinitialisation du TOTP, fermeture de sessions et régénération des codes de secours est une boîte `confirm()` du navigateur (`data-confirm`).
+- Impact : sans JavaScript, l'action part sans confirmation (elle reste autorisée et journalisée).
+- Contournement : aucun nécessaire en usage normal.
+- Statut : ouverte
+
+### AN-005 — En-tête `Server` d'Apache local révélant les versions
+- Constatée le : 2026-12-21
+- Description : Apache de WampServer annonce ses versions (et celle de PHP) dans l'en-tête `Server`. Ce réglage relève d'Apache, pas de l'application.
+- Impact : poste de développement uniquement ; à vérifier sur OVH.
+- Contournement : `ServerTokens Prod` dans la configuration Apache locale si souhaité.
+- Statut : ouverte
+
 ## Format
 
 ```

@@ -1,6 +1,6 @@
 # Architecture logicielle
 
-**Statut : squelette en place (Laravel 13.48, 2026-12-21). Aucun module métier.**
+**Statut : squelette en place (Laravel 13.48) ; module d'authentification développé sur la branche `feat/authentification` (2026-12-21), en attente de validation fonctionnelle.**
 Stack et justification : `TECH_STACK.md` et ADR 0003.
 
 ## Principes retenus
@@ -19,7 +19,15 @@ Stack et justification : `TECH_STACK.md` et ADR 0003.
 | `app/Http/Controllers` | Contrôleurs | Fins : ils délèguent la logique métier |
 | `app/Models` | Modèles Eloquent | Seul `User` existe (modèle par défaut de Laravel) |
 | `app/Providers` | Fournisseurs de services | `AppServiceProvider` par défaut |
-| `app/Actions`, `app/Services` | Logique métier | **À créer** au premier besoin réel (convention de `CLAUDE.md`) |
+| `app/Actions/Accounts`, `app/Actions/Auth`, `app/Actions/Fortify` | Logique métier : une action par opération (créer, activer, désactiver, réactiver, changer de rôle, réinitialiser le TOTP, fermer les sessions, anonymiser…) | Réutilisées par les contrôleurs et les commandes |
+| `app/Services` | Services transverses : `AuditLogger`, limiteurs (`LoginRateLimiter`, `TwoFactorAccountRateLimiter`), `InstallationAccess`, `DeferredNotifier` | |
+| `app/Enums` | `Role`, `AuditEvent` | |
+| `app/Policies` | `UserPolicy`, `AuditLogPolicy` (ADR 0007) | |
+| `app/Http/Middleware` | `SecurityHeaders` (global), `EnsureAccountIsActive`, `EnforceTwoFactor` (groupe web, refus par défaut) | |
+| `app/Http/Responses` | Réponses Fortify propres au projet (connexion, mot de passe oublié et nouveau mot de passe à réponse unique) | |
+| `app/Console/Commands` | `app:create-super-admin`, `app:reset-two-factor`, `app:anonymize-deactivated-accounts`, `app:daily-maintenance` | |
+| `cron/daily.php` | Point d'entrée de la tâche planifiée OVH (ADR 0006) | Hors de `public/` |
+| `lang/fr`, `lang/fr.json` | Traductions françaises écrites pour le projet | |
 | `bootstrap/app.php` | Déclaration des routes, middlewares et gestion des exceptions | Point central de configuration depuis Laravel 11 |
 | `config/` | Configuration, alimentée par `.env` | |
 | `database/migrations` | Migrations versionnées | Seule voie de modification du schéma |
@@ -36,7 +44,7 @@ Stack et justification : `TECH_STACK.md` et ADR 0003.
 | Sujet | Valeur | Où |
 |---|---|---|
 | Langue | `fr` (repli `en`, Faker `fr_FR`) | `config/app.php`, `.env` |
-| Fuseau horaire | `Europe/Paris`, variable `APP_TIMEZONE` | `config/app.php` |
+| Fuseau horaire | Stockage et calculs en **UTC** (`APP_TIMEZONE`), affichage en `Europe/Paris` (`APP_DISPLAY_TIMEZONE`, clé `app.display_timezone`). Décision de l'utilisateur du 2026-12-21 | `config/app.php` |
 | Base | MySQL, `utf8mb4_unicode_ci`, mode strict | `config/database.php` |
 | Moteur de stockage | **InnoDB imposé** dans la connexion `mysql` | `config/database.php` |
 | Sessions, cache, files d'attente | Pilote `database` (défaut Laravel, compatible mutualisé) | `.env` |
@@ -53,3 +61,12 @@ InnoDB est imposé côté application, car le moteur par défaut d'un serveur n'
 - Découpage en modules métier et dépendances entre modules (phase 4).
 - Stratégie de gestion des accès concurrents à la planification (verrouillage optimiste retenu dans `TECH_STACK.md`, détail à fixer par ADR).
 - Intégration du composant Vue 3 de la frise dans les pages Blade.
+
+## Authentification (branche `feat/authentification`)
+
+- Fortify fournit la connexion, l'étape TOTP, la réinitialisation et le changement de mot de passe ; vues Blade, actions et réponses propres au projet (ADR 0004).
+- Middlewares : `SecurityHeaders` sur toutes les réponses ; dans le groupe web, `EnsureAccountIsActive` puis `EnforceTwoFactor` (liste blanche de routes accessibles sans TOTP confirmé).
+- Autorisations : Policies + groupe `admin.*` sous `can:viewAny` et `password.confirm` (ADR 0007).
+- Règle des deux super administrateurs : verrou pessimiste (`lockForUpdate`) sous transaction.
+- Envois d'e-mails synchrones, différés après la réponse ; tâches quotidiennes par `cron/daily.php` (ADR 0006).
+- Conception détaillée : `specifications/001-authentification-conception.md` ; recette : `specifications/001-authentification-recette.md`.

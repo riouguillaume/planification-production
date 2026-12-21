@@ -1,6 +1,6 @@
 # Design system
 
-- Statut : **proposé, à valider par l'utilisateur**
+- Statut : **validé** par l'utilisateur le 2026-12-21 (y compris les deux oranges et la palette des opérations)
 - Date : 2026-12-21
 - Source de l'identité : site https://damsteel.fr/, relevé le 2026-12-21 (styles calculés par le navigateur). Aucune charte graphique officielle n'a été fournie ; si elle existe, elle prime sur ce document.
 
@@ -24,8 +24,8 @@ L'application reprend l'**identité** du site (orange, noir, Montserrat, angles 
 | Nom | Code | Usage |
 |---|---|---|
 | `marque` | `#EC6608` | Logo, filets, élément actif du menu, icônes d'accent, texte sur fond sombre |
-| `marque-fonce` | `#C55305` | Fond des boutons principaux, liens sur fond clair |
-| `marque-survol` | `#A94704` | Survol et appui des boutons principaux |
+| `marque-fonce` | `#C55305` | Liens sur fond clair, bordure et texte des boutons secondaires |
+| `marque-survol` | `#D45A06` | Survol et appui des boutons principaux (texte `encre` : 4,73 pour 1) |
 | `encre` | `#111111` | Barre de navigation, en-tête, page de connexion |
 | `texte` | `#333333` | Texte courant |
 | `texte-discret` | `#6B7280` | Libellés secondaires, aides |
@@ -34,6 +34,10 @@ L'application reprend l'**identité** du site (orange, noir, Montserrat, angles 
 | `fond-alt` | `#F3F4F6` | Lignes alternées, zones inactives, week-ends de la frise |
 
 **Pourquoi deux oranges.** Le texte blanc sur `#EC6608` n'atteint qu'un contraste de 3,25 pour 1, sous le seuil de 4,5 exigé pour du texte de taille normale. `#C55305` atteint 4,55 pour 1 en restant visuellement dans la marque. L'orange d'origine reste utilisé là où il est lisible : sur fond sombre (5,82 pour 1 sur `#111111`) et pour les éléments non textuels.
+
+**Modification du 2026-12-21 (décision de l'utilisateur, session 004)** : le bouton principal passe en fond `#EC6608` avec texte `#111111` (5,82 pour 1), survol `#D45A06` (4,73 pour 1), à la place de `#C55305` avec texte blanc. `#C55305` reste réservé aux liens sur fond blanc.
+
+**Écart d'implémentation accepté par l'utilisateur le 2026-12-21** : au survol, les liens et les boutons secondaires restent en `marque-fonce` (`#C55305`), avec un soulignement de 2 px pour les liens et un fond `fond-alt` pour les boutons secondaires. `marque-survol` (`#D45A06`) n'atteindrait que 4 pour 1 en texte sur fond blanc. Quatre couleurs d'état ont aussi été nommées dans `resources/css/app.css` (`erreur`, `succes`, `alerte`, `info`) sans figurer dans ce document : à reporter ici après validation.
 
 ### Couleurs d'état
 
@@ -60,7 +64,7 @@ Un état n'est jamais signalé par la couleur seule : toujours une icône ou un 
 ## 4. Formes et composants
 
 - **Angles** : droits, rayon de 2 px au plus. Pas d'ombres portées marquées.
-- **Bouton principal** : fond `marque-fonce`, texte blanc, capitales, graisse 500, marge intérieure 12 px par 24 px. Un seul par écran.
+- **Bouton principal** : fond `marque` (`#EC6608`), texte `encre` (`#111111`, contraste 5,82 pour 1), survol `marque-survol`, capitales, graisse 500, marge intérieure 12 px par 24 px. Un seul par écran.
 - **Bouton secondaire** : fond transparent, bordure de 1 px et texte `marque-fonce` (repris des boutons de menu du site).
 - **Bouton destructif** : fond `#B91C1C`, toujours précédé d'une confirmation.
 - **Champs** : bordure `bordure`, libellé toujours visible au-dessus du champ, message d'erreur sous le champ en `#B91C1C` avec icône.
@@ -71,13 +75,13 @@ Un état n'est jamais signalé par la couleur seule : toujours une icône ou un 
 
 - **Navigation** : barre sur fond `encre`, logo à gauche, entrée active soulignée en `marque`.
 - **Contenu** : fond blanc, largeur pleine pour la frise, largeur limitée pour les formulaires.
-- **Page de connexion** : fond `encre`, carte blanche centrée, logo au-dessus, un champ par ligne, bouton principal sur toute la largeur de la carte.
+- **Page de connexion** : fond `encre`, bloc logo + carte centré verticalement avec une marge au-dessus du logo, mention « Planification de production » sous le logo, carte blanche, un champ par ligne, bouton principal sur toute la largeur de la carte. Le titre de l'onglet du navigateur contient « Planification de production ».
 - **Adaptation** : formulaires et listes utilisables sur tablette et téléphone ; la frise de planification est conçue d'abord pour un écran large.
 
 ## 6. Logo
 
 - Fichier relevé sur le site : `https://damsteel.fr/wp-content/uploads/2026/07/DAMSTEEL-logo-01.png` (1024 × 393 px).
-- À copier dans le projet (`resources/images/`), sans lien direct vers le site.
+- Copié dans le projet le 2026-12-21 : `public/images/damsteel-logo.png` (PNG 1182 × 454 px, 27 Ko ; dimensions réelles du fichier téléchargé). Placé dans `public/` plutôt que `resources/images/` : image statique servie telle quelle, sans passage par Vite. Aucun lien direct vers le site.
 - Une version vectorielle (SVG) et une version pour fond clair sont à demander si elles existent.
 
 ## 7. Couleurs des opérations dans la frise (proposition)

@@ -99,3 +99,9 @@ Points à accepter avec ce choix :
 
 - Mise à jour de l'écran d'affichage et détection des changements des autres utilisateurs par interrogation périodique du serveur, sans connexion permanente.
 - Modifications simultanées gérées par verrouillage optimiste : chaque enregistrement porte un numéro de version ; une modification fondée sur une version périmée est refusée et l'utilisateur est averti. Le détail sera fixé par ADR.
+
+## 8. Dépendances applicatives ajoutées
+
+| Paquet | Contrainte | Date | Justification | Remarques |
+|---|---|---|---|---|
+| `laravel/fortify` | `^1.45` | 2026-12-21 | Authentification et TOTP (ADR 0004) ; 1.45 corrige deux avis de sécurité (GHSA-72pr-vgpx-x986, GHSA-j2hx-42rj-gx4f) | Entraîne 22 paquets transitifs, dont `laravel/passkeys` et des bibliothèques WebAuthn non utilisées (passkeys désactivées). Tout en PHP pur, compatible OVH. Extensions requises : json, openssl, mbstring, iconv (à confirmer côté OVH). Accepté par l'utilisateur (R11). |

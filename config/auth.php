@@ -41,6 +41,8 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            // Durée du cookie « Rester connecté », en minutes : 30 jours (P7 bis, critère 11).
+            'remember' => 43200,
         ],
     ],
 
@@ -99,6 +101,16 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+
+        // Liens d'activation de compte (C2, critère 15) : 72 heures, usage
+        // unique, un nouvel envoi invalide le précédent. Délai anti-rafale
+        // de 60 secondes entre deux envois pour un même compte.
+        'activations' => [
+            'provider' => 'users',
+            'table' => 'account_activation_tokens',
+            'expire' => 4320,
+            'throttle' => 60,
+        ],
     ],
 
     /*
@@ -112,6 +124,7 @@ return [
     |
     */
 
-    'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
+    // 15 minutes (C5, critère 18).
+    'password_timeout' => (int) env('AUTH_PASSWORD_TIMEOUT', 900),
 
 ];
