@@ -19,8 +19,20 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 - Planification, paramétrage (lot A) : types d'opérations (couleur de la palette, archivage, rétablissement, suppression), personnes (homonymes autorisés), machines (nom unique, descriptif facultatif) ; unicité insensible à la casse, aux accents et aux espaces ; dernier enregistrement l'emporte, élément supprimé entre-temps signalé ; limite de 60 écritures par minute et par utilisateur ; menu « Paramétrage » pour tous les rôles.
 - Journal : modifications du paramétrage journalisées (anciennes et nouvelles valeurs), filtre par type d'événement, détails et valeurs affichés en français.
 - En-têtes HTTP de sécurité (CSP stricte, X-Frame-Options, nosniff, Referrer-Policy, HSTS en HTTPS) sur toutes les réponses ; cookie de session `Secure` par défaut en production ; hôtes de confiance.
+- Planification, lot C (branche `feat/planification-consultation`, non fusionnée) : tables `manufacturing_orders` et `operations` (demi-journées en index entier) ; frise Vue 3 de cinq semaines (navigation par semaine, « Aujourd'hui », jour courant, week-ends, empilement des opérations qui se chevauchent, repères de débordement, filtre « Afficher les OF terminés », colonne des OF fixe, largeur adaptative avec défilement limité au cadre de la frise).
+- Gestion des OF depuis la frise : création (en fin de liste), modification, passage à terminé, réouverture, suppression avec ses opérations après confirmation ; numéro unique insensible à la casse, aux accents et aux espaces ; refus d'un OF modifié entre-temps avec saisie conservée ; « Cet OF n'existe plus » ; journal « OF créé », « OF modifié », « OF terminé », « OF rouvert », « OF supprimé » ; 60 écritures par minute et par utilisateur.
+- Ordre manuel commun des lignes : glisser, boutons monter / descendre au clavier, « Rétablir le tri par numéro » (tri naturel par valeur numérique) ; 300 déplacements par minute et par utilisateur ; non journalisé.
+- Barre de recherche des OF (numéro, description ; insensible à la casse, aux accents, à la ponctuation et aux espaces), qui désactive le réordonnancement.
+- Actualisation automatique toutes les 60 secondes (différée pendant une fenêtre ou un glisser), heure affichée, bouton « Actualiser maintenant ».
+- Expiration de la session après 2 heures sans action malgré l'actualisation automatique (middleware `TrackUserActivity`) ; message « Votre session a expiré » sur la page de connexion.
+- Archivage d'un type d'opération utilisé (au lieu de sa suppression), journalisé.
+- Données de démonstration (`PlanningDemoSeeder`) et jeu de volume (`PlanningVolumeSeeder`), refusés hors des environnements `local` et `testing`.
+- Tests JavaScript avec Vitest et jsdom (ADR 0010), script `npm test`.
 
 ### Modifié
+
+- Menu principal réorganisé : « Planification », « Paramétrage », « Administration » (Comptes, Journal) ; menu du compte (« Sécurité du compte », « Se déconnecter ») sous le nom de l'utilisateur ; repli derrière un bouton « Menu » sous 1024 px ; jamais de barre de défilement.
+- La frise devient la page d'arrivée : après la connexion et l'activation de la double authentification, et pour l'adresse `/` ; le logo mène à la frise.
 
 - `.gitignore` et `.gitattributes` fusionnés avec ceux de Laravel.
 - `.env.example` remplacé par celui de Laravel, adapté au projet.
@@ -34,3 +46,4 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 
 - Page d'accueil par défaut de Laravel (`welcome.blade.php`) et tests d'exemple.
 - Route `storage/{path}` fournie par défaut par Laravel.
+- Page d'accueil après connexion (`DashboardController`, `dashboard.blade.php`) et entrée de menu « Accueil » (lot C, LC15).

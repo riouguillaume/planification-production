@@ -49,6 +49,27 @@
 - Contournement : utiliser `3e94999` ou postérieur ; réécriture de l'historique possible seulement sur autorisation.
 - Statut : ouverte
 
+### AN-008 — Jeu de volume impossible à retirer d'un bloc
+- Constatée le : 2026-12-21 (session 006)
+- Description : `PlanningVolumeSeeder` ajoute 160 OF « VOL-001 » à « VOL-180 » et leurs opérations ; l'application ne prévoit aucun moyen de les retirer, sauf la suppression un par un depuis la frise.
+- Impact : base de développement encombrée si le jeu y est chargé.
+- Contournement : ne le charger que pour la mesure C-43 ; la mesure de la session 006 l'a chargé dans la base de test, dans une transaction annulée.
+- Statut : ouverte
+
+### AN-009 — Marges faibles de performance de la frise
+- Constatée le : 2026-12-21 (mesure C-43, session 006)
+- Description : seuils respectés sur le poste local, mais la recherche atteint 150 ms par caractère (seuil 200 ms) lors d'un retour arrière, et cocher « Afficher les OF terminés » environ 0,79 s (seuil 1 s).
+- Impact : risque de dépassement sur OVH ou avec l'accumulation des OF terminés.
+- Contournement : aucun ; mesure à refaire (`TECHNICAL_DEBT.md` DT-013).
+- Statut : ouverte (surveillance)
+
+### AN-010 — Ordre de démonstration incorrect en base de développement
+- Constatée le : 2026-12-21 (session 006)
+- Description : les données de démonstration chargées avant la correction du tri naturel (C-58) rangeaient « OF-0125 » avant « OF-2 ». Le code est corrigé, mais les positions déjà enregistrées ne changent pas d'elles-mêmes Vérifié le 2026-12-21 en fin de session : dans la base de développement, « OF-0125 » est déjà en dernière position (l'utilisateur a manipulé l'ordre) ; l'anomalie ne se présente plus sur ce poste, mais reste possible sur toute base chargée avant la correction.
+- Impact : ordre surprenant à l'ouverture de la frise en développement.
+- Contournement : bouton « Rétablir le tri par numéro ».
+- Statut : ouverte
+
 ## Format
 
 ```

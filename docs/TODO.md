@@ -4,12 +4,19 @@
 
 - [ ] **Recette utilisateur de l'authentification** (procédure : `sessions/2026-12-21-004-authentification.md`) — non faite au 2026-12-21
 - [ ] **Recette utilisateur du lot A de la planification** (procédure : `sessions/2026-12-21-005-planification-parametrage.md`) — reportée par l'utilisateur ; lot A déjà fusionné dans `main`
-- [ ] Planification, lot C (gestion des OF, frise en consultation) : `/fonctionnalite` en cours (session 006), à partir du prototype P2 ; outil de test JavaScript à justifier (ADR 0009)
+- [ ] Lot C : confirmer la suite complète au commit `c7ccc5f` (corrections de revue : PHP, Pint, Vitest, build), puis commiter la documentation de fin de lot
+- [ ] **Recette utilisateur du lot C** (procédure : `sessions/2026-12-21-006-planification-consultation.md`) — non faite au 2026-12-21
+- [ ] Lot C : faire valider par l'utilisateur les 24 choix par défaut (même compte rendu)
+- [ ] Lot C : décider des constats de sécurité F1 (limiteur de lecture), F2 (journaliser « Rétablir le tri »), F3 (second verrou des seeders), I6 (description d'OF dans le journal) (`SECURITY.md`)
+- [ ] Lot C : après recette, pousser `feat/planification-consultation` et fusionner dans `main` sur autorisation
 - [ ] Poste : bloquer les ports 3306 et 3307 au pare-feu, ou `bind-address=127.0.0.1` (AN-001)
 
 ## Ensuite
 
-- [ ] Planification, lots D, E, F (vérification tablette au lot D)
+- [ ] Planification, lots D, E, F (vérification tablette au lot D) ; découper `PlanningApp.vue` en début de lot D (DT-007, à valider)
+- [ ] Refaire la mesure C-43 par HTTP réel (connexion et TOTP), puis sur OVH avant la mise en production (`TESTING.md`)
+- [ ] Décider d'un outil de test en navigateur (Playwright ou Laravel Dusk) pour automatiser les mesures de mise en page (DT-006)
+- [ ] OVH : redirection 301 vers l'hôte canonique (constat I5)
 - [ ] Inscrire au registre des traitements RGPD les ressources humaines (nom, prénom) et la limite du droit à l'effacement (`SECURITY.md`, AS2) — utilisateur
 - [ ] Décider du sort de la branche `spike/frise` après le lot C (jetable, non fusionnée)
 - [ ] Fournir les paramètres SMTP de `contact@damsteel.fr` (dans `.env` uniquement) et tester un envoi réel
@@ -43,3 +50,4 @@
 - [x] Planification, lot A : spécification, conception, développement, revue, contrôle de sécurité, corrections (session 005 ; 456 tests réussis)
 - [x] Dépôt distant GitHub privé ; branches poussées (session 006)
 - [x] Planification, lot A : fusion dans `main` autorisée sans attendre la recette (session 006, 2026-12-21)
+- [x] Planification, lot C : spécification validée (C-1 à C-59), conception, ADR 0010, sous-lots C.1 à C.6, menu réorganisé, frise page d'arrivée, revue de code et contrôle de sécurité, mesure C-43 (session 006 ; 617 tests PHP et 142 tests Vitest réussis au commit `39eb8a3`)

@@ -93,7 +93,7 @@ Points à accepter avec ce choix :
 1. **Stack** : tranché, architecture A validée le 2026-12-21.
 2. **Version de PHP** : cible 8.4 en production. Le développement local démarre en 8.3.6 (décision du 2026-12-21, voir `DEV_ENVIRONMENT.md`). Initialement prévue en 8.4 des deux côtés (maintenue par OVH jusqu'au 30/06/2029). Elle impose d'ajouter PHP 8.4 à WampServer et de relever l'hébergement, aujourd'hui en 8.0.
 3. **Offre OVH** : rester en Perso ou passer en Pro. Écart d'environ 58 € TTC par an au renouvellement. La Pro apporte le SSH (migrations et déploiement fiables), des ressources garanties et des bases de 2 Go. Recommandation : passer en Pro au plus tard avant la première mise en production ; le développement local peut commencer sans.
-4. **Bibliothèque de frise** : à choisir par un prototype comparatif en début de phase 5, parmi des bibliothèques à licence libre et permissive. Les solutions commerciales sont écartées par défaut (contrainte « pas de coût supplémentaire »). Fera l'objet d'un ADR distinct.
+4. **Bibliothèque de frise** : tranché le 2026-12-21, frise maison en Vue 3 sans bibliothèque spécialisée (ADR 0009). Outil de test JavaScript : Vitest (ADR 0010).
 
 ## 7. Principes techniques déjà retenus, quelle que soit la stack
 
@@ -105,3 +105,16 @@ Points à accepter avec ce choix :
 | Paquet | Contrainte | Date | Justification | Remarques |
 |---|---|---|---|---|
 | `laravel/fortify` | `^1.45` | 2026-12-21 | Authentification et TOTP (ADR 0004) ; 1.45 corrige deux avis de sécurité (GHSA-72pr-vgpx-x986, GHSA-j2hx-42rj-gx4f) | Entraîne 22 paquets transitifs, dont `laravel/passkeys` et des bibliothèques WebAuthn non utilisées (passkeys désactivées). Tout en PHP pur, compatible OVH. Extensions requises : json, openssl, mbstring, iconv (à confirmer côté OVH). Accepté par l'utilisateur (R11). |
+
+### Dépendances npm ajoutées au lot C (2026-12-21, session 006)
+
+Rien n'est installé sur OVH : seuls les fichiers compilés par `npm run build` sont déployés. Node.js en local : v24.22.1.
+
+| Paquet | Contrainte (`package.json`) | Section | Justification |
+|---|---|---|---|
+| `vue` | `^3.5.48` | `dependencies` (embarqué dans le build) | Frise (ADR 0003, ADR 0009) |
+| `@vitejs/plugin-vue` | `^6.1.2` | `devDependencies` | Compilation des composants `.vue` par Vite 7 |
+| `vitest` | `^5.1.2` | `devDependencies` | Tests JavaScript (ADR 0010) |
+| `jsdom` | `^31.3.0` | `devDependencies` | Environnement DOM des tests de composants (ADR 0010) |
+
+`@vue/test-utils` 2.6.0, prévu par l'ADR 0010, a été **installé puis retiré** : il apportait 5 vulnérabilités modérées (`glob`, `minimatch` via `js-beautify` / `editorconfig`), contraires à la condition de l'utilisateur (« `npm audit` sans alerte »). Résultat au commit `39eb8a3` : `npm audit` et `composer audit` sans vulnérabilité.

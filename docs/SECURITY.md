@@ -40,6 +40,27 @@ La sécurité est traitée dès la conception. Mécanismes en place (authentific
 - Entrées validées côté serveur : longueurs, une seule ligne, caractères de contrôle et de mise en forme invisibles refusés, couleur limitée à la palette (énumération et contrainte en base).
 - Chaque modification journalisée (auteur, date, anciennes et nouvelles valeurs), sans secret.
 
+## Mécanismes en place (frise et OF, lot C, branche `feat/planification-consultation`)
+
+- Accès : mêmes conditions que le paramétrage (connecté, TOTP confirmé, compte actif) ; tous les rôles (G1). Les requêtes JSON refusées reçoivent une réponse JSON (401, 403), pas une page de connexion.
+- **Inactivité (G9, C-30)** : middleware `TrackUserActivity` ; l'actualisation automatique (route passive `planning.window.refresh`) ne prolonge pas la session ; après 2 h sans action (`SESSION_LIFETIME`), session invalidée et renvoi vers la connexion avec « Votre session a expiré ». Avec « Rester connecté », reconnexion par le cookie (journalisée « session prolongée », donc jusqu'à environ 12 entrées par jour et par poste laissé ouvert). Différence assumée : une écriture envoyée après expiration avec « Rester connecté » est exécutée après reconnexion silencieuse, là où l'expiration naturelle répondrait 419 (`ARCHITECTURE.md`).
+- **Limiteurs d'écriture**, un compteur par utilisateur et par limiteur (LC11, C-33) : paramétrage 60/min, OF 60/min, déplacements de lignes 300/min ; lectures non limitées ; message de dépassement commun en français.
+- Concurrence optimiste des OF (version, 409) et ordre sérialisé par verrou (`DATABASE.md`).
+- Entrées validées côté serveur seulement (numéro 50 caractères, description 255, une ligne, sans caractère de contrôle ; unicité par la base) ; aucun contrôle de saisie côté client.
+- Client compatible avec la CSP stricte : composants précompilés, pas de `v-html`, pas de script en ligne, jeton CSRF par l'en-tête `X-XSRF-TOKEN`.
+- Données de démonstration et de volume refusées par le code hors des environnements `local` et `testing` (LC12).
+- Journal : création, modification, passage à terminé, réouverture, suppression d'OF ; archivage d'un type utilisé. L'ordre des lignes n'est pas journalisé (QC31).
+
+### Constats du contrôle de sécurité du lot C, à décider par l'utilisateur
+
+| # | Gravité | Constat | Statut |
+|---|---|---|---|
+| F1 | Faible | Lecture de la frise non limitée ; la réponse contient tous les OF, terminés compris, et grossit avec les années (128 ko pour 160 OF mesurés, 202 ko avec les opérations des OF terminés) | À décider (limiteur de lecture ?) |
+| F2 | Faible | « Rétablir le tri » et les déplacements de lignes ne sont pas journalisés (conforme à QC31 modifiée) : un rétablissement du tri, qui efface l'ordre manuel de tous, ne laisse pas de trace | À décider (journaliser « Rétablir le tri » ?) |
+| F3 | Faible | Les seeders de démonstration et de volume ne sont protégés que par `APP_ENV` (liste blanche `local`, `testing`) : un `APP_ENV=local` en production les autoriserait | À décider (second verrou ?) |
+| I5 | Information | Hôte canonique : une redirection 301 vers l'adresse officielle est à prévoir sur OVH | À traiter au déploiement |
+| I6 | Information | Le numéro et la description d'un OF, texte libre, sont recopiés en clair dans le journal, conservé 12 mois (RGPD si la description contient un nom) | À décider |
+
 ## Données personnelles
 
 | Données | Où | Conservation | Effacement |
@@ -48,6 +69,7 @@ La sécurité est traitée dès la conception. Mécanismes en place (authentific
 | Journal : IP, navigateur, auteur, cible | `audit_logs` | 12 mois, purge quotidienne | Purge automatique |
 | Ressources humaines : nom, prénom de salariés, avec ou sans compte | `people` | Jusqu'à suppression (réelle) | Suppression par un utilisateur |
 | Ressources humaines dans le journal : nom et prénom, anciennes valeurs | `audit_logs.metadata` | **Au plus 12 mois** après l'événement (QA15) | Purge automatique uniquement |
+| OF : numéro et description, texte libre (lot C) | `manufacturing_orders`, `audit_logs.metadata` | Table : jusqu'à suppression de l'OF ; journal : 12 mois | Suppression de l'OF ; purge du journal (constat I6) |
 
 **Droit à l'effacement (AS2)** : aucun outil ne permet d'effacer avant 12 mois le nom et le prénom d'une personne dans le journal. Une demande d'effacement anticipé ne peut être traitée que par une intervention manuelle en base. Ce point est à inscrire au registre des traitements (responsable : l'utilisateur, commanditaire).
 
@@ -57,3 +79,4 @@ La sécurité est traitée dès la conception. Mécanismes en place (authentific
 |---|---|---|---|
 | 2026-12-21 | Authentification, `83ae095..402a457` | `security-auditor` (lecture seule) | Aucun constat critique ni élevé. Moyens : en-têtes absents, sessions non fermées au changement de mot de passe, cookie `Secure` non forcé. Faibles : temps de réponse, en-tête Host, mots de passe > 72 octets, longueur du jeton d'installation, collation, limiteur du changement de mot de passe. Corrigés dans `61a6982`, `a8d94a1`, `c7b23c9`, `9299413` ; restants dans `TECHNICAL_DEBT.md`. `composer audit` et `npm audit --omit=dev` : aucune vulnérabilité. |
 | 2026-12-21 | Planification, lot A (paramétrage), `b00f816..b3a590a` | `security-auditor` (lecture seule) | Aucun constat critique, élevé ni moyen. Faible : ordre des middlewares (oracle d'existence d'identifiants pour un compte sans TOTP, antérieur au lot). Information : absence de limite d'écriture (décision AS1), droit à l'effacement (AS2). `composer audit` et `npm audit --omit=dev` : aucune vulnérabilité. |
+| 2026-12-21 | Planification, lot C (frise, OF), `b546a2d..39eb8a3` | `security-auditor` (lecture seule) | Aucun constat critique, élevé ni moyen. Faibles F1 à F3 et informations I5, I6 : voir ci-dessus, à décider. `npm audit` et `composer audit` : aucune vulnérabilité. |

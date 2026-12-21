@@ -1,6 +1,6 @@
 # Base de données
 
-**Statut : schéma de l'authentification migré le 2026-12-21 (lot 1)** sur `planification_dev` et `planification_test` par les trois migrations `2026_12_21_10000x` (voir « Migrations écrites »). **Schéma du lot A de la planification (paramétrage) : migré le 2026-12-21** sur `planification_dev` (et recréé par les tests sur `planification_test`) par les trois migrations `2026_12_21_11000x` (section « Planification — lot A », conception `specifications/002-lot-a-conception.md`). Lots C à F à concevoir.
+**Statut : schéma de l'authentification migré le 2026-12-21 (lot 1)** sur `planification_dev` et `planification_test` par les trois migrations `2026_12_21_10000x` (voir « Migrations écrites »). **Schéma du lot A de la planification (paramétrage) : migré le 2026-12-21** sur `planification_dev` (et recréé par les tests sur `planification_test`) par les trois migrations `2026_12_21_11000x` (section « Planification — lot A », conception `specifications/002-lot-a-conception.md`). **Schéma du lot C (OF et opérations) : migrations `2026_12_21_12000x` écrites et commitées le 2026-12-21** sur la branche `feat/planification-consultation`, non fusionnée (section « Planification — lot C », conception `specifications/002-lot-c-conception.md`). Lots D à F à concevoir.
 
 Source fonctionnelle : `docs/specifications/001-authentification.md` (validée), `docs/decisions/0004-authentification.md` (Fortify), `docs/decisions/0005-configuration-mysql-locale.md` (InnoDB, strict).
 
@@ -198,7 +198,7 @@ Purge à 12 mois (C8, critère 21) : tâche planifiée qui supprime **par lots**
 Vue d'ensemble (relations futures en pointillé, lots D et E) :
 
 ```
-operation_types ···< operations.operation_type_id          (lot D, ON DELETE RESTRICT)
+operation_types ───< operations.operation_type_id          (créée au lot C, ON DELETE RESTRICT)
 people          ···< affectations personnes.person_id      (lot E, ON DELETE RESTRICT)
 machines        ···< affectations machines.machine_id      (lot E, ON DELETE RESTRICT)
 users ─< audit_logs.actor_id   (auteur des modifications du paramétrage)
@@ -264,7 +264,7 @@ Vérifié en lecture seule sur MySQL 8.3.0 local, collation `utf8mb4_unicode_ci`
 
 ### Journal du paramétrage
 
-Aucune modification de `audit_logs`. Codes prévus : `operation_type.created`, `.updated`, `.deleted`, `.restored` (lot A), `operation_type.archived` (lot D) ; `person.created`, `.updated`, `.deleted` ; `machine.created`, `.updated`, `.deleted`. `target_user_id` nul ; `metadata` à plat : `id`, `label`, et pour une modification `<champ>.old` / `<champ>.new` des seuls champs modifiés. Filtre de la page Journal par `event` servi par l'index existant `(event, created_at)`. Purge à 12 mois : la purge existante (`AuditLog::prunable`, sans filtre d'événement) couvre ces entrées.
+Aucune modification de `audit_logs`. Codes prévus : `operation_type.created`, `.updated`, `.deleted`, `.restored` (lot A), `operation_type.archived` (avancé au lot C, QC30) ; `person.created`, `.updated`, `.deleted` ; `machine.created`, `.updated`, `.deleted`. `target_user_id` nul ; `metadata` à plat : `id`, `label`, et pour une modification `<champ>.old` / `<champ>.new` des seuls champs modifiés. Filtre de la page Journal par `event` servi par l'index existant `(event, created_at)`. Purge à 12 mois : la purge existante (`AuditLog::prunable`, sans filtre d'événement) couvre ces entrées.
 
 ### Migrations écrites (lot A)
 
@@ -278,6 +278,95 @@ Créations de tables uniquement : aucune opération destructive sur des données
 
 Écarts de mise en œuvre par rapport à la conception : aucun sur le schéma. Côté application, le refus des caractères invisibles de mise en forme (`\p{Cf}`, réponse O4) et du texte non UTF-8 s'ajoute à celui des caractères de contrôle (règle `App\Rules\SingleLinePrintableText`) ; le retrait des espaces est appliqué par les modèles (mutateurs `Str::trim`) en plus du middleware `TrimStrings`.
 
+## Planification — lot C
+
+**Statut : migrations écrites et commitées le 2026-12-21** (sous-lot C.1, `d1b598d`), branche `feat/planification-consultation`, non fusionnée dans `main`. Production : non déployé. Source fonctionnelle : `specifications/002-planification.md` (sections 11 à 13 : LC1 à LC15, QC1 à QC43, critères C-1 à C-59). Conception : `specifications/002-lot-c-conception.md`, § 2.
+
+Vue d'ensemble :
+
+```
+manufacturing_orders ─< operations.manufacturing_order_id   (ON DELETE CASCADE)
+operation_types      ─< operations.operation_type_id        (ON DELETE RESTRICT)
+users ─< audit_logs.actor_id   (auteur des modifications des OF)
+```
+
+### Table `manufacturing_orders` (modèle `ManufacturingOrder`)
+
+| Colonne | Type MySQL | Null | Défaut | Rôle |
+|---|---|---|---|---|
+| `id` | `BIGINT UNSIGNED` | non | auto | Clé primaire |
+| `number` | `VARCHAR(50)` | non | — | Numéro d'OF (E1, G5), **unique**, OF terminés compris (E2 quater, G6) |
+| `description` | `VARCHAR(255)` | oui | `NULL` | Description facultative (G5). Vide = `NULL` |
+| `completed_at` | `TIMESTAMP` | oui | `NULL` | Date de passage à terminé (E2 bis). Nulle = non terminé |
+| `position` | `BIGINT` (signé) | non | — | Ordre manuel commun des lignes (E2 quinquies) : entiers espacés de 1 024 (`ManufacturingOrder::POSITION_STEP`) |
+| `version` | `INT UNSIGNED` | non | 1 | Concurrence optimiste (G8) : incrémentée seulement quand `number`, `description` ou `completed_at` changent ; un déplacement ne la modifie pas (C-26) |
+| `created_at`, `updated_at` | `TIMESTAMP` | oui | `NULL` | Horodatages Eloquent |
+
+| Élément | Définition | Justification |
+|---|---|---|
+| `manufacturing_orders_number_unique` | `UNIQUE (number)` | G6, C-15 : la collation `utf8mb4_unicode_ci` rend la comparaison insensible à la casse, aux accents et aux espaces de fin ; les espaces de début sont retirés par l'application. La ponctuation reste significative : « OF12 » et « OF-12 » peuvent coexister (QC37 modifiée, C-44) |
+| `manufacturing_orders_position_index` | `INDEX (position)` | Lecture dans l'ordre d'affichage (`ORDER BY position, id`). Pas d'unicité : départage par `id` |
+| `manufacturing_orders_version_check` | `CHECK (version >= 1)` | Défense en profondeur (MySQL ≥ 8.0.16, `DB::statement`, MySQL seulement) |
+
+### Table `operations` (modèle `Operation`)
+
+| Colonne | Type MySQL | Null | Défaut | Rôle |
+|---|---|---|---|---|
+| `id` | `BIGINT UNSIGNED` | non | auto | Clé primaire |
+| `manufacturing_order_id` | `BIGINT UNSIGNED` | non | — | OF porteur, FK `manufacturing_orders.id` **ON DELETE CASCADE** (C-17) |
+| `operation_type_id` | `BIGINT UNSIGNED` | non | — | Type, FK `operation_types.id` **ON DELETE RESTRICT** (filet de l'archivage d'un type utilisé, C-42) |
+| `start_half_day` | `INT` (signé) | non | — | Première demi-journée occupée |
+| `end_half_day` | `INT` (signé) | non | — | Demi-journée qui suit la dernière (borne **exclusive**) |
+| `version` | `INT UNSIGNED` | non | 1 | Réservée à la concurrence des opérations (lot D, E14 octies) ; inutilisée au lot C |
+| `created_at`, `updated_at` | `TIMESTAMP` | oui | `NULL` | Horodatages Eloquent |
+
+| Élément | Définition | Justification |
+|---|---|---|
+| `operations_start_half_day_end_half_day_index` | `INDEX (start_half_day, end_half_day)` | Lecture d'une fenêtre : `start_half_day < fin AND end_half_day > début` |
+| Index des deux clés étrangères | créés par Laravel | Jointures, cascade, contrôle `RESTRICT` |
+| `operations_half_days_check` | `CHECK (end_half_day > start_half_day)` | Une opération dure au moins une demi-journée (MySQL ≥ 8.0.16, MySQL seulement) |
+| `operations_version_check` | `CHECK (version >= 1)` | Idem |
+
+La durée maximale d'une opération (G7, un an) n'est pas contrôlée au lot C (aucune saisie d'opération) : à fixer au lot D.
+
+### Demi-journées en index entier
+
+- Une demi-journée est un entier : **0 = matin du lundi 3 janvier 2000** ; `index = 2 × (jours écoulés depuis cette date) + créneau` (0 matin, 1 après-midi). Index négatifs admis (navigation sans borne, QC3). Un index est un lundi matin si et seulement s'il est multiple de 14.
+- Aucune heure ni aucun fuseau dans la conversion : les changements d'heure sont sans effet (QC5, C-6). Seul « aujourd'hui » dépend du fuseau d'affichage (Paris, C-4), calculé par le serveur.
+- Implémentations : `App\Support\HalfDay` (PHP) et `resources/js/planning/time.js` (JavaScript), testées sur les mêmes exemples (`tests/Unit/HalfDayTest.php`, `tests/js/time.test.js`).
+- Inconvénient accepté : les valeurs ne sont pas lisibles en base sans conversion. Origine du 3 janvier 2000 : **choix par défaut à valider par l'utilisateur** (compte rendu de la session 006).
+
+### Concurrence des OF et de l'ordre
+
+- **OF (G8, QC25, LC8)** : toute écriture (modifier, terminer, rouvrir, supprimer) relit l'OF `FOR UPDATE` dans une transaction et compare la `version` envoyée par le client. Écart : 409 avec l'OF actuel ; OF absent : 404 « Cet OF n'existe plus. » ; doublon de numéro en course : la contrainte `UNIQUE` tranche, traduite en erreur de validation.
+- **Ordre (G8, QC23)** : chaque écriture d'ordre (création, renumérotation, déplacement, rétablissement du tri) verrouille **toutes** les lignes de `manufacturing_orders` (`SELECT ... ORDER BY position, id FOR UPDATE`) : les écritures d'ordre sont sérialisées. Un déplacement désigne une ancre (`before` / `after`) dans l'ordre enregistré au moment de l'action ; la nouvelle position est le milieu entier entre l'ancre et son voisin, avec renumérotation complète (`k × 1 024`) quand l'écart est épuisé. Ancre disparue : 409 « La frise a changé : réessayez ».
+- Transactions rejouées jusqu'à 3 fois en cas d'interblocage ; au-delà, erreur 500. Les actions ne prennent pas leurs verrous dans le même ordre (constat M4 de la revue, `TECHNICAL_DEBT.md` DT-008).
+- Lecture de la fenêtre : trois requêtes (OF, opérations, types) dans une même transaction en lecture, donc un même instantané InnoDB.
+
+### Journal des OF
+
+Aucune modification de `audit_logs`. Codes : `manufacturing_order.created`, `.updated`, `.completed`, `.reopened`, `.deleted` (libellés « OF créé », « OF modifié », « OF terminé », « OF rouvert », « OF supprimé ») et `operation_type.archived` (archivage d'un type utilisé, C-42). La suppression produit une seule entrée, avec le nombre d'opérations supprimées. **Aucune entrée** pour les déplacements de lignes ni le rétablissement du tri (QC31 modifiée).
+
+### Données de démonstration et de volume
+
+- `Database\Seeders\PlanningDemoSeeder` : 9 OF (« OF-2 », « OF-10 », « of-3 », « OF-4 » sans opération, « OF-12 », « OF-0125 », « OF-21 », et deux OF terminés « OF-7 » et « OF-8 »), opérations placées autour de la semaine courante. Refusé hors des environnements `local` et `testing` (liste blanche, LC12, C-41) et refusé si l'un de ses numéros existe déjà. Non appelé par `DatabaseSeeder`.
+- `Database\Seeders\PlanningVolumeSeeder` (mesure C-43) : 80 OF ouverts `VOL-001` à `VOL-080` (dont 8 sans opération) et 80 OF terminés `VOL-101` à `VOL-180` ; même garde d'environnement ; refusé si des OF « VOL-… » existent. **Aucun moyen de retirer ce jeu prévu par l'application** autrement qu'en supprimant les OF un par un depuis la frise.
+
+### Migrations écrites (lot C)
+
+| Ordre | Fichier | `down()` |
+|---|---|---|
+| 1 | `2026_12_21_120000_create_manufacturing_orders_table.php` (index `UNIQUE` sur `number`, index sur `position`, contrainte `version`) | Suppression de la table |
+| 2 | `2026_12_21_120001_create_operations_table.php` (clés étrangères `CASCADE` et `RESTRICT`, index de fenêtre, deux contraintes `CHECK`) | Suppression de la table |
+
+Créations de tables uniquement. Réversibilité et contraintes vérifiées par `tests/Feature/Database/PlanningMigrationsTest.php` et `PlanningRollbackTest.php` (base de test).
+
+### Volumétrie (lot C)
+
+Volume indiqué par l'utilisateur : environ 30 OF ouverts, 80 au maximum (QC24). Tailles négligeables pour une base de 1 Go. La réponse de lecture de la fenêtre contient **tous** les OF, terminés compris : elle grossit avec les années (constat F1 du contrôle de sécurité, à décider, `SECURITY.md`).
+
+Mesure C-43 (session 006, détail dans `TESTING.md`) : jeu `PlanningVolumeSeeder` chargé dans la base de test, dans une transaction annulée ; 160 OF dont 80 ouverts (8 sans opération), 1 080 opérations visibles (1 880 avec les OF terminés). Réponse JSON de la fenêtre : **128 ko** (202 ko avec les OF terminés), au lieu des 60 ko estimés par la conception. Temps serveur (requête et sérialisation, médiane sur 10 répétitions) : 343 ms avec Xdebug, 85 ms sans ; 555 ms et 131 ms avec les OF terminés.
+
 ## Données personnelles (RGPD)
 
 | Table | Colonnes concernées | Conservation |
@@ -285,7 +374,8 @@ Créations de tables uniquement : aucune opération destructive sur des données
 | `users` | `last_name`, `first_name`, `email` ; indirectement `role`, dates d'activation et de désactivation | Pendant la vie du compte. Comptes désactivés conservés (P9) : **durée non fixée** (Q3) |
 | `audit_logs` | `actor_id`, `target_user_id` (liens vers une personne), `ip_address`, `user_agent`, éventuellement une adresse e-mail saisie (Q5) ; à partir du lot A, nom et prénom des personnes du planning dans `metadata` (`label`, `last_name.old/new`, `first_name.old/new`) | **12 mois**, puis purge automatique (C8, validé ; QA15 pour les personnes) |
 | `people` (lot A) | `last_name`, `first_name` de salariés sans compte (E14 bis) | Jusqu'à la suppression réelle (QA15), elle-même impossible tant que la personne est affectée (G3). Base légale et inscription au registre des traitements : à confirmer par l'utilisateur (QA15) |
-| `sessions` | `user_id`, `ip_address`, `user_agent`, `payload` | Jusqu'à expiration : suppression par le ramasse-miettes de Laravel après la durée d'inactivité ; recréée par le cookie « Rester connecté » au plus 30 jours |
+| `manufacturing_orders` (lot C) | `number`, `description` : texte libre, qui peut contenir un nom de client ou de personne. Recopiés dans `audit_logs.metadata` (libellé, anciennes et nouvelles valeurs) | Table : jusqu'à suppression de l'OF. Journal : 12 mois (constat I6 du contrôle de sécurité, à décider, `SECURITY.md`) |
+| `sessions` | `user_id`, `ip_address`, `user_agent`, `payload` (dont `last_user_activity_at`, lot C) | Jusqu'à expiration : suppression par le ramasse-miettes de Laravel après la durée d'inactivité ; recréée par le cookie « Rester connecté » au plus 30 jours |
 | `account_activation_tokens`, `password_reset_tokens` | `email` | Jusqu'à usage, nouvel envoi ou purge des jetons expirés (`auth:clear-resets`) |
 | `cache` | Clés de limitation des tentatives de Fortify, construites à partir de l'e-mail et de l'adresse IP | Quelques minutes (durée du blocage, C4) |
 | `users` (secrets) | `password`, `two_factor_secret`, `two_factor_recovery_codes`, `remember_token` | Secrets d'authentification, pas des données à communiquer. Empreinte ou chiffrement ; ne quittent jamais la base |
@@ -392,5 +482,5 @@ Ordre proposé :
 
 ## À documenter ici
 
-- Schéma de la planification, lots C à F (OF, opérations, affectations, ordre des lignes, verrouillage optimiste des opérations et des OF, G8)
+- Schéma de la planification, lots D à F (édition des opérations, affectations, verrouillage optimiste des opérations ; durée maximale G7 en demi-journées). Lot C : section « Planification — lot C ».
 - Procédure de sauvegarde et de restauration

@@ -1,6 +1,6 @@
 # 002 — Lot C (frise en consultation, gestion des OF, recherche) : conception technique
 
-- Statut : **proposition, à valider** (étapes 5 à 7 de la méthode). Aucune migration ni aucun code écrits.
+- Statut : **mise en œuvre** dans les sous-lots C.1 à C.6 (commits `d1b598d` à `39eb8a3`, branche `feat/planification-consultation`, 2026-12-21, session 006). Statut d'origine : « proposition, à valider ; aucune migration ni aucun code écrits ». Écarts constatés à la fin du lot : `@vue/test-utils` (§ 7) installé puis retiré (ADR 0010, note du 2026-12-21) ; réponse de lecture mesurée à 128 ko pour le jeu C-43, et non 60 ko (§ 3.2) ; adresse racine et page d'arrivée modifiées par LC15 (§ 1 : « Accueil inchangé » n'est plus vrai). Choix par défaut du § 9 : à valider (compte rendu de la session 006).
 - Date : 2026-12-21 (session 006). Auteur : agent `software-architect`.
 - Sources : `002-planification.md` (sections 2, 3, 8, 11 à 13 — lot C validé), `002-lot-a-conception.md`, ADR 0003, 0005 à 0009, code de la branche `feat/planification-consultation`, prototype P2 (branche jetable `spike/frise`).
 - Consigne de l'utilisateur (session 006) : priorité à la frise visible à l'écran ; développement parallèle backend / frontend sur des fichiers strictement distincts. Le document est volontairement resserré sur l'utile.
