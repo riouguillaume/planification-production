@@ -202,6 +202,12 @@ Questions ouvertes laissées par les décisions de la section 8. Les recommandat
 | QA15 | Acceptée : suppression réelle en base ; nom et prénom conservés au plus 12 mois dans le journal, puis purgés. |
 | QA16, QA17 | Propositions acceptées. |
 
+Décisions après la revue et le contrôle de sécurité du lot A (2026-12-21, session 005) :
+
+- **AS1** — Protection technique : au plus **60 écritures par minute et par utilisateur** sur le paramétrage (création, modification, archivage, rétablissement, suppression) ; les consultations ne sont pas limitées.
+- **AS2** — Droit à l'effacement : les noms et prénoms des personnes restent au plus 12 mois dans le journal (QA15) ; aucun outil d'effacement anticipé n'est prévu. Documenté dans `docs/SECURITY.md` ; l'utilisateur le reporte au registre des traitements.
+- **AS3** — Dans la page Journal, les valeurs brutes des métadonnées (y compris celles de l'authentification) sont affichées en français.
+
 Ajout aux critères : **A-6** et **A-18** s'appliquent aussi aux variantes accentuées (exemple : « Percage » refusé face à « Perçage »).
 
 ## 10. Lot A — critères d'acceptation

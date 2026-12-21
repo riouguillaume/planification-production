@@ -16,6 +16,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 - Journal d'audit consultable, purge à 12 mois, anonymisation des comptes désactivés depuis 12 mois, tâche quotidienne `cron/daily.php`.
 - Installation : commande `app:create-super-admin`, page `/installation` protégée par jeton, commande de secours `app:reset-two-factor`.
 - Interface aux couleurs de Damsteel (design system), police Montserrat embarquée, logo ; textes, e-mails et pages d'erreur en français.
+- Planification, paramétrage (branche `feat/planification-parametrage`, non fusionnée) : types d'opérations (couleur de la palette, archivage, rétablissement, suppression), personnes (homonymes autorisés), machines (nom unique, descriptif facultatif) ; unicité insensible à la casse, aux accents et aux espaces ; dernier enregistrement l'emporte, élément supprimé entre-temps signalé ; limite de 60 écritures par minute et par utilisateur ; menu « Paramétrage » pour tous les rôles.
+- Journal : modifications du paramétrage journalisées (anciennes et nouvelles valeurs), filtre par type d'événement, détails et valeurs affichés en français.
 - En-têtes HTTP de sécurité (CSP stricte, X-Frame-Options, nosniff, Referrer-Policy, HSTS en HTTPS) sur toutes les réponses ; cookie de session `Secure` par défaut en production ; hôtes de confiance.
 
 ### Modifié
@@ -24,6 +26,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 - `.env.example` remplacé par celui de Laravel, adapté au projet.
 - Fuseau : stockage et calculs en UTC, affichage en Europe/Paris (`APP_DISPLAY_TIMEZONE`).
 - Table `users` : `name` et `email_verified_at` remplacés par nom, prénom, rôle, dates d'activation, de désactivation et d'anonymisation.
+
+- Middlewares de compte actif et de double authentification exécutés avant la liaison des routes aux modèles.
+- Tests de migrations rendus indépendants des migrations futures.
 
 ### Supprimé
 

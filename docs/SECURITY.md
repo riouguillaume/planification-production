@@ -33,8 +33,27 @@ La sécurité est traitée dès la conception. Mécanismes en place (authentific
 - Journal d'audit sans secret (mot de passe, jeton, secret TOTP, code de secours, e-mail inconnu), purgé à 12 mois ; comptes désactivés anonymisés après 12 mois.
 - Route `storage/{path}` désactivée ; `cron/` hors de `public/`.
 
+## Mécanismes en place (paramétrage de la planification, lot A)
+
+- Accès réservé aux utilisateurs connectés avec double authentification confirmée et compte actif ; les trois rôles modifient le paramétrage (décision G1/A9 de la spécification 002) ; journal réservé aux administrateurs.
+- Limite technique de 60 écritures par minute et par utilisateur sur le paramétrage (AS1).
+- Entrées validées côté serveur : longueurs, une seule ligne, caractères de contrôle et de mise en forme invisibles refusés, couleur limitée à la palette (énumération et contrainte en base).
+- Chaque modification journalisée (auteur, date, anciennes et nouvelles valeurs), sans secret.
+
+## Données personnelles
+
+| Données | Où | Conservation | Effacement |
+|---|---|---|---|
+| Comptes : nom, prénom, e-mail, rôle | `users` | Vie du compte ; anonymisation 12 mois après désactivation (spécification 001, Q3) | Anonymisation automatique |
+| Journal : IP, navigateur, auteur, cible | `audit_logs` | 12 mois, purge quotidienne | Purge automatique |
+| Ressources humaines : nom, prénom de salariés, avec ou sans compte | `people` | Jusqu'à suppression (réelle) | Suppression par un utilisateur |
+| Ressources humaines dans le journal : nom et prénom, anciennes valeurs | `audit_logs.metadata` | **Au plus 12 mois** après l'événement (QA15) | Purge automatique uniquement |
+
+**Droit à l'effacement (AS2)** : aucun outil ne permet d'effacer avant 12 mois le nom et le prénom d'une personne dans le journal. Une demande d'effacement anticipé ne peut être traitée que par une intervention manuelle en base. Ce point est à inscrire au registre des traitements (responsable : l'utilisateur, commanditaire).
+
 ## Journal des revues de sécurité
 
 | Date | Périmètre | Agent | Résultat |
 |---|---|---|---|
 | 2026-12-21 | Authentification, `83ae095..402a457` | `security-auditor` (lecture seule) | Aucun constat critique ni élevé. Moyens : en-têtes absents, sessions non fermées au changement de mot de passe, cookie `Secure` non forcé. Faibles : temps de réponse, en-tête Host, mots de passe > 72 octets, longueur du jeton d'installation, collation, limiteur du changement de mot de passe. Corrigés dans `61a6982`, `a8d94a1`, `c7b23c9`, `9299413` ; restants dans `TECHNICAL_DEBT.md`. `composer audit` et `npm audit --omit=dev` : aucune vulnérabilité. |
+| 2026-12-21 | Planification, lot A (paramétrage), `b00f816..b3a590a` | `security-auditor` (lecture seule) | Aucun constat critique, élevé ni moyen. Faible : ordre des middlewares (oracle d'existence d'identifiants pour un compte sans TOTP, antérieur au lot). Information : absence de limite d'écriture (décision AS1), droit à l'effacement (AS2). `composer audit` et `npm audit --omit=dev` : aucune vulnérabilité. |

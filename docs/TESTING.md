@@ -23,6 +23,7 @@ Définir `XDEBUG_MODE=off` accélère nettement l'exécution.
 
 - MySQL `planification_test`, forcée dans `phpunit.xml` (`DB_CONNECTION`, `DB_DATABASE`, `APP_NAME`). Les tests utilisent `RefreshDatabase`, qui recrée cette base.
 - **Ne jamais lancer de commande de base avec `--env=testing`** : sans fichier `.env.testing`, elle viserait la base de développement.
+- **Ne jamais exécuter deux suites de tests en même temps** (deux terminaux, deux agents) : elles partagent `planification_test`, et les tests de migrations modifient son schéma. Constaté le 2026-12-21 : 15 à 40 échecs aléatoires en exécution simultanée, 449 tests réussis en exécution seule.
 
 ## Organisation
 

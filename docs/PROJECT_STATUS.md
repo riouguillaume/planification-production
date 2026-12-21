@@ -1,10 +1,10 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-21 (session 004, Claude Code)
+Dernière mise à jour : 2026-12-21 (session 005, Claude Code)
 
 ## Phase courante
 
-Phase 5 (développement). **Authentification développée, 349 tests réussis, recette utilisateur en attente** (étape 14 de `/fonctionnalite` non faite), fusionnée dans `main` le 2026-12-21. Prochain sujet : spécification 002 (planification des OF), lot A.
+Phase 5 (développement). **Authentification développée, 349 tests réussis, recette utilisateur en attente** (étape 14 de `/fonctionnalite` non faite), fusionnée dans `main` le 2026-12-21. **Planification, lot A (paramétrage) développé, 456 tests réussis, recette utilisateur en attente**, sur la branche `feat/planification-parametrage`, non fusionnée. Lot B (choix de la frise) fait : frise maison en Vue 3 (ADR 0009).
 
 ## Terminé
 
@@ -18,14 +18,17 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
   - lots 0 à 9 développés et commités ; corrections issues de la revue de code et de l'audit de sécurité ; décisions M1 à M4 ; ajustements de design ;
   - vérifié le 2026-12-21 : `php artisan test` **349 tests réussis (4871 assertions)**, Pint réussi, `npm run build` réussi, `composer audit` et `npm audit --omit=dev` sans vulnérabilité, en-têtes de sécurité présents sur `/login` et sur une 404 (`curl`).
 
+- **Planification, lot B** (session 005) : six options comparées, deux prototypes (vis-timeline et frise maison) sur la branche jetable `spike/frise` ; choix de l'utilisateur : frise maison en Vue 3, ADR 0009, avec trois conditions (tests du glisser et de l'empilement, défilement commun frise/ressources sur écran étroit, tablette vérifiée au lot D).
+
 ## En cours
 
-- Spécification 002 (planification des OF) rédigée par la conversation de cadrage (`bb02100`, fusionnée dans `main` avec l'authentification) : non relue par Claude Code.
+- **Planification, lot A (paramétrage : types d'opérations, personnes, machines)**, branche `feat/planification-parametrage` : spécification validée (critères A-1 à A-27, décisions G1-G9, A1-A9, QA, AS1-AS3), conception (`specifications/002-lot-a-conception.md`), sous-lots A.1 à A.3 développés, revue de code et contrôle de sécurité faits, corrections appliquées. Vérifié le 2026-12-21 : `php artisan test` **456 tests réussis (6523 assertions)** en exécution seule, Pint et build réussis, 3 migrations appliquées en développement. **Recette utilisateur en attente** (procédure : compte rendu de la session 005) ; non fusionné.
+- Spécification 002 : lots C à F à instruire (découpage validé ; OF rattachés au lot C).
 
 ## Restant
 
 - Phase 3 : vérification des extensions PHP côté Apache.
-- Phase 4 : cahier des charges de la planification (spécification 002 à instruire).
+- Planification : lots C (frise en consultation et OF), D (édition sur la frise), E (affectations, tableau des ressources), F (modifications simultanées et recette complète).
 - Phase 5 : écran d'atelier (spécification séparée), planification.
 - Préparation de la mise en production : `DEPLOYMENT.md` (liste de contrôle issue de l'audit), paramètres SMTP, mesures sur OVH.
 
@@ -34,6 +37,7 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 | Fonctionnalité | État |
 |---|---|
 | Authentification (mot de passe + TOTP obligatoire, rôles, gestion des comptes, journal, installation) | Développée, 349 tests réussis, **recette utilisateur en attente**. Dans `main`, non déployée |
+| Planification — paramétrage (lot A : types d'opérations, personnes, machines) | Développé, 456 tests réussis, **recette utilisateur en attente**. Branche `feat/planification-parametrage`, non fusionnée |
 
 ## Blocages
 
@@ -52,9 +56,12 @@ Aucun.
 - Sans fichier `.env.testing`, une commande `--env=testing` vise la **base de développement** : un agent a lancé par erreur `migrate:fresh --env=testing`, bloquée avant exécution (session 004). Les tests passent uniquement par `phpunit.xml`.
 - MySQL local : `root` sans mot de passe, écoute sur toutes les interfaces (`KNOWN_ISSUES.md` AN-001).
 - Aucun dépôt distant : le code n'existe que sur le poste.
+- Ne jamais exécuter deux suites de tests en même temps (base `planification_test` partagée) : constaté en session 005, 15 à 40 échecs aléatoires (`TESTING.md`).
+- Branche jetable `spike/frise` (prototypes du lot B), présente dans un espace de travail Git temporaire (`git worktree list`) : ne pas la fusionner.
 
 ## Prochaine action recommandée
 
-1. Décider du dépôt distant : le code n'existe que sur le poste.
-3. Instruire la spécification 002 (planification des OF) avec `/fonctionnalite`.
-4. Créer un second super administrateur dès la mise en service.
+1. Décider du dépôt distant : le code n'existe que sur le poste, sans sauvegarde.
+2. Recette utilisateur de l'authentification, puis du lot A (procédures des comptes rendus 004 et 005).
+3. Autoriser la fusion de `feat/planification-parametrage` dans `main` après la recette du lot A.
+4. Lot C de la planification (frise en consultation et OF) avec `/fonctionnalite`, à partir du prototype P2 de `spike/frise` ; un outil de test JavaScript sera à justifier (condition de l'ADR 0009).
