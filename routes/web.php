@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\ManufacturingOrderMissing;
 use App\Exceptions\SettingsItemMissing;
 use App\Http\Controllers\Account\OtherSessionsController;
 use App\Http\Controllers\Account\SecurityController;
@@ -12,8 +13,13 @@ use App\Http\Controllers\Admin\AccountTwoFactorResetController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Auth\AccountActivationController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InstallationController;
+use App\Http\Controllers\Planning\ManufacturingOrderCompletionController;
+use App\Http\Controllers\Planning\ManufacturingOrderController;
+use App\Http\Controllers\Planning\ManufacturingOrderPositionController;
+use App\Http\Controllers\Planning\ManufacturingOrderSortingController;
+use App\Http\Controllers\Planning\PlanningController;
+use App\Http\Controllers\Planning\PlanningWindowController;
 use App\Http\Controllers\Settings\MachineController;
 use App\Http\Controllers\Settings\OperationTypeController;
 use App\Http\Controllers\Settings\OperationTypeRestorationController;
@@ -42,7 +48,12 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', DashboardController::class)->name('dashboard');
+    // La frise est la page d'arrivée (spécification 002, LC15, C-59) :
+    // l'adresse racine y renvoie un utilisateur connecté ; un visiteur non
+    // connecté est renvoyé vers la connexion par le middleware auth.
+    // Route::redirect (et non une fonction anonyme) pour rester compatible
+    // avec route:cache ; le chemin doit suivre celui de planning.index.
+    Route::redirect('/', '/planning')->name('home');
 
     // Enrôlement TOTP. Le QR code exposant le secret, la page exige une
     // confirmation récente du mot de passe, comme les routes TOTP de Fortify.
@@ -64,6 +75,56 @@ Route::middleware('auth')->group(function () {
     Route::delete('/user/other-sessions', [OtherSessionsController::class, 'destroy'])
         ->middleware('password.confirm')
         ->name('account.other-sessions.destroy');
+
+    // Frise de planification (spécification 002, lot C) : tous les rôles
+    // (G1, C-39), hors du groupe d'administration, sans confirmation du mot
+    // de passe. Les lectures ne sont pas limitées (C-33). La fenêtre est
+    // servie en JSON (contrat de la conception du lot C, § 3.2) par deux
+    // routes : planning.window pour les actions de l'utilisateur,
+    // planning.window.refresh pour l'actualisation automatique, qui ne
+    // compte pas comme activité (§ 3.4, C-30 : TrackUserActivity::PASSIVE_ROUTES).
+    Route::prefix('planning')->name('planning.')->group(function () {
+        Route::get('/', PlanningController::class)->name('index');
+        Route::get('/window', PlanningWindowController::class)->name('window');
+        Route::get('/window/refresh', PlanningWindowController::class)->name('window.refresh');
+
+        // Gestion des OF (LC1, LC3 ; contrat de la conception, § 3.3), en
+        // JSON. Écritures limitées à 60 par minute et par utilisateur
+        // (limiteur « planning-of-writes », AppServiceProvider), compteur
+        // indépendant de celui du paramétrage (LC11, C-33). Un OF supprimé
+        // entre-temps répond 404 « Cet OF n'existe plus. » (C-27).
+        Route::middleware('throttle:planning-of-writes')->group(function () {
+            $missingOrder = fn () => ManufacturingOrderMissing::response();
+
+            Route::post('/manufacturing-orders', [ManufacturingOrderController::class, 'store'])
+                ->name('orders.store');
+            Route::put('/manufacturing-orders/{manufacturing_order}', [ManufacturingOrderController::class, 'update'])
+                ->missing($missingOrder)
+                ->name('orders.update');
+            Route::delete('/manufacturing-orders/{manufacturing_order}', [ManufacturingOrderController::class, 'destroy'])
+                ->missing($missingOrder)
+                ->name('orders.destroy');
+            Route::post('/manufacturing-orders/{manufacturing_order}/completion', [ManufacturingOrderCompletionController::class, 'store'])
+                ->missing($missingOrder)
+                ->name('orders.complete');
+            Route::delete('/manufacturing-orders/{manufacturing_order}/completion', [ManufacturingOrderCompletionController::class, 'destroy'])
+                ->missing($missingOrder)
+                ->name('orders.reopen');
+        });
+
+        // Ordre manuel des lignes (E2 quinquies, C-21 à C-25 ; conception,
+        // § 2.3 et § 3.3) : déplacement d'un OF par rapport à une ancre et
+        // rétablissement du tri par numéro. 300 écritures par minute et par
+        // utilisateur (limiteur « planning-order-writes »), compteur
+        // indépendant des deux autres (LC11, C-33).
+        Route::middleware('throttle:planning-order-writes')->group(function () {
+            Route::put('/manufacturing-orders/{manufacturing_order}/position', [ManufacturingOrderPositionController::class, 'update'])
+                ->missing(fn () => ManufacturingOrderMissing::response())
+                ->name('orders.move');
+            Route::post('/order/reset', [ManufacturingOrderSortingController::class, 'store'])
+                ->name('order.reset');
+        });
+    });
 
     // Paramétrage de la planification (spécification 002, lot A) : tous les
     // rôles (A9, G1), hors du groupe d'administration, sans confirmation du

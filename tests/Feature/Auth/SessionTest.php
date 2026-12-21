@@ -178,7 +178,7 @@ class SessionTest extends TestCase
         // Nouvelle session (navigateur rouvert, session expirée) : le cookie reconnecte.
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertOk();
         $this->assertAuthenticatedAs($user);
     }
@@ -192,17 +192,17 @@ class SessionTest extends TestCase
         $this->assertAuthenticatedAs($user);
 
         $this->startNewBrowserSession();
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get(route('planning.index'))->assertRedirect(route('login'));
     }
 
     public function test_deactivated_account_is_logged_out_at_next_request(): void
     {
         $user = User::factory()->withTwoFactor()->create();
-        $this->actingAs($user)->get('/')->assertOk();
+        $this->actingAs($user)->get(route('planning.index'))->assertOk();
 
         $user->forceFill(['deactivated_at' => now()])->save();
 
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get(route('planning.index'))->assertRedirect(route('login'));
         $this->assertGuest();
     }
 
@@ -219,7 +219,7 @@ class SessionTest extends TestCase
 
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertRedirect(route('login'));
         $this->assertGuest();
     }
@@ -245,7 +245,7 @@ class SessionTest extends TestCase
         // Le cookie de session seul rouvre bien la session.
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($sessionCookie->getName(), $sessionCookie->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertOk();
         $this->assertAuthenticatedAs($user);
 
@@ -254,7 +254,7 @@ class SessionTest extends TestCase
 
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($sessionCookie->getName(), $sessionCookie->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertRedirect(route('login'));
         $this->assertGuest();
     }
@@ -272,7 +272,7 @@ class SessionTest extends TestCase
 
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertRedirect(route('login'));
         $this->assertGuest();
     }
@@ -286,7 +286,7 @@ class SessionTest extends TestCase
 
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertOk();
         $this->assertAuthenticatedAs($user);
     }
@@ -301,7 +301,7 @@ class SessionTest extends TestCase
         // Le navigateur présente encore le cookie (horloge du poste modifiée, cookie copié...).
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertRedirect(route('login'));
         $this->assertGuest();
     }
@@ -320,7 +320,7 @@ class SessionTest extends TestCase
 
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($newCookie->getName(), $newCookie->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertOk();
         $this->assertAuthenticatedAs($user);
     }
@@ -346,14 +346,14 @@ class SessionTest extends TestCase
         $this->travel(29)->days();
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertOk();
         $this->assertAuthenticatedAs($user);
 
         $this->travel(2)->days();
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertRedirect(route('login'));
         $this->assertGuest();
     }
@@ -374,13 +374,13 @@ class SessionTest extends TestCase
 
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($firstDevice->getName(), $firstDevice->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertRedirect(route('login'));
         $this->assertGuest();
 
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($secondDevice->getName(), $secondDevice->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertOk();
         $this->assertAuthenticatedAs($user);
     }
@@ -477,14 +477,14 @@ class SessionTest extends TestCase
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($sessionA->getName(), $sessionA->getValue())
             ->withUnencryptedCookie($recallerA->getName(), $recallerA->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertRedirect(route('login'));
         $this->assertGuest();
 
         // Appareil B : toujours connecté.
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($sessionB->getName(), $sessionB->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertOk();
         $this->assertAuthenticatedAs($user);
     }
@@ -522,14 +522,14 @@ class SessionTest extends TestCase
 
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($session->getName(), $session->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertRedirect(route('login'));
         $this->assertGuest();
 
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($session->getName(), 'session-inconnue')
             ->withUnencryptedCookie($recaller->getName(), $recaller->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertRedirect(route('login'));
         $this->assertGuest();
     }

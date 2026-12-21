@@ -35,6 +35,7 @@ class AuditMetadataFormatter
         'source' => 'Origine',
         'fields' => 'Champs modifiés',
         'remembered' => 'Session prolongée',
+        'deleted_operations' => 'Opérations supprimées',
     ];
 
     /**
@@ -46,6 +47,7 @@ class AuditMetadataFormatter
         'last_name' => 'Nom',
         'first_name' => 'Prénom',
         'description' => 'Descriptif',
+        'number' => 'Numéro',
     ];
 
     /**

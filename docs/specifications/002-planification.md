@@ -1,8 +1,9 @@
 # 002 — Planification des ordres de fabrication
 
-- Statut : **brouillon avancé, à valider**. Les sections 2 et 3 sont acquises (réponses de l'utilisateur du 2026-12-21) ; il reste une proposition (section 4) et trois questions (section 4 bis). Aucun développement avant validation.
+- Statut : **validée par lots**. Exigences des sections 2 et 3 acquises ; lots A et C validés (sections 8 à 13) ; lots D à F à instruire ; la question 1 de la section 4 bis (écran d'atelier) reste ouverte, renvoyée à une spécification 003. Mise à jour : 2026-12-21, session 006.
 - Mise à jour du 2026-12-21 (session 005) : P8 acceptée, questions 2 et 3 de la section 4 bis tranchées, découpage en lots et décisions consignés en section 8.
 - Statut du **lot A (paramétrage)** : **validé** par l'utilisateur le 2026-12-21 (session 005) — décisions (section 8), cas particuliers (section 9, réponses en section 9 bis) et critères A-1 à A-27 (section 10, adaptés). Gestion des OF rattachée au lot C (accepté).
+- Statut du **lot C (frise en consultation, gestion des OF, recherche)** : **validé** par l'utilisateur le 2026-12-21 (session 006) — décisions LC1 à LC13 (section 11), cas particuliers QC1 à QC43 (section 12, réponses en section 12 bis) et critères C-1 à C-51 (section 13) ; ajouts du 2026-12-21 après la première présentation de la frise : LC14 et critères C-52 à C-58 (choix par défaut à valider en fin de lot), puis LC15 (page d'arrivée : la frise) et critère C-59 ; critères C-1 à C-59. Aucune question du lot C ne reste ouverte.
 - Date : 2026-12-21
 - Sources : `000-apercu-du-besoin.md`, maquette `sources/2026-12-21-planning-of-01.png`, réponses de l'utilisateur du 2026-12-21 dans la conversation de cadrage.
 - Remplace les hypothèses H1, H3 et H4 de l'aperçu du besoin pour les points traités ici.
@@ -132,12 +133,12 @@ Source de toutes les décisions de cette section : réponses de l'utilisateur du
 |---|---|
 | A | Paramétrage : types d'opérations, personnes, machines. |
 | B | Choix de la bibliothèque de frise par prototype comparatif, avec ADR. **Fait le 2026-12-21** : frise maison en Vue 3 (ADR 0009), avec trois conditions de l'utilisateur : glisser-déposer et empilement couverts par des tests ; frise et tableau des ressources défilant ensemble sur écran étroit ; fonctionnement au doigt sur tablette vérifié au lot D. |
-| C | Frise en consultation : cinq semaines, navigation, filtre des OF terminés, ordre des lignes. |
+| C | Frise en consultation : cinq semaines, navigation, filtre des OF terminés, ordre des lignes. Complété le 2026-12-21 (session 006) : gestion des OF depuis la frise, table des opérations et affichage des opérations existantes avec empilement, actualisation de 60 secondes, refus d'un OF modifié entre-temps, barre de recherche. **Voir section 11** (décisions LC1 à LC13). **Validé le 2026-12-21 (session 006).** |
 | D | Édition sur la frise : dépôt d'un type, allongement, déplacement, suppression d'une opération. |
 | E | Fenêtre de détail et affectations, tableau des ressources, repère de double affectation. |
 | F | Modifications simultanées et recette complète. |
 
-**Proposition (non validée)** : rattacher la gestion des OF (création, marquer terminé et rouvrir, suppression) au **lot C**, car la frise en consultation affiche des lignes d'OF et filtre les OF terminés ; sans OF, le lot C n'a rien à afficher. La suppression d'un OF supprimant ses opérations (critère 10, section 6), le test de cette cascade ne pourra être complet qu'au lot D.
+**Proposition (non validée)** : rattacher la gestion des OF (création, marquer terminé et rouvrir, suppression) au **lot C**, car la frise en consultation affiche des lignes d'OF et filtre les OF terminés ; sans OF, le lot C n'a rien à afficher. La suppression d'un OF supprimant ses opérations (critère 10, section 6), le test de cette cascade ne pourra être complet qu'au lot D. **Acceptée le 2026-12-21 (session 006), voir LC1.** *Note du 2026-12-21 (session 006) : la table des opérations étant créée au lot C (LC2), la cascade devient testable dès le lot C (critère C-17).*
 
 ### 8.2 Décisions générales (planning et paramétrage)
 
@@ -152,6 +153,8 @@ Source de toutes les décisions de cette section : réponses de l'utilisateur du
 | G7 | Durée maximale d'une opération : **un an**. |
 | G8 | Modifications simultanées : le refus de E14 octies s'applique aux **opérations et aux OF**. Pour le **paramétrage** (types, personnes, machines) et pour **l'ordre des lignes** (E2 quinquies), **le dernier enregistrement l'emporte**, sans refus. |
 | G9 | Mise à jour des autres postes : actualisation automatique toutes les **60 secondes**. Cette actualisation ne prolonge pas la session : le délai d'inactivité de 2 heures continue de courir. |
+
+*Note du 2026-12-21 (session 006) sur G9 : alignée sur la réponse à QC28 (section 12 bis). L'actualisation ne prolonge pas la session ; le délai d'inactivité de 2 heures vaut sans « Rester connecté » ; avec « Rester connecté », la session dure 30 jours (P7 bis de 001).*
 
 ### 8.3 Lot A — décisions
 
@@ -267,3 +270,273 @@ Statut : **validés par l'utilisateur le 2026-12-21** (session 005), avec les ad
 ### Couverture
 
 - **A-27** — Chaque critère non reporté est couvert par un test automatisé réellement exécuté ; les critères reportés (A-12, A-22) sont inscrits dans les critères des lots D et E.
+
+## 11. Lot C — décisions de périmètre
+
+Source de toutes les décisions de cette section : réponses de l'utilisateur du 2026-12-21, session 006 (transmises par la session principale). Le préfixe LC évite la confusion avec les cas particuliers C1 à C11 de la spécification 001.
+
+| # | Décision |
+|---|---|
+| LC1 | La gestion des OF est rattachée au lot C (proposition de 8.1 acceptée) : création, modification du numéro et de la description, marquer terminé, rouvrir, suppression. |
+| LC2 | Le lot C crée la table des opérations et **affiche** les opérations existantes sur la frise, avec l'empilement des chevauchements (E9 ; condition 1 de l'ADR 0009). Aucun écran de création ni d'édition d'opération avant le lot D. Pour la recette, les opérations proviennent de données de démonstration. |
+| LC3 | Les OF se gèrent **depuis la frise** : un bouton « Nouvel OF » et des actions sur la ligne d'un OF, dans une fenêtre, sans quitter la frise. Pas de page de liste des OF séparée. |
+| LC4 | Ordre manuel des lignes (E2 quinquies) : glisser la ligne à la souris **et** boutons « monter » / « descendre » utilisables au clavier et sur tablette. |
+| LC5 | L'actualisation automatique toutes les 60 secondes (G9) entre dans le lot C. |
+| LC6 | Le refus d'un OF modifié entre-temps par un autre utilisateur (G8, E14 octies appliqué aux OF) entre dans le lot C. L'ordre des lignes reste régi par « le dernier enregistrement l'emporte » (G8). Le lot F garde la recette d'ensemble des modifications simultanées. |
+| LC7 | **Barre de recherche** au-dessus de la frise (ajout de l'utilisateur, 2026-12-21, session 006). Elle filtre les lignes d'OF sur le numéro et la description, au fil de la saisie, sans tenir compte de la casse ni des accents. Elle se combine avec le filtre « Afficher les OF terminés ». Elle ne modifie pas l'ordre des lignes ; pendant qu'une recherche est active, le réordonnancement manuel (glisser, monter, descendre) est désactivé. Un bouton efface la recherche ; si rien ne correspond, un message l'indique. Précisions : QC35 à QC43 (réponses en section 12 bis). |
+| LC8 | Refus concurrent d'une action sans saisie (passage à terminé, réouverture, suppression d'un OF modifié entre-temps) : message, rechargement de l'OF ; l'utilisateur relance lui-même l'action s'il le souhaite. Aucune relance automatique. |
+| LC9 | Après un refus concurrent, tant que la fenêtre de saisie conservée (QC25) reste ouverte, l'actualisation automatique reste différée (comme QC27). |
+| LC10 | Place d'un OF modifié : seul un changement de numéro **au sens de G6** envoie l'OF en fin de liste (QC16). Un numéro modifié seulement en casse ou en espaces de début et de fin (même numéro au sens de G6), ou une modification de la seule description, ne déplace pas l'OF. |
+| LC11 | Limites d'écritures : **trois compteurs indépendants par utilisateur** — paramétrage 60 par minute (AS1), OF 60 par minute, déplacements de lignes 300 par minute (QC32). |
+| LC12 | Données de démonstration : elles **ne peuvent pas être chargées en production** ; l'interdiction est assurée par l'application elle-même, pas seulement par une consigne. |
+| LC13 | Largeur de référence de la tablette : **1024 px de large, en paysage** (QC34, C-40). |
+| LC15 | **La page d'accueil est supprimée ; la planification devient la page d'arrivée** (décision de l'utilisateur, 2026-12-21, session 006 ; remplace la réponse à QC33 sur la page d'accueil). Après la connexion, et après l'activation de la double authentification, l'utilisateur est dirigé vers la frise. L'entrée « Accueil » disparaît du menu ; le logo mène à la frise. L'adresse racine `/` renvoie un utilisateur connecté vers la frise ; un visiteur non connecté est renvoyé vers la connexion. Une page protégée demandée avant la connexion reste la destination après la connexion : seule la destination par défaut change. Choix par défaut à valider : l'adresse de la frise reste `/planning` (convention du projet : adresses en anglais), l'utilisateur ayant écrit « /planification ». Critère : C-59. |
+
+### 11.1 Exigences existantes couvertes par le lot C
+
+Rappel, sans règle nouvelle : E1, E2, E2 bis, E2 ter, E2 quater, E2 quinquies, E2 sexies (pour les OF), E3, E5, E6, E9 (affichage seulement), E16 ter (pour les OF ; l'ordre des lignes n'est pas journalisé, réponse à QC31), G1, G4, G5, G6, G8, G9 ; A2, C8, C11, P12 et R10 de la spécification 001.
+
+### 11.2 Conséquences relevées par l'analyste
+
+- La table des opérations existant dès le lot C (LC2), une opération de démonstration peut référencer un type d'opération. La suppression d'un type **utilisé**, qui doit l'archiver (E16, A3), devient donc possible dès le lot C, alors que QA4 et le report de A-12 au lot D supposaient qu'aucune opération n'existe avant le lot D. Voir QC30.
+- La cascade de suppression d'un OF vers ses opérations (critère 10 de la section 6) devient testable dès le lot C (C-17), contrairement à la note de 8.1.
+- La condition 3 de l'ADR 0009 (fonctionnement au doigt vérifié au lot D) vise le glisser ; les boutons « monter / descendre » de LC4 sont livrés et vérifiés au lot C.
+- La condition 2 de l'ADR 0009 (frise et tableau des ressources défilant ensemble) ne s'applique qu'à partir du lot E, le tableau des ressources n'existant pas au lot C.
+
+## 12. Lot C — cas particuliers
+
+Questions laissées par les sources et les décisions de la section 11, **toutes tranchées par l'utilisateur le 2026-12-21 (session 006) : réponses en section 12 bis**, qui prévaut sur les propositions ci-dessous. Les propositions sont conservées telles qu'elles ont été soumises (« propositions de l'analyste, non validées » au moment de leur rédaction). Un comportement du prototype P2 (ADR 0009) n'est pas une règle : lorsqu'il est cité, c'est à titre d'information.
+
+### Temps et navigation
+
+| # | Question | Proposition de l'analyste, non validée |
+|---|---|---|
+| QC1 | Début de la fenêtre de cinq semaines à l'ouverture de la frise (E6 ne le fixe pas). | Lundi de la semaine en cours ; la fenêtre couvre cinq semaines complètes du lundi au dimanche (35 jours, 70 demi-journées). C'est le comportement du prototype. Alternative : commencer une semaine plus tôt pour voir le passé récent. |
+| QC2 | Pas de la navigation : une semaine ou cinq ? Retour à la date du jour ? (E6 ne fixe pas le pas ; l'ADR 0009 écrit « navigation par semaine ».) | Une semaine par clic (« Semaine précédente », « Semaine suivante ») ; un bouton « Aujourd'hui » revient à la fenêtre de QC1. |
+| QC3 | La navigation est-elle bornée dans le passé ou le futur ? | Aucune borne. |
+| QC4 | La position de navigation et le filtre « Afficher les OF terminés » sont-ils propres à chaque utilisateur ? Sont-ils mémorisés d'une visite à l'autre ? | Propres à chaque utilisateur et non mémorisés : à chaque ouverture, fenêtre de QC1 et filtre désactivé. Ils sont conservés pendant les actualisations (QC27). |
+| QC5 | Définition d'une demi-journée et effet du fuseau horaire (A2 de 001 : stockage UTC, affichage Europe/Paris) et des changements d'heure. | Une demi-journée est désignée par une date du calendrier et un créneau (matin ou après-midi), sans heure de début ni de fin ; aucune conversion de fuseau ne s'y applique et chaque jour compte deux demi-journées, y compris les jours de changement d'heure. La date du jour (« aujourd'hui », QC1, QC6) s'apprécie à l'heure de Paris. |
+| QC6 | Faut-il un repère du jour courant ? De la demi-journée courante ? | Mettre en évidence la colonne du jour courant ; pas de repère de demi-journée, ce qui évite de fixer une heure de bascule entre matin et après-midi. Le prototype n'a aucun repère. |
+| QC7 | Contenu de l'échelle de temps (la maquette montre le numéro de semaine, les jours et les cases par demi-journée). | Numéro de semaine ISO, jour abrégé et date, puis « M » / « A » ; samedi et dimanche distingués visuellement tout en restant planifiables (E5) ; période affichée écrite en toutes lettres (exemple : « du 21 déc. 2026 au 24 janv. 2027 »). |
+
+### Opérations affichées
+
+| # | Question | Proposition de l'analyste, non validée |
+|---|---|---|
+| QC8 | Contenu d'une barre d'opération au lot C ; effet d'un clic ou de la touche Entrée sur une barre. | Nom et couleur **actuels** du type (QA6) ; texte accessible et info-bulle : type, numéro d'OF, période. Aucun effet au clic ni au clavier au lot C (la fenêtre de détail relève du lot E). Personnes et machines visibles sur la maquette : lot E. |
+| QC9 | Règle d'empilement des opérations qui se chevauchent (E9) : ordre des pistes ; calcul sur la fenêtre affichée ou sur toute la durée des opérations. | Dans une ligne, l'opération qui commence le plus tôt prend la première piste libre en partant du haut ; à début égal, la plus longue d'abord ; une opération qui commence à la demi-journée où une autre se termine peut reprendre sa piste ; la hauteur de la ligne suit le nombre de pistes. Calcul sur la seule fenêtre affichée, comme le prototype : la piste d'une opération peut donc changer en naviguant. |
+| QC10 | Affichage d'une opération qui déborde de la fenêtre, d'un côté ou des deux. | Affichée sur sa partie visible, avec un repère au bord indiquant qu'elle continue ; ses dates réelles figurent dans le texte accessible et l'info-bulle. |
+| QC11 | Un OF sans opération est-il affiché ? | Oui, comme une ligne vide. |
+| QC12 | Données de démonstration (LC2) : où sont-elles chargées et que contiennent-elles ? La recette utilisateur a-t-elle lieu en local ou sur un environnement OVH ? | Jeu fictif chargé seulement en local et en recette, **jamais en production**. Contenu minimal : OF terminés et non terminés, OF sans opération, chevauchements sur au moins trois niveaux, opérations débordant à gauche, à droite et des deux côtés de la fenêtre, numéros « OF-2 » et « OF-10 ». Lieu de la recette : à préciser par l'utilisateur. |
+
+### OF
+
+| # | Question | Proposition de l'analyste, non validée |
+|---|---|---|
+| QC13 | Caractères autorisés et comparaison des accents pour le numéro et la description d'un OF (G6 ne cite que la casse et les espaces ; QA12 et sa réponse ne visent que le paramétrage). | Mêmes règles que le paramétrage : une seule ligne, caractères imprimables, sans caractère de contrôle, espaces de début et de fin retirés, longueur comptée après ce retrait ; comparaison d'unicité insensible aussi aux accents (« OF-É1 » et « OF-E1 » sont un doublon). |
+| QC14 | Contenu de la fenêtre « Nouvel OF » et suite donnée à la création. | Numéro (obligatoire) et description (facultative, G5) ; après création, la fenêtre se ferme, un message confirme la création et la frise montre la ligne du nouvel OF. |
+| QC15 | Place d'un OF nouvellement créé dans l'ordre manuel (E2 quinquies). | Si l'ordre n'a pas été modifié à la main depuis le dernier « Rétablir le tri par numéro » (ou jamais), l'OF prend sa place par numéro ; sinon il est ajouté en fin de liste. Alternatives plus simples : toujours en fin de liste, ou toujours inséré à sa place par numéro. |
+| QC16 | Un OF dont le numéro est modifié change-t-il de place ? | Même logique que QC15 : place par numéro si l'ordre n'a pas été modifié à la main, place inchangée sinon. |
+| QC17 | Tri par numéro : alphanumérique (« OF-10 » avant « OF-2 ») ou naturel (« OF-2 » avant « OF-10 ») ? | Tri naturel, insensible à la casse et aux accents (cohérent avec G6 et QC13). Le prototype applique un tri alphanumérique. |
+| QC18 | Un OF terminé peut-il être modifié ou supprimé sans être rouvert ? Le passage à terminé demande-t-il une confirmation ? | Oui, depuis sa ligne affichée avec le filtre ; son numéro reste réservé (E2 quater vise tous les OF). Pas de confirmation pour marquer terminé, action réversible (E2 bis). Un OF peut être marqué terminé même s'il porte des opérations futures. |
+| QC19 | Opérations et place d'un OF terminé ; affichage avec le filtre ; réouverture. | Les opérations sont conservées, masquées avec l'OF et réaffichées avec lui (filtre ou réouverture). L'OF garde sa place dans l'ordre et la retrouve à la réouverture. Avec le filtre, il s'affiche à sa place, distingué visuellement (mention « Terminé »). |
+| QC20 | Contenu de la confirmation de suppression d'un OF qui a des opérations (E2 sexies). | La confirmation rappelle le numéro de l'OF, le nombre d'opérations supprimées avec lui et le caractère définitif de la suppression (section 5). |
+
+### Ordre des lignes
+
+| # | Question | Proposition de l'analyste, non validée |
+|---|---|---|
+| QC21 | Effet des boutons « monter / descendre » (LC4) aux extrémités et vis-à-vis des OF terminés masqués. | Un cran vers le haut ou le bas parmi les lignes affichées (les OF masqués sont ignorés) ; bouton désactivé en première ou dernière position ; le focus reste sur la ligne déplacée. |
+| QC22 | « Rétablir le tri par numéro » demande-t-il une confirmation ? S'applique-t-il aux OF terminés ? | Confirmation demandée, car l'action efface pour tous l'ordre manuel commun ; elle s'applique à tous les OF, terminés compris. |
+| QC23 | Portée de « le dernier enregistrement l'emporte » (G8) pour l'ordre : un déplacement remplace-t-il l'ordre complet ou ne déplace-t-il qu'un OF ? | Chaque action ne déplace qu'un OF, par rapport à ses voisins dans l'ordre enregistré au moment de l'action : un déplacement fait entre-temps par un autre utilisateur est conservé pour les autres OF. Alternative : l'ordre complet du dernier remplace l'ordre enregistré, ce qui peut annuler sans avertissement le déplacement d'un autre. |
+| QC24 | Volume : combien d'OF non terminés et d'opérations à afficher simultanément ? Pagination, recherche ? | Pas de pagination ni de recherche (non demandées) : tous les OF non terminés sur une seule frise, défilement vertical, échelle de temps toujours visible. Ordre de grandeur à fournir par l'utilisateur pour fixer un critère de temps d'affichage. |
+
+### Modifications simultanées et actualisation
+
+| # | Question | Proposition de l'analyste, non validée |
+|---|---|---|
+| QC25 | Que signifie « modifié entre-temps » pour un OF (G8) et quelles actions sont refusées ? Que devient la saisie refusée ? | Refus si, depuis l'affichage, un autre utilisateur a modifié le numéro ou la description, ou a marqué l'OF terminé ou rouvert. Le déplacement de l'OF dans l'ordre (G8) et les changements de ses opérations ne comptent pas. Le refus vise la modification, le passage à terminé, la réouverture et la suppression : message, fermeture de la fenêtre, rechargement de la frise (E14 octies). La saisie refusée est perdue. |
+| QC26 | Action sur un OF supprimé entre-temps par un autre utilisateur (enregistrement, terminé, rouvrir, suppression, déplacement). | Refus avec le message « cet OF n'existe plus », puis rechargement de la frise (même esprit que QA9). |
+| QC27 | Actualisation de 60 secondes pendant qu'une fenêtre est ouverte ou qu'un glisser de ligne est en cours ; affichage de son état. | Actualisation différée tant qu'une fenêtre (création, modification, confirmation) est ouverte ou qu'un glisser est en cours, puis appliquée à la fermeture ou au relâchement ; elle conserve la fenêtre de temps, le filtre, la position de défilement et le focus. Heure de la dernière actualisation affichée et bouton « Actualiser maintenant », comme dans le prototype. |
+| QC28 | Session et actualisation (G9). G9 cite un délai d'inactivité de 2 heures ; la spécification 001 (P7 bis) prévoit aussi « Rester connecté » pendant 30 jours. Qu'est-ce qu'une activité ? Que voit l'utilisateur à l'expiration ? | L'actualisation automatique n'est pas une activité ; toute action de l'utilisateur (navigation, filtre, enregistrement) en est une. Sans « Rester connecté », après 2 heures sans action, l'actualisation suivante constate l'expiration et renvoie vers la connexion avec un message. Avec « Rester connecté », la session suit P7 bis (30 jours) et la frise continue de s'actualiser. |
+| QC29 | Échec d'une actualisation (réseau, serveur indisponible). | Message discret, dernier affichage conservé, nouvelle tentative au cycle suivant. |
+
+### Paramétrage, journal et protection
+
+| # | Question | Proposition de l'analyste, non validée |
+|---|---|---|
+| QC30 | Suppression d'un type d'opération utilisé par une opération de démonstration, possible dès le lot C (11.2). | Avancer au lot C l'archivage d'un type utilisé (E16, A3 ; « utilisé » selon QA4 : référencé par au moins une opération, quel que soit l'état de l'OF) et le critère A-12 ; sinon ce cas aurait un comportement non spécifié. |
+| QC31 | Journal des OF et de l'ordre des lignes (E16 ter, G4) : événements, contenu, suppression en cascade. | Une entrée pour chaque création, modification, passage à terminé, réouverture et suppression d'OF (libellés « OF créé », « OF modifié », « OF terminé », « OF rouvert », « OF supprimé ») ; contenu selon QA13 (numéro comme libellé, anciennes et nouvelles valeurs des champs modifiés) ; refus et enregistrements sans changement non journalisés (QA14). Suppression : une seule entrée, qui indique le nombre d'opérations supprimées, sans entrée par opération. Ordre : une entrée « Ordre des OF modifié » par déplacement (OF, ancienne et nouvelle position) et une entrée « Tri des OF par numéro rétabli ». Alternative : ne pas journaliser l'ordre (volume, faible enjeu). |
+| QC32 | La limite d'écritures AS1 (60 par minute et par utilisateur, sur le paramétrage) s'applique-t-elle aux OF et à l'ordre des lignes ? | Oui, même limite pour les écritures sur les OF et l'ordre ; consultation et actualisation non limitées ; message en français en cas de dépassement. Risque : une suite rapide de « monter / descendre » peut l'atteindre. |
+
+### Accès et affichage
+
+| # | Question | Proposition de l'analyste, non validée |
+|---|---|---|
+| QC33 | Emplacement de la frise dans l'application : entrée de menu ? Devient-elle la page d'accueil après connexion ? | Entrée de menu « Planification » visible par les trois rôles (G1) ; page d'accueil inchangée (remplacé le 2026-12-21 par LC15 : la frise devient la page d'arrivée). |
+| QC34 | Affichage sur écran étroit et tablette au lot C ; description longue sur la ligne d'un OF. | Colonne des OF (numéro, description, actions) fixe à gauche, frise défilant horizontalement ; largeur minimale visée : tablette, téléphone non visé (largeur de référence fixée ensuite par LC13 : 1024 px en paysage) ; description tronquée sur la ligne, complète en info-bulle et dans la fenêtre de modification. |
+
+### Recherche (LC7)
+
+Questions soulevées par la décision LC7 (ajoutées le 2026-12-21, session 006), tranchées le même jour : réponses en section 12 bis.
+
+| # | Question | Proposition de l'analyste, non validée |
+|---|---|---|
+| QC35 | Correspondance : le texte saisi doit-il être **contenu** dans le numéro ou la description, ou les **commencer** ? | « Contient », n'importe où dans le numéro ou dans la description (exemple : « 12 » trouve « OF-0125 » et « Bride 120 mm »). |
+| QC36 | Recherche de plusieurs mots. | Chaque mot saisi doit être trouvé, dans n'importe quel ordre, dans le numéro ou dans la description (exemple : « bride inox » trouve « Bride DN150 inox »). |
+| QC37 | Espaces de début et de fin, espaces répétés ; nombre minimal de caractères ; ponctuation (« OF12 » trouve-t-il « OF-12 » ?). | Espaces de début, de fin et répétés ignorés ; une saisie vide ou faite seulement d'espaces équivaut à aucune recherche ; filtrage dès le premier caractère ; ponctuation et tirets pris en compte tels quels (« OF12 » ne trouve pas « OF-12 »). |
+| QC38 | La recherche est-elle conservée lors de l'actualisation de 60 secondes et de la navigation entre semaines ? Est-elle propre à chaque utilisateur ? Mémorisée entre deux visites ? | Conservée lors de l'actualisation et de la navigation ; propre à chaque utilisateur ; non mémorisée entre deux visites (cohérent avec QC4) : la frise s'ouvre sans recherche. Un OF modifié par un autre utilisateur apparaît ou disparaît à l'actualisation selon qu'il correspond ou non. |
+| QC39 | « Rétablir le tri par numéro » est-il désactivé pendant une recherche ? LC7 ne cite que le réordonnancement manuel ; ce bouton réordonne pourtant toutes les lignes, y compris celles masquées par la recherche. | Désactivé aussi pendant une recherche, avec la même explication que QC40, pour qu'aucune modification de l'ordre ne porte sur des lignes invisibles. |
+| QC40 | Présentation du réordonnancement désactivé : boutons « monter / descendre » masqués ou désactivés ? Glisser ? | Boutons visibles mais désactivés, avec une explication accessible (« Effacez la recherche pour réordonner les lignes ») ; la ligne ne peut plus être glissée. |
+| QC41 | Un OF créé ou modifié par l'utilisateur ne correspond pas à la recherche active. | La recherche reste active ; le message de confirmation indique que l'OF est masqué par la recherche et propose de l'effacer. |
+| QC42 | Le message « aucun résultat » : contenu ; tient-il compte des OF terminés masqués ? Nombre de résultats annoncé ? | « Aucun OF ne correspond à la recherche », complété par « des OF terminés correspondent : cochez Afficher les OF terminés » quand c'est le cas ; le nombre de lignes affichées est annoncé aux lecteurs d'écran à chaque changement. |
+| QC43 | Le filtrage porte-t-il sur d'autres données (type d'opération, personnes, machines) ? | Non : numéro et description seulement, comme le dit LC7. |
+
+## 12 bis. Lot C — réponses de l'utilisateur (2026-12-21, session 006)
+
+| # | Réponse |
+|---|---|
+| QC1 à QC11 | Propositions acceptées. |
+| QC12 | Recette sur le poste de l'utilisateur, sous WampServer (en local). Données de démonstration **jamais en production**. Le reste de la proposition est accepté. |
+| QC13, QC14 | Propositions acceptées. |
+| QC15, QC16 | Un OF nouvellement créé ou renuméroté va **toujours en fin de liste** dans l'ordre manuel (alternative la plus simple ; la règle conditionnelle est écartée). Le bouton « Rétablir le tri par numéro » reste disponible. |
+| QC17 à QC23 | Propositions acceptées. |
+| QC24 | Tranchée : **pas de pagination**, tous les OF non terminés sur une seule frise ; la partie « pas de recherche » de la proposition est **remplacée par LC7** (barre de recherche). Volume indiqué par l'utilisateur (correction du 2026-12-21, session 006, qui remplace un premier chiffrage) : **environ 30 OF ouverts en général, 80 au maximum**. Seuils de temps d'affichage fixés par l'utilisateur (2026-12-21, session 006) : **2 s** à l'ouverture, **1 s** après une navigation ou une actualisation, **0,2 s** par caractère saisi dans la recherche ; mesures faites sur le poste de l'utilisateur (WampServer), **à refaire sur l'hébergement OVH** avant la mise en production (C-43). |
+| QC25 | Acceptée **avec une modification** : quand l'enregistrement d'un OF est refusé parce qu'un autre utilisateur l'a modifié entre-temps, un message prévient l'utilisateur, les données de l'OF sont rechargées et **la saisie de l'utilisateur n'est pas perdue** : elle reste affichée à côté des nouvelles valeurs enregistrées par l'autre utilisateur, et l'utilisateur peut reprendre sa saisie. Le reste de la proposition (ce qui compte comme modification, actions concernées) est accepté. |
+| QC26, QC27 | Propositions acceptées. |
+| QC28 | Acceptée ; G9 est alignée sur cette réponse (note sous G9, section 8.2). |
+| QC29 | Proposition acceptée. |
+| QC30 | Acceptée : l'archivage d'un type utilisé (E16, A3, QA4) et le critère A-12 sont **avancés au lot C**. |
+| QC31 | Acceptée **avec une modification** : l'ordre des lignes (déplacements et rétablissement du tri) **n'est pas journalisé**. Les autres modifications du planning le restent : création, modification, passage à terminé, réouverture et suppression d'un OF (une seule entrée, avec le nombre d'opérations supprimées). |
+| QC32 | Limite d'écritures : **60 par minute et par utilisateur sur les OF** ; **300 par minute et par utilisateur sur les déplacements de lignes** (monter, descendre, glisser, rétablir le tri). Consultation et actualisation non limitées. |
+| QC33, QC34 | Propositions acceptées. |
+| QC35, QC36 | Propositions acceptées. |
+| QC37 | **Modifiée** : la recherche ignore la casse, les accents, **la ponctuation et les espaces** (« OF12 » trouve « OF-12 » et « OF 12 ») ; une saisie vide ou faite seulement d'espaces équivaut à aucune recherche ; filtrage dès le premier caractère. Cette normalisation propre à la recherche est **distincte** de celle de l'unicité des numéros, qui reste celle de G6 (casse, accents, espaces de début et de fin seulement) : « OF12 » et « OF-12 » restent deux numéros différents. |
+| QC38 à QC43 | Propositions acceptées. |
+
+Précisions acceptées le même jour (session 006), consignées en LC8 à LC13 (section 11) : refus concurrent d'une action sans saisie, actualisation différée pendant la saisie conservée, place d'un OF dont le numéro change seulement en casse ou en espaces, trois compteurs d'écritures, interdiction technique des données de démonstration en production, largeur de référence de la tablette. Outil de test JavaScript (condition 1 de l'ADR 0009) : accepté d'avance par l'utilisateur s'il sert uniquement au développement, est maintenu et si `npm audit` ne signale rien ; il sera justifié dans un ADR.
+
+## 13. Lot C — critères d'acceptation
+
+Statut : **validés par l'utilisateur le 2026-12-21 (session 006)**, avec l'adaptation de QC37 et les précisions LC8 à LC13. Les identifiants C-1 à C-36 sont conservés ; les critères C-37 à C-43, ajoutés lors de l'adaptation, sont rangés dans leur rubrique ; les critères C-44 à C-51 couvrent la recherche (LC7).
+
+### Accès
+
+- **C-1** (G1, A-1) — Un visiteur non connecté, ou connecté sans double authentification confirmée, qui demande la frise ou envoie une requête sur les OF ou l'ordre des lignes est renvoyé vers la connexion (ou l'activation du TOTP) ; aucune donnée n'est créée, modifiée ni supprimée.
+- **C-2** (G1) — Un utilisateur connecté de chacun des trois rôles consulte la frise, crée, modifie, marque terminé, rouvre et supprime un OF, et réordonne les lignes.
+- **C-39** (G1, QC33) — Une entrée de menu « Planification » mène à la frise ; elle est visible pour les trois rôles. ~~La page d'accueil après connexion est inchangée.~~ Remplacé par LC15 (2026-12-21) : la frise devient la page d'arrivée, voir C-59.
+
+### Fenêtre de temps
+
+- **C-3** (E3, E5, E6) — La frise affiche cinq semaines consécutives, soit 35 jours dont les samedis et dimanches, chacun divisé en matin et après-midi (70 demi-journées).
+- **C-4** (E6, QC1, QC5) — À l'ouverture, la fenêtre commence le lundi de la semaine en cours, la date du jour étant celle de Paris, et se termine le dimanche de la cinquième semaine. Exemple : le lundi 4 janvier 2027 à 0 h 30, heure de Paris (dimanche 3 janvier 23 h 30 UTC), la fenêtre va du lundi 4 janvier au dimanche 7 février 2027.
+- **C-5** (E6, QC2, QC3) — « Semaine précédente » et « Semaine suivante » décalent la fenêtre d'une semaine ; « Aujourd'hui » ramène à la fenêtre de C-4 ; la navigation n'a pas de borne (exemple vérifiable : 60 clics sur « Semaine précédente », puis 120 sur « Semaine suivante », restent possibles).
+- **C-6** (E3, QC5) — Une fenêtre contenant le 28 mars 2027 ou le 31 octobre 2027 (changements d'heure) affiche ces jours avec deux demi-journées chacun, sans décalage des jours suivants ni des opérations.
+- **C-7** (QC6, QC7) — L'échelle affiche le numéro de semaine ISO, le jour abrégé et la date, puis « M » et « A » pour chaque demi-journée ; samedis et dimanches sont distingués visuellement ; la période affichée est écrite en toutes lettres (exemple : « du 4 janv. 2027 au 7 févr. 2027 »). La colonne du jour courant est mise en évidence ; il n'y a pas de repère de demi-journée.
+- **C-37** (QC4) — La position de navigation et le filtre « Afficher les OF terminés » sont propres à chaque utilisateur : ce qu'un utilisateur change n'affecte pas l'affichage d'un autre. Ils ne sont pas mémorisés : à chaque ouverture de la frise, la fenêtre est celle de C-4 et le filtre est désactivé.
+
+### Opérations affichées
+
+- **C-8** (LC2, QC8, QA6) — Une opération de démonstration s'affiche sur la ligne de son OF, de sa première à sa dernière demi-journée, avec le nom et la couleur **actuels** de son type (un renommage du type se voit sur la barre). Le texte accessible et l'info-bulle donnent le type, le numéro d'OF et la période. Un clic ou la touche Entrée sur une barre n'a aucun effet.
+- **C-9** (E9, LC2, QC9) — Dans une ligne, deux opérations qui se chevauchent s'affichent sur deux pistes distinctes, sans se recouvrir, et trois opérations chevauchantes sur trois pistes. L'opération qui commence le plus tôt prend la première piste libre en partant du haut ; à début égal, la plus longue d'abord. Une opération qui commence à la demi-journée où une autre se termine reprend sa piste (pas d'empilement). La hauteur de la ligne suit le nombre de pistes. L'empilement est calculé sur la seule fenêtre affichée.
+- **C-10** (QC10) — Une opération qui commence avant la fenêtre, finit après, ou les deux, est affichée sur sa partie visible, avec un repère au bord concerné indiquant qu'elle continue ; ses dates réelles figurent dans le texte accessible et l'info-bulle. Une opération entièrement hors de la fenêtre n'est pas affichée.
+- **C-11** (LC2) — La frise du lot C ne permet ni de créer, ni de modifier, ni de déplacer, ni de supprimer une opération.
+- **C-12** (QC11) — Un OF sans opération est affiché comme une ligne vide.
+- **C-41** (LC2, QC12, LC12) — Les données de démonstration se chargent sur le poste de recette (local, WampServer). En environnement de production, leur chargement est refusé par l'application elle-même et aucune donnée n'est créée.
+
+### Gestion des OF
+
+- **C-13** (E1, E2, E2 ter, LC3, QC14, QC15) — Depuis la frise, « Nouvel OF » ouvre une fenêtre demandant un numéro (obligatoire) et une description (facultative). Après création, la fenêtre se ferme, un message confirme la création et le nouvel OF apparaît sans changement de page, **en fin de liste** dans l'ordre des lignes, y compris quand les lignes sont dans l'ordre par numéro.
+- **C-14** (G5, QC13) — Un numéro vide ou de plus de 50 caractères est refusé avec un message ; 50 caractères sont acceptés. Une description de plus de 255 caractères est refusée ; 255 caractères et une description vide sont acceptés. Les espaces de début et de fin sont retirés avant enregistrement et la longueur est comptée après ce retrait ; un numéro ou une description contenant un retour à la ligne ou un caractère de contrôle est refusé avec un message.
+- **C-15** (E2 quater, G6, QC13) — À la création comme à la modification, un numéro identique à celui d'un autre OF, terminé ou non, aux accents, à la casse et aux espaces de début et de fin près, est refusé avec un message (exemples : « of-12 » et «  OF-12  » face à « OF-12 » ; « OF-E1 » face à « OF-É1 »).
+- **C-16** (E1, LC1, LC3, QC16, LC10) — Le numéro et la description d'un OF se modifient depuis sa ligne, dans une fenêtre, et la modification est enregistrée. Un OF dont le numéro change au sens de G6 (exemple : « OF-12 » devient « OF-13 ») passe **en fin de liste** dans l'ordre des lignes. Un numéro modifié seulement en casse ou en espaces de début et de fin (exemple : « of-12 » devient « OF-12 »), ou une modification de la seule description, laisse l'OF à sa place.
+- **C-17** (E2 sexies, critère 10 de la section 6, LC2, QC20) — La suppression d'un OF demande une confirmation qui rappelle son numéro, le nombre d'opérations supprimées avec lui et le caractère définitif de la suppression ; annuler ne supprime rien ; confirmer supprime l'OF **et toutes ses opérations**, sans toucher aux opérations des autres OF.
+- **C-18** (E2 bis, QC18) — Marquer un OF terminé ne demande pas de confirmation, y compris s'il porte des opérations futures ; l'OF disparaît de la frise ; le filtre « Afficher les OF terminés » le fait réapparaître avec la mention « Terminé » ; il peut être rouvert et s'affiche alors sans le filtre. Un OF terminé, affiché avec le filtre, se modifie et se supprime sans être rouvert ; son numéro reste réservé (C-15).
+- **C-19** (E2 bis, QC19) — Les opérations d'un OF terminé disparaissent avec lui et réapparaissent avec le filtre ou à la réouverture. L'OF garde sa place dans l'ordre des lignes : avec le filtre, il s'affiche à cette place ; rouvert, il la retrouve.
+
+### Ordre des lignes
+
+- **C-20** (E2 quinquies, QC17) — Sans ordre manuel, les lignes sont triées par numéro en tri naturel, insensible à la casse et aux accents (exemples : « OF-2 » avant « OF-10 » ; « of-3 » entre « OF-2 » et « OF-4 »).
+- **C-21** (E2 quinquies, LC4) — Glisser une ligne à la souris la place à l'endroit du dépôt ; l'ordre est enregistré et retrouvé après rechargement de la page.
+- **C-22** (LC4, QC21) — Les boutons « monter » et « descendre » déplacent la ligne d'un cran parmi les lignes affichées (les OF terminés masqués sont ignorés) ; ils s'activent au clavier seul (Tab, Entrée ou Espace) et par un appui tactile ; « monter » est désactivé sur la première ligne et « descendre » sur la dernière ; le focus reste sur la ligne déplacée.
+- **C-23** (E2 quinquies) — Un ordre modifié par un utilisateur est vu par un autre utilisateur au plus tard à l'actualisation suivante.
+- **C-24** (E2 quinquies, QC22) — « Rétablir le tri par numéro » demande une confirmation ; annuler ne change rien ; confirmer remet tous les OF, terminés compris, dans l'ordre de C-20, pour tous les utilisateurs.
+- **C-25** (G8, LC6, QC23) — Deux utilisateurs partent du même affichage ; le premier déplace l'OF X, puis le second déplace l'OF Y sans avoir actualisé : aucun déplacement n'est refusé, et l'ordre enregistré contient les **deux** déplacements (chaque action ne déplace qu'un OF, par rapport à ses voisins dans l'ordre enregistré au moment de l'action). Si les deux déplacent le même OF, la position du second l'emporte.
+
+### Modifications simultanées
+
+- **C-26** (G8, E14 octies, LC6, QC25) — Deux utilisateurs ouvrent la fenêtre de modification du même OF ; le premier enregistre, puis le second : l'enregistrement du second est refusé avec un message ; l'OF porte les valeurs du premier ; les données de l'OF sont rechargées et **la saisie du second reste affichée à côté des nouvelles valeurs**, sans être perdue ; le second peut reprendre sa saisie et l'enregistrer. Comptent comme modification entre-temps : un changement de numéro ou de description, le passage à terminé, la réouverture ; ne comptent pas : un déplacement de l'OF dans l'ordre des lignes et les changements de ses opérations. Le passage à terminé, la réouverture et la suppression d'un OF modifié entre-temps sont aussi refusés avec un message ; les données de l'OF sont rechargées et rien n'est relancé automatiquement : l'utilisateur peut relancer l'action lui-même, et elle aboutit alors (LC8). Tant que la fenêtre de saisie conservée reste ouverte, l'actualisation automatique est différée (LC9).
+- **C-27** (QC26) — Une action (enregistrement, passage à terminé, réouverture, suppression, déplacement) sur un OF supprimé entre-temps par un autre utilisateur est refusée avec le message « cet OF n'existe plus », la frise se recharge et aucune donnée n'est créée.
+
+### Actualisation
+
+- **C-28** (G9, LC5) — Sans action de sa part, un utilisateur voit au plus tard 60 secondes après les changements faits par un autre (OF créé, modifié, terminé, rouvert ou supprimé, ordre modifié, opération ajoutée ou modifiée en base). L'heure de la dernière actualisation est affichée ; un bouton « Actualiser maintenant » la déclenche sans attendre.
+- **C-29** (LC5, QC27) — Une actualisation survenant pendant qu'une fenêtre (création, modification, confirmation) est ouverte ou qu'un glisser de ligne est en cours est différée, puis appliquée à la fermeture de la fenêtre ou au relâchement ; la saisie et le glisser ne sont pas perdus. Après toute actualisation, la fenêtre de temps, le filtre, la position de défilement et le focus sont conservés.
+- **C-30** (G9 et sa note, QC28, P7 bis de 001) — Sans « Rester connecté », un utilisateur qui laisse la frise ouverte sans action est déconnecté au bout de 2 heures malgré les actualisations : l'actualisation suivante le renvoie vers la connexion avec un message. Une action de l'utilisateur (navigation, filtre, enregistrement) remet le délai à zéro ; l'actualisation automatique ne le fait pas. Avec « Rester connecté », la session suit P7 bis (30 jours) et la frise continue de s'actualiser.
+- **C-38** (QC29) — Si une actualisation échoue (réseau ou serveur indisponible), un message discret le signale, le dernier affichage est conservé et une nouvelle tentative a lieu au cycle suivant.
+
+### Journal
+
+- **C-31** (E16 ter, G4, QC31) — Chaque création, modification, passage à terminé, réouverture et suppression d'OF produit une entrée dans le journal existant (« OF créé », « OF modifié », « OF terminé », « OF rouvert », « OF supprimé »), avec l'auteur, la date et l'heure, l'OF concerné (identifiant et numéro) et, pour une modification, les anciennes et nouvelles valeurs des seuls champs modifiés. La suppression d'un OF produit **une seule** entrée, qui indique le nombre d'opérations supprimées, sans entrée par opération. Les déplacements de lignes et le rétablissement du tri par numéro ne produisent **aucune** entrée. Une action refusée ou un enregistrement sans changement ne produit aucune entrée.
+- **C-32** (G4, A2, R10 de 001) — Dans la page Journal, un administrateur et un super administrateur voient les entrées des OF et peuvent les filtrer par type d'événement ; un utilisateur n'accède pas à la page Journal.
+
+### Protection
+
+- **C-33** (QC32, LC11) — Un même utilisateur peut faire 60 écritures par minute sur les OF (création, modification, passage à terminé, réouverture, suppression) ; la 61e dans la minute est refusée avec un message en français et rien n'est enregistré. Il peut faire 300 déplacements de lignes par minute (monter, descendre, glisser, rétablir le tri) ; le 301e est refusé de même. Ces deux limites et celle du paramétrage (AS1, 60 par minute) sont trois compteurs indépendants, propres à chaque utilisateur : atteindre l'une n'empêche pas les écritures relevant des deux autres. La consultation et l'actualisation ne sont pas limitées.
+
+### Volume
+
+- **C-43** (QC24) — Avec un jeu de **80 OF non terminés** (maximum indiqué par l'utilisateur), dont 8 sans opération, et en moyenne 15 opérations par OF dans la fenêtre affichée (environ 1 000 opérations visibles), dont des chevauchements sur trois niveaux et des opérations débordant de la fenêtre, plus 80 OF terminés masqués portant chacun 10 opérations : sur le poste de recette de l'utilisateur (local, WampServer), la frise s'affiche complètement en **2 secondes au plus** à l'ouverture, et en **1 seconde au plus** après un clic de navigation ou une actualisation ; avec une recherche active, la frise filtrée s'affiche en **0,2 seconde au plus** après chaque caractère saisi. Seuils fixés par l'utilisateur le 2026-12-21 (session 006). Ces mesures **devront être refaites sur l'hébergement OVH** avant la mise en production.
+
+### Langue
+
+- **C-34** (C11 de 001) — La frise, les fenêtres, les boutons, les messages de validation, d'erreur et de refus, ainsi que les libellés des nouveaux événements dans la page Journal, sont en français.
+
+### Affichage
+
+- **C-40** (QC34, LC13) — Sur un écran de **1024 px de large, en paysage** (largeur de référence de la tablette), la colonne des OF (numéro, description, actions) reste fixe à gauche pendant que la frise défile horizontalement ; une description longue est tronquée sur la ligne et lisible en entier dans l'info-bulle et dans la fenêtre de modification. Le téléphone n'est pas visé.
+
+### Menu et largeur (retours de l'utilisateur sur la frise, 2026-12-21, session 006)
+
+Décision **LC14** (utilisateur) : le menu principal est réorganisé ; la page de la frise ne défile jamais horizontalement, seule la frise défile dans son cadre. Les valeurs marquées « choix par défaut » sont des propositions de la session principale, à valider en fin de lot.
+
+- **C-52** (LC14, LC15) — À gauche du menu : « Planification », « Paramétrage », puis « Administration », qui regroupe « Comptes » et « Journal ». « Administration » n'est visible que si l'utilisateur a accès à au moins l'une de ces deux pages, et ne contient que celles auxquelles il a accès (règles d'accès existantes inchangées : un utilisateur ne voit pas « Administration »).
+- **C-53** (LC14) — À droite du menu, le nom de l'utilisateur ouvre un menu contenant « Sécurité du compte » et « Se déconnecter ». Ce menu et celui d'« Administration » s'ouvrent à la souris, au toucher et au clavier (Entrée ou Espace), se ferment par Échap ou un clic à l'extérieur, et exposent leur état (`aria-expanded`). La déconnexion reste une requête POST protégée contre la falsification (CSRF).
+- **C-54** (LC14) — Le menu n'affiche **jamais** de barre de défilement, quelle que soit la largeur, de 360 px à un écran large. Sous une largeur de bascule (choix par défaut : **1024 px**), les entrées se replient derrière un bouton « Menu » qui les affiche en liste verticale.
+- **C-55** (LC14) — La page de la frise ne défile jamais horizontalement, de 1024 px à un écran large : le titre, les boutons de navigation et le filtre « Afficher les OF terminés » restent visibles en entier ; si la place manque, les boutons passent à la ligne.
+- **C-56** (LC14, C-40) — Seule la frise défile, horizontalement et verticalement, à l'intérieur de son cadre ; l'échelle de temps reste visible en haut et la colonne des OF reste fixe à gauche.
+- **C-57** (LC14) — Sur grand écran, les colonnes de demi-journée s'élargissent pour occuper toute la largeur disponible du cadre, sans défilement horizontal de la frise. En dessous d'une largeur minimale par demi-journée (choix par défaut : **20 px**, la largeur actuelle), les colonnes gardent cette largeur et la frise défile dans son cadre.
+- **C-58** (C-20, E2 quinquies) — Le tri naturel compare les suites de chiffres par leur **valeur numérique**, zéros de tête compris : « OF-2 » avant « OF-10 » avant « OF-0125 ». À valeur égale (« OF-125 » et « OF-0125 »), choix par défaut : le numéro sans zéro de tête d'abord, puis l'ordre de création. Corrige un défaut constaté sur la démonstration (« OF-0125 » rangé avant « OF-2 »).
+- **C-59** (LC15) — La frise est la page d'arrivée : (a) après une connexion sans page demandée au préalable, l'utilisateur arrive sur la frise ; (b) une page protégée demandée avant la connexion reste la destination ; (c) après l'activation de la double authentification, le bouton « Accéder à l'application » de la page des codes de secours mène à la frise, et la page d'enrôlement, une fois les codes remis, renvoie vers la frise ; (d) l'adresse `/` renvoie un utilisateur connecté vers la frise et un visiteur non connecté vers la connexion ; (e) un utilisateur connecté qui ouvre la page de connexion est renvoyé vers la frise ; (f) le menu ne contient plus d'entrée « Accueil », le logo mène à la frise et l'entrée « Planification » est marquée active sur la frise.
+
+### Recherche (LC7)
+
+- **C-44** (LC7, QC35 à QC37, QC43) — Une barre de recherche est placée au-dessus de la frise. Dès le premier caractère, au fil de la saisie et sans validation, seules restent affichées les lignes d'OF dont le numéro ou la description **contient** chacun des mots saisis, dans n'importe quel ordre, sans tenir compte de la casse, des accents, de la ponctuation ni des espaces. Exemples : « of-12 » trouve « OF-12 » ; « OF12 » trouve « OF-12 » et « OF 12 » ; « 12 » trouve « OF-0125 » et « Bride 120 mm » ; « percage » trouve « Perçage du bâti » ; « bride inox » trouve « Bride DN150 inox ». Une saisie vide ou faite seulement d'espaces équivaut à aucune recherche. Les types d'opérations, personnes et machines ne sont pas pris en compte. Cette normalisation ne change pas la règle d'unicité de C-15 : les numéros « OF12 » et « OF-12 » peuvent coexister.
+- **C-45** (LC7) — La recherche se combine avec le filtre « Afficher les OF terminés » : filtre désactivé, un OF terminé qui correspond n'est pas affiché ; filtre activé, il l'est.
+- **C-46** (LC7) — La recherche ne modifie pas l'ordre des lignes : les lignes affichées gardent entre elles l'ordre enregistré, et l'ordre enregistré est identique avant et après la recherche.
+- **C-47** (LC7, QC39, QC40) — Pendant qu'une recherche est active, glisser une ligne et utiliser « monter » ou « descendre » est impossible, à la souris, au clavier et au toucher ; aucune requête de déplacement n'est enregistrée. Les boutons « monter », « descendre » et « Rétablir le tri par numéro » restent visibles mais désactivés, avec l'explication accessible « Effacez la recherche pour réordonner les lignes ».
+- **C-48** (LC7) — Un bouton efface la recherche : toutes les lignes reviennent (selon le filtre des OF terminés) dans l'ordre enregistré, et le réordonnancement manuel est de nouveau possible.
+- **C-49** (LC7, QC42) — Si aucun OF affiché ne correspond, la frise n'affiche aucune ligne d'OF et le message « Aucun OF ne correspond à la recherche » apparaît ; lorsque des OF terminés masqués correspondent, le message ajoute qu'il faut cocher « Afficher les OF terminés » pour les voir. Le nombre de lignes affichées est annoncé aux lecteurs d'écran à chaque changement.
+- **C-50** (QC38) — La recherche est conservée lors de l'actualisation de 60 secondes et de la navigation entre semaines ; elle est propre à chaque utilisateur (celle d'un utilisateur n'affecte pas l'affichage d'un autre) ; elle n'est pas mémorisée : à chaque ouverture, la frise s'affiche sans recherche. Un OF modifié par un autre utilisateur apparaît ou disparaît à l'actualisation selon qu'il correspond ou non à la recherche.
+- **C-51** (QC41) — Un OF créé ou modifié qui ne correspond pas à la recherche active n'est pas affiché ; la recherche reste active et le message de confirmation indique que l'OF est masqué par la recherche, en proposant de l'effacer.
+
+### Types d'opérations utilisés (avancé du lot D)
+
+- **C-42** (E16, A3, QA4, QC30 ; reprend A-12) — La suppression d'un type d'opération référencé par au moins une opération, quel que soit l'état de son OF (y compris terminé), l'**archive** : il disparaît des types actifs, reste listé comme archivé, peut être rétabli, et les opérations existantes de ce type restent affichées sur la frise avec son nom et sa couleur. L'archivage produit une entrée dans le journal, avec son propre type d'événement (A-23). Un type référencé par aucune opération reste réellement supprimé (A-10).
+
+### Couverture
+
+- **C-35** (condition 1 de l'ADR 0009) — Le calcul de l'empilement et celui du réordonnancement des lignes (glisser et boutons) sont couverts par des tests automatisés. L'outil de test JavaScript nécessaire est réservé au développement, maintenu, sans alerte de `npm audit`, et justifié dans un ADR (accord préalable de l'utilisateur du 2026-12-21, session 006).
+- **C-36** — Chaque critère non reporté de C-1 à C-59 est couvert par un test automatisé réellement exécuté, sauf la mesure de temps de C-43, faite sur le poste de recette et consignée avec ses conditions ; les critères reportés ci-dessous sont inscrits dans les critères des lots concernés.
+
+### 13.1 Critères des lots précédents
+
+- **A-12** (E16, A3) — Archivage d'un type utilisé : **avancé au lot C** (QC30) et vérifié par C-42 ; il ne figure plus parmi les reports.
+- **Critère 11 de la section 6**, seconde partie (les opérations existantes d'un type archivé restent affichées) : vérifiée au lot C par C-42. La première partie (type archivé non proposé pour une nouvelle opération) reste au lot D.
+- **A-22** (E14 septies, G3) — Reste au lot E (les affectations n'existent pas au lot C).
+
+### 13.2 Critères du lot C testables seulement à un lot ultérieur
+
+- **Lot D** — Glisser d'une ligne au doigt sur tablette (condition 3 de l'ADR 0009) ; type archivé non proposé pour une nouvelle opération (critère 11 de la section 6, première partie) ; refus de l'enregistrement d'une opération modifiée entre-temps (E14 octies pour les opérations, critère 13 de la section 6) ; actualisation montrant une opération créée, modifiée ou supprimée **depuis la frise** par un autre utilisateur.
+- **Lot E** — Défilement commun de la frise et du tableau des ressources sur écran étroit (condition 2 de l'ADR 0009) ; ouverture de la fenêtre de détail depuis une opération (QC8).
+- **Lot F** — Recette d'ensemble des modifications simultanées (LC6), y compris les combinaisons OF, opérations et ordre des lignes.

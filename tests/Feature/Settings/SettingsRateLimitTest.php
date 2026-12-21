@@ -39,7 +39,7 @@ class SettingsRateLimitTest extends TestCase
         $this->actingAs($first)
             ->putJson(route('settings.people.update', Person::query()->first()), ['last_name' => 'Durand', 'first_name' => 'Zoé'])
             ->assertTooManyRequests()
-            ->assertJsonPath('message', AppServiceProvider::SETTINGS_WRITES_MESSAGE);
+            ->assertJsonPath('message', AppServiceProvider::WRITES_THROTTLED_MESSAGE);
 
         $this->assertDatabaseCount('people', AppServiceProvider::SETTINGS_WRITES_PER_MINUTE);
         $this->assertDatabaseCount('machines', 0);

@@ -221,6 +221,8 @@ app/
       InstallationRequest.php
     Controllers/
       DashboardController.php            page d'accueil provisoire après connexion
+                                         (supprimé le 2026-12-21 : la frise devient
+                                         la page d'arrivée, spécification 002, LC15)
       Auth/TwoFactorSetupController.php  page d'enrôlement (QR, confirmation, codes de secours)
       Auth/AccountActivationController.php
       InstallationController.php

@@ -1,0 +1,203 @@
+/*
+ * Appels au serveur de la frise (conception du lot C, § 3.2 et § 3.3).
+ * Même origine ; axios renvoie le cookie XSRF-TOKEN dans X-XSRF-TOKEN.
+ * Les erreurs sont traduites en ApiError typée : le composant choisit la
+ * réaction (message, redirection vers la connexion, saisie conservée).
+ */
+import axios from 'axios';
+
+const client = axios.create({
+    headers: {
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+    },
+    timeout: 30_000,
+});
+
+export class ApiError extends Error {
+    /**
+     * @param {'session'|'network'|'server'|'client'|'validation'|'conflict'|'order_changed'|'missing'|'throttled'} kind
+     * @param {string} message
+     * @param {number|null} status
+     * @param {object} details  errors (422), code et manufacturingOrder (409, 404)
+     */
+    constructor(kind, message, status = null, { errors = {}, code = null, manufacturingOrder = null } = {}) {
+        super(message);
+        this.kind = kind;
+        this.status = status;
+        this.errors = errors;
+        this.code = code;
+        this.manufacturingOrder = manufacturingOrder;
+    }
+}
+
+/** Première erreur de chaque champ (format Laravel { champ: [messages] }). */
+function firstErrors(errors) {
+    const result = {};
+
+    if (errors && typeof errors === 'object') {
+        for (const [field, messages] of Object.entries(errors)) {
+            const first = Array.isArray(messages) ? messages[0] : messages;
+
+            if (typeof first === 'string') {
+                result[field] = first;
+            }
+        }
+    }
+
+    return result;
+}
+
+export function toApiError(error) {
+    const status = error?.response?.status ?? null;
+
+    if (status === 401 || status === 419) {
+        return new ApiError('session', 'Votre session a expiré.', status);
+    }
+
+    if (status === null) {
+        return new ApiError('network', 'Le serveur ne répond pas. Vérifiez la connexion réseau puis réessayez.');
+    }
+
+    const body = error.response.data ?? {};
+    const serverMessage = typeof body.message === 'string' ? body.message : '';
+    const code = typeof body.code === 'string' ? body.code : null;
+
+    if (status >= 500) {
+        return new ApiError('server', 'Le serveur a rencontré une erreur. Réessayez dans un instant.', status);
+    }
+
+    if (status === 422) {
+        return new ApiError('validation', serverMessage || 'La saisie est invalide.', status, {
+            errors: firstErrors(body.errors),
+        });
+    }
+
+    if (status === 409 && code === 'order_changed') {
+        // Ancre d'un déplacement disparue entre-temps (§ 2.3) : rechargement.
+        return new ApiError('order_changed', serverMessage || 'La frise a changé : réessayez.', status, { code });
+    }
+
+    if (status === 409) {
+        return new ApiError(
+            'conflict',
+            serverMessage || 'Cet OF a été modifié entre-temps par un autre utilisateur.',
+            status,
+            { code, manufacturingOrder: body.manufacturing_order ?? null },
+        );
+    }
+
+    if (status === 404 && code === 'missing') {
+        return new ApiError('missing', serverMessage || "Cet OF n'existe plus.", status, { code });
+    }
+
+    if (status === 429) {
+        return new ApiError(
+            'throttled',
+            serverMessage || 'Trop de demandes en peu de temps. Patientez un instant puis réessayez.',
+            status,
+        );
+    }
+
+    return new ApiError('client', serverMessage || 'La demande a été refusée.', status, { code });
+}
+
+async function send(request) {
+    try {
+        const response = await request();
+
+        return response.data;
+    } catch (error) {
+        throw toApiError(error);
+    }
+}
+
+/**
+ * Lecture de la fenêtre : GET {url}?start=&completed=.
+ * start absent : le serveur choisit la semaine courante (heure de Paris).
+ */
+export function fetchWindow(url, { start = null, completed = false } = {}) {
+    const params = { completed: completed ? 1 : 0 };
+
+    if (start !== null) {
+        params.start = start;
+    }
+
+    return send(() => client.get(url, { params }));
+}
+
+/*
+ * URL des actions sur les OF (§ 3.3), construites à partir de data-orders-url
+ * (route planning.orders.store). Seul endroit à ajuster si le serveur change.
+ */
+export const orderUrl = (ordersUrl, id) => `${ordersUrl}/${encodeURIComponent(id)}`;
+export const completionUrl = (ordersUrl, id) => `${orderUrl(ordersUrl, id)}/completion`;
+
+/** Création : 201 { manufacturing_order } (placé en fin de liste par le serveur). */
+export async function createOrder(ordersUrl, { number, description }) {
+    const data = await send(() => client.post(ordersUrl, { number, description }));
+
+    return data.manufacturing_order;
+}
+
+/** Modification du numéro et de la description. */
+export async function updateOrder(ordersUrl, order, { number, description }) {
+    const data = await send(() =>
+        client.put(orderUrl(ordersUrl, order.id), { number, description, version: order.version }),
+    );
+
+    return data.manufacturing_order;
+}
+
+/** Passage à terminé, sans confirmation (QC18). */
+export async function completeOrder(ordersUrl, order) {
+    const data = await send(() => client.post(completionUrl(ordersUrl, order.id), { version: order.version }));
+
+    return data.manufacturing_order;
+}
+
+/** Réouverture d'un OF terminé. */
+export async function reopenOrder(ordersUrl, order) {
+    const data = await send(() =>
+        client.delete(completionUrl(ordersUrl, order.id), { data: { version: order.version } }),
+    );
+
+    return data.manufacturing_order;
+}
+
+/** Suppression de l'OF et de ses opérations : renvoie le nombre d'opérations supprimées. */
+export async function deleteOrder(ordersUrl, order) {
+    const data = await send(() => client.delete(orderUrl(ordersUrl, order.id), { data: { version: order.version } }));
+
+    return data.deleted_operations ?? 0;
+}
+
+export const positionUrl = (ordersUrl, id) => `${orderUrl(ordersUrl, id)}/position`;
+
+/**
+ * Déplacement d'une ligne avant ou après une ligne ancre (§ 2.3, C-21, C-22).
+ * Renvoie l'ordre complet à jour : [{ id, position }, …].
+ */
+export async function moveOrder(ordersUrl, order, { anchorId, placement }) {
+    const data = await send(() => client.put(positionUrl(ordersUrl, order.id), { anchor_id: anchorId, placement }));
+
+    return data.manufacturing_orders ?? [];
+}
+
+/**
+ * Rétablissement du tri par numéro pour tous les OF (C-24) : POST sur
+ * data-order-reset-url. Renvoie l'ordre complet à jour.
+ */
+export async function resetOrder(resetUrl) {
+    const data = await send(() => client.post(resetUrl, {}));
+
+    return data.manufacturing_orders ?? [];
+}
+
+/** Adresse de la page de connexion avec le motif « session expirée ». */
+export function sessionExpiredUrl(loginUrl) {
+    const url = new URL(loginUrl, window.location.href);
+    url.searchParams.set('session', 'expired');
+
+    return url.toString();
+}

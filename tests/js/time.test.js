@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import {
+    WINDOW_LENGTH,
+    dateLabel,
+    dateOf,
+    dayNumberLabel,
+    halfDayLabel,
+    indexOf,
+    isWeekend,
+    isoWeekOf,
+    mondayOf,
+    periodLabel,
+    slotOf,
+    weekdayLabel,
+    weekdayOf,
+    windowColumns,
+    windowLabel,
+} from '../../resources/js/planning/time.js';
+
+// Valeurs de référence, identiques à App\Support\HalfDay (conception § 2.2).
+const MONDAY_2027_01_04 = 19726;
+
+describe('index de demi-journée', () => {
+    it("part du lundi 3 janvier 2000 au matin", () => {
+        expect(indexOf(2000, 1, 3, 0)).toBe(0);
+        expect(indexOf(2000, 1, 3, 1)).toBe(1);
+        expect(halfDayLabel(0)).toBe('lun. 3 janv. 2000 matin');
+        expect(halfDayLabel(1)).toBe('lun. 3 janv. 2000 après-midi');
+    });
+
+    it('convertit dans les deux sens', () => {
+        expect(indexOf(2027, 1, 4)).toBe(MONDAY_2027_01_04);
+        expect(dateOf(MONDAY_2027_01_04).toISOString()).toBe('2027-01-04T00:00:00.000Z');
+        expect(dateOf(MONDAY_2027_01_04 + 1).toISOString()).toBe('2027-01-04T00:00:00.000Z');
+    });
+
+    it('accepte les index négatifs (navigation sans borne)', () => {
+        expect(indexOf(2000, 1, 1, 0)).toBe(-4);
+        expect(indexOf(1999, 12, 31, 1)).toBe(-5);
+        expect(slotOf(-5)).toBe(1);
+        expect(slotOf(-4)).toBe(0);
+        expect(dateOf(-5).toISOString()).toBe('1999-12-31T00:00:00.000Z');
+        expect(weekdayOf(-4)).toBe(5); // samedi 1er janvier 2000
+        expect(isWeekend(-4)).toBe(true);
+        expect(mondayOf(-5)).toBe(-14);
+        expect(halfDayLabel(-14)).toBe('lun. 27 déc. 1999 matin');
+    });
+
+    it('un lundi matin est un multiple de 14', () => {
+        expect(MONDAY_2027_01_04 % 14).toBe(0);
+        expect(weekdayOf(MONDAY_2027_01_04)).toBe(0);
+        expect(mondayOf(MONDAY_2027_01_04 + 13)).toBe(MONDAY_2027_01_04);
+    });
+});
+
+describe('changements d\'heure (C-6)', () => {
+    it.each([
+        [2027, 3, 28, 3, 29],
+        [2027, 10, 31, 11, 1],
+    ])('le %i-%i-%i compte deux demi-journées sans décaler la suite', (year, month, day, nextMonth, nextDay) => {
+        const sunday = indexOf(year, month, day);
+        expect(weekdayOf(sunday)).toBe(6);
+        expect(indexOf(year, nextMonth, nextDay)).toBe(sunday + 2);
+        expect(dayNumberLabel(sunday)).toBe(String(day));
+        expect(dayNumberLabel(sunday + 1)).toBe(String(day));
+        expect(dayNumberLabel(sunday + 2)).toBe(String(nextDay));
+        expect(weekdayLabel(sunday + 2)).toBe('lun.');
+    });
+
+    it('produit 35 jours de deux demi-journées sur une fenêtre de mars 2027', () => {
+        const start = mondayOf(indexOf(2027, 3, 15));
+        const columns = windowColumns(start, start + WINDOW_LENGTH, null);
+        const mornings = columns.filter((column) => column.morning);
+        expect(columns).toHaveLength(70);
+        expect(mornings).toHaveLength(35);
+        mornings.forEach((column, k) => {
+            expect(dateOf(column.index).getTime() - dateOf(start).getTime()).toBe(k * 86_400_000);
+        });
+    });
+});
+
+describe('libellés', () => {
+    it('écrit la période de la fenêtre en toutes lettres (C-7)', () => {
+        expect(windowLabel(MONDAY_2027_01_04, MONDAY_2027_01_04 + WINDOW_LENGTH)).toBe('du 4 janv. 2027 au 7 févr. 2027');
+        expect(dateLabel(MONDAY_2027_01_04)).toBe('4 janv. 2027');
+    });
+
+    it("écrit la période réelle d'une opération (fin exclusive)", () => {
+        expect(periodLabel(MONDAY_2027_01_04, MONDAY_2027_01_04 + 1)).toBe('lun. 4 janv. 2027 matin');
+        expect(periodLabel(MONDAY_2027_01_04 + 1, MONDAY_2027_01_04 + 5)).toBe(
+            'du lun. 4 janv. 2027 après-midi au mer. 6 janv. 2027 matin',
+        );
+    });
+
+    it('donne le numéro de semaine ISO', () => {
+        expect(isoWeekOf(MONDAY_2027_01_04)).toBe(1);
+        expect(isoWeekOf(indexOf(2026, 12, 28))).toBe(53); // 2026 compte 53 semaines
+        expect(isoWeekOf(indexOf(2027, 12, 27))).toBe(52);
+        expect(isoWeekOf(indexOf(2025, 12, 29))).toBe(1); // semaine 1 de 2026
+        expect(isoWeekOf(0)).toBe(1);
+    });
+});
+
+describe('colonnes de la fenêtre', () => {
+    it('marque les week-ends et le jour courant entier', () => {
+        const today = MONDAY_2027_01_04 + 6; // jeudi 7 janvier, matin
+        const columns = windowColumns(MONDAY_2027_01_04, MONDAY_2027_01_04 + 14, today);
+        expect(columns.filter((column) => column.weekend).map((column) => column.index - MONDAY_2027_01_04)).toEqual([
+            10, 11, 12, 13,
+        ]);
+        expect(columns.filter((column) => column.today).map((column) => column.index - MONDAY_2027_01_04)).toEqual([6, 7]);
+    });
+});

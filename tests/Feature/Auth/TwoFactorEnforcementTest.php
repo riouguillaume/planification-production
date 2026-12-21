@@ -173,7 +173,7 @@ class TwoFactorEnforcementTest extends TestCase
             ->assertSee(Fortify::currentEncrypter()->decrypt($user->two_factor_secret));
 
         // Tant que le TOTP n'est pas confirmé, l'application reste fermée.
-        $this->get('/')->assertRedirect(route('two-factor.setup'));
+        $this->get(route('planning.index'))->assertRedirect(route('two-factor.setup'));
 
         $this->from(route('two-factor.setup'))
             ->post(route('two-factor.confirm'), ['code' => $this->currentOtp($user)])
@@ -187,10 +187,10 @@ class TwoFactorEnforcementTest extends TestCase
             $response->assertSee($code);
         }
 
-        $this->get('/')->assertOk();
+        $this->get(route('planning.index'))->assertOk();
 
         // Codes de secours remis une seule fois.
-        $this->get(route('two-factor.setup'))->assertRedirect(route('dashboard'));
+        $this->get(route('two-factor.setup'))->assertRedirect(route('planning.index'));
     }
 
     public function test_wrong_confirmation_code_keeps_the_account_restricted(): void
@@ -206,7 +206,7 @@ class TwoFactorEnforcementTest extends TestCase
             ->assertSessionHasErrorsIn('confirmTwoFactorAuthentication', 'code');
 
         $this->assertFalse($user->fresh()->hasConfirmedTwoFactor());
-        $this->get('/')->assertRedirect(route('two-factor.setup'));
+        $this->get(route('planning.index'))->assertRedirect(route('two-factor.setup'));
     }
 
     public function test_enrolled_user_cannot_disable_two_factor(): void
@@ -241,10 +241,10 @@ class TwoFactorEnforcementTest extends TestCase
     {
         $user = User::factory()->withTwoFactor()->create();
 
-        $this->actingAs($user)->get('/')->assertOk();
+        $this->actingAs($user)->get(route('planning.index'))->assertOk();
         $this->withSession(['auth.password_confirmed_at' => time()])
             ->get(route('two-factor.setup'))
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(route('planning.index'));
     }
 
     /**

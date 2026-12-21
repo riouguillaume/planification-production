@@ -41,6 +41,56 @@
 - Raison du compromis : pas d'outil de test navigateur dans le projet.
 - Risque si non traitée : régression d'affichage non détectée.
 - Piste de résolution : recette manuelle ; outil de test navigateur à décider avec l'outil de test JavaScript du lot C.
+- Mise à jour du 2026-12-21 (session 006) : le lot C a retenu Vitest avec jsdom, sans navigateur réel. Restent non automatisés : la mise en page (menu sans défilement à 1024 px, repli à 1023 px et 360 px, page sans défilement horizontal, C-54 à C-57), la mesure C-43 et le comportement à deux navigateurs (C-26, C-27). Le menu et C-43 ont été mesurés une fois dans Chrome sans interface, sans test rejouable. Ajouter Playwright ou Laravel Dusk : question posée à l'utilisateur (compte rendu de la session 006).
+
+### DT-007 — `PlanningApp.vue` trop gros
+- Créée le : 2026-12-21 (revue du lot C, constat I1)
+- Description : `resources/js/planning/PlanningApp.vue` compte 1 039 lignes, dont 881 de script, et porte six responsabilités (fenêtre et navigation, actions sur les OF, ordre et glisser, recherche, actualisation, messages).
+- Raison du compromis : consigne d'accélération du lot C.
+- Risque si non traitée : composant difficile à relire et à faire évoluer au lot D (édition des opérations sur la frise).
+- Piste de résolution : découper en composables au début du lot D (proposition à valider par l'utilisateur).
+
+### DT-008 — Ordres de verrouillage différents entre les actions sur les OF
+- Créée le : 2026-12-21 (revue du lot C, constat M4)
+- Description : selon la revue de code, les actions sur les OF ne prennent pas leurs verrous dans le même ordre. Les interblocages possibles sont rejoués 3 fois, puis la requête échoue en erreur 500.
+- Raison du compromis : volume faible (une dizaine d'utilisateurs, 80 OF) ; probabilité jugée faible.
+- Risque si non traitée : erreur 500 rare lors d'écritures simultanées.
+- Piste de résolution : imposer un ordre de verrouillage unique dans `LockedManufacturingOrder` et `ManufacturingOrderPositions`.
+
+### DT-009 — Repli N+1 dans `ManufacturingOrderResource`
+- Créée le : 2026-12-21 (revue du lot C, constat M6)
+- Description : selon la revue de code, si le nombre d'opérations n'est pas préchargé, la ressource le calcule par une requête par OF.
+- Raison du compromis : la lecture de la fenêtre précharge le compte (`withCount('operations')` dans `PlanningWindowQuery`).
+- Risque si non traitée : requêtes en nombre si un futur appelant oublie le préchargement.
+- Piste de résolution : exiger le préchargement ou charger le compte dans les actions.
+
+### DT-010 — Comparateur naturel des numéros dans `ManufacturingOrderPositions`
+- Créée le : 2026-12-21 (revue du lot C, constat M7)
+- Description : `ManufacturingOrderPositions::compareNumbers()` (tri naturel, C-20, C-58) vit dans le service de l'ordre et est réutilisé par `PlanningDemoSeeder`.
+- Raison du compromis : un seul usage métier au lot C.
+- Risque si non traitée : responsabilité mal placée, réutilisation peu lisible.
+- Piste de résolution : l'extraire dans une classe dédiée (par exemple `app/Support`).
+
+### DT-011 — Défilement automatique du glisser seulement au mouvement
+- Créée le : 2026-12-21 (revue du lot C, constat M11)
+- Description : pendant le glisser d'une ligne, la frise ne défile vers le haut ou le bas que lorsque le pointeur bouge près du bord, pas en le maintenant immobile.
+- Raison du compromis : comportement suffisant pour 30 à 80 lignes.
+- Risque si non traitée : glisser malcommode vers une ligne hors de vue.
+- Piste de résolution : défilement continu par minuteur au lot D (glisser au doigt, condition 3 de l'ADR 0009).
+
+### DT-012 — Fuseau `Europe/Paris` codé en dur dans `refresh.js`
+- Créée le : 2026-12-21 (revue du lot C, constat M12)
+- Description : l'heure « Actualisé à » est formatée avec `timeZone: 'Europe/Paris'` écrit dans `resources/js/planning/refresh.js`, au lieu de suivre `APP_DISPLAY_TIMEZONE`.
+- Raison du compromis : fuseau unique du projet.
+- Risque si non traitée : incohérence si le fuseau d'affichage change.
+- Piste de résolution : transmettre le fuseau par un attribut `data-*` de la page.
+
+### DT-013 — Marges faibles de performance : recherche et OF terminés
+- Créée le : 2026-12-21 (mesure C-43, session 006)
+- Description : la recherche reste sous 0,2 s par caractère, mais un retour arrière qui fait passer de 10 à 80 lignes coûte 127 à 150 ms ; cocher « Afficher les OF terminés » prend environ 0,79 s pour un seuil de 1 s. La réponse de lecture contient tous les OF terminés et grossit avec les années (constat de sécurité F1).
+- Raison du compromis : seuils respectés sur le poste local au volume maximal annoncé (80 OF ouverts).
+- Risque si non traitée : dépassement des seuils sur OVH, sur un poste plus lent, ou quand les OF terminés s'accumuleront.
+- Piste de résolution : refaire la mesure par HTTP réel puis sur OVH ; si nécessaire, `v-memo` par ligne, cache de l'empilement par ligne, ou limitation des OF terminés renvoyés.
 
 ## Format
 

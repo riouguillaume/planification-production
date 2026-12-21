@@ -1,0 +1,258 @@
+<?php
+
+namespace Tests\Feature\Planning;
+
+use App\Enums\OperationColor;
+use App\Enums\Role;
+use App\Models\ManufacturingOrder;
+use App\Models\Operation;
+use App\Models\OperationType;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ManagesAccounts;
+use Tests\TestCase;
+
+/**
+ * Lecture d'une fenêtre de la frise : contrat figé de la conception du
+ * lot C, § 3.2 ; critères C-3, C-4, C-8 (nom et couleur actuels), C-10
+ * (bornes réelles), C-12, C-19, C-42 (type archivé affiché).
+ */
+class PlanningWindowTest extends TestCase
+{
+    use ManagesAccounts, RefreshDatabase;
+
+    /**
+     * Lundi 4 janvier 2027, matin.
+     */
+    private const MONDAY = 19726;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // C-4 : lundi 4 janvier 2027 à 0 h 30, heure de Paris.
+        $this->travelTo(CarbonImmutable::parse('2027-01-03 23:30:00', 'UTC'));
+        $this->actingAs($this->accountWithRole(Role::User));
+    }
+
+    /**
+     * Contrat § 3.2 : forme exacte de la réponse.
+     */
+    public function test_response_matches_the_contract_exactly(): void
+    {
+        $type = OperationType::factory()->create(['name' => 'Usinage', 'color' => OperationColor::Blue]);
+        $order = ManufacturingOrder::factory()->create([
+            'number' => 'OF-12', 'description' => 'Bride DN150 inox', 'position' => 4096,
+        ]);
+        $operation = Operation::factory()->for($order)->for($type)->between(self::MONDAY - 2, self::MONDAY + 8)->create();
+
+        $this->getJson(route('planning.window'))
+            ->assertOk()
+            ->assertExactJson([
+                'window' => ['start' => self::MONDAY, 'end' => self::MONDAY + 70, 'today' => self::MONDAY],
+                'generated_at' => '2027-01-04T00:30:00+01:00',
+                'operation_types' => [
+                    ['id' => $type->id, 'name' => 'Usinage', 'color' => 'blue', 'archived' => false],
+                ],
+                'manufacturing_orders' => [
+                    ['id' => $order->id, 'number' => 'OF-12', 'description' => 'Bride DN150 inox',
+                        'completed' => false, 'position' => 4096, 'version' => 1, 'operations_count' => 1],
+                ],
+                'operations' => [
+                    ['id' => $operation->id, 'manufacturing_order_id' => $order->id, 'operation_type_id' => $type->id,
+                        'start' => self::MONDAY - 2, 'end' => self::MONDAY + 8],
+                ],
+            ]);
+    }
+
+    public function test_empty_planning_returns_empty_lists(): void
+    {
+        $this->getJson(route('planning.window'))
+            ->assertOk()
+            ->assertJsonPath('operation_types', [])
+            ->assertJsonPath('manufacturing_orders', [])
+            ->assertJsonPath('operations', []);
+    }
+
+    /**
+     * C-3, C-5 : la fenêtre demandée couvre 70 demi-journées, sans borne
+     * pratique ; la date du jour ne dépend pas de la fenêtre.
+     */
+    public function test_requested_window_covers_seventy_half_days(): void
+    {
+        $this->getJson(route('planning.window', ['start' => self::MONDAY - 60 * 14]))
+            ->assertOk()
+            ->assertJsonPath('window', ['start' => self::MONDAY - 840, 'end' => self::MONDAY - 770, 'today' => self::MONDAY]);
+
+        $this->getJson(route('planning.window', ['start' => -14]))
+            ->assertOk()
+            ->assertJsonPath('window.start', -14);
+    }
+
+    /**
+     * C-10 : seules les opérations qui chevauchent la fenêtre sont
+     * renvoyées, avec leurs bornes réelles (end exclusif).
+     */
+    public function test_returns_only_operations_overlapping_the_window_with_real_bounds(): void
+    {
+        $order = ManufacturingOrder::factory()->create();
+        $start = self::MONDAY;
+        $end = self::MONDAY + 70;
+
+        $inside = Operation::factory()->for($order)->between($start + 4, $start + 6)->create();
+        $left = Operation::factory()->for($order)->between($start - 10, $start + 1)->create();
+        $right = Operation::factory()->for($order)->between($end - 1, $end + 30)->create();
+        $both = Operation::factory()->for($order)->between($start - 5, $end + 5)->create();
+        Operation::factory()->for($order)->between($start - 10, $start)->create(); // finit au début
+        Operation::factory()->for($order)->between($end, $end + 4)->create();     // commence à la fin
+
+        $response = $this->getJson(route('planning.window'))->assertOk();
+
+        $this->assertEqualsCanonicalizing(
+            [$inside->id, $left->id, $right->id, $both->id],
+            array_column($response->json('operations'), 'id'),
+        );
+        $this->assertSame(['start' => $start - 5, 'end' => $end + 5], array_intersect_key(
+            collect($response->json('operations'))->firstWhere('id', $both->id),
+            ['start' => 0, 'end' => 0],
+        ));
+        $this->assertSame(6, $response->json('manufacturing_orders.0.operations_count'));
+    }
+
+    /**
+     * C-19 : les opérations d'un OF terminé ne sont renvoyées qu'avec le
+     * filtre ; l'OF terminé, lui, est toujours renvoyé, à sa place.
+     */
+    public function test_completed_orders_operations_follow_the_filter(): void
+    {
+        $open = ManufacturingOrder::factory()->create(['position' => 1024]);
+        $completed = ManufacturingOrder::factory()->completed()->create(['position' => 2048]);
+        $openOperation = Operation::factory()->for($open)->between(self::MONDAY, self::MONDAY + 2)->create();
+        $completedOperation = Operation::factory()->for($completed)->between(self::MONDAY, self::MONDAY + 2)->create();
+
+        foreach ([[], ['completed' => 0]] as $query) {
+            $response = $this->getJson(route('planning.window', $query))->assertOk();
+            $this->assertSame([$openOperation->id], array_column($response->json('operations'), 'id'));
+            $this->assertSame([$open->id, $completed->id], array_column($response->json('manufacturing_orders'), 'id'));
+            $this->assertSame([false, true], array_column($response->json('manufacturing_orders'), 'completed'));
+        }
+
+        $response = $this->getJson(route('planning.window', ['completed' => 1]))->assertOk();
+        $this->assertEqualsCanonicalizing(
+            [$openOperation->id, $completedOperation->id],
+            array_column($response->json('operations'), 'id'),
+        );
+    }
+
+    /**
+     * Ordre des lignes : position, puis identifiant ; OF sans opération
+     * renvoyé (C-12) ; description vide renvoyée nulle.
+     */
+    public function test_orders_are_sorted_by_position_then_id(): void
+    {
+        $third = ManufacturingOrder::factory()->create(['position' => 3000, 'description' => '']);
+        $first = ManufacturingOrder::factory()->create(['position' => -5]);
+        $secondA = ManufacturingOrder::factory()->create(['position' => 100]);
+        $secondB = ManufacturingOrder::factory()->create(['position' => 100]);
+
+        $response = $this->getJson(route('planning.window'))->assertOk();
+
+        $this->assertSame(
+            [$first->id, $secondA->id, $secondB->id, $third->id],
+            array_column($response->json('manufacturing_orders'), 'id'),
+        );
+        $this->assertNull(collect($response->json('manufacturing_orders'))->firstWhere('id', $third->id)['description']);
+        $this->assertSame(0, collect($response->json('manufacturing_orders'))->firstWhere('id', $third->id)['operations_count']);
+    }
+
+    /**
+     * C-8, C-42 : seuls les types référencés sont renvoyés, actifs ou
+     * archivés, avec leur nom et leur couleur actuels.
+     */
+    public function test_returns_referenced_types_with_current_name_and_color(): void
+    {
+        $order = ManufacturingOrder::factory()->create();
+        $renamed = OperationType::factory()->create(['name' => 'Usinage', 'color' => OperationColor::Blue]);
+        $archived = OperationType::factory()->archived()->create(['name' => 'Soudage', 'color' => OperationColor::Green]);
+        OperationType::factory()->create(['name' => 'Inutilisé']);
+        Operation::factory()->for($order)->for($renamed)->between(self::MONDAY, self::MONDAY + 2)->create();
+        Operation::factory()->for($order)->for($archived)->between(self::MONDAY + 2, self::MONDAY + 4)->create();
+
+        $renamed->update(['name' => 'Usinage CN', 'color' => OperationColor::Teal]);
+
+        $this->getJson(route('planning.window'))
+            ->assertOk()
+            ->assertJsonPath('operation_types', [
+                ['id' => $renamed->id, 'name' => 'Usinage CN', 'color' => 'teal', 'archived' => false],
+                ['id' => $archived->id, 'name' => 'Soudage', 'color' => 'green', 'archived' => true],
+            ]);
+    }
+
+    /**
+     * Volume (C-43) : nombre de requêtes constant, sans N+1.
+     */
+    public function test_reads_with_a_constant_number_of_queries(): void
+    {
+        $orders = ManufacturingOrder::factory()->count(5)->create();
+        foreach ($orders as $order) {
+            Operation::factory()->count(3)->for($order)->between(self::MONDAY, self::MONDAY + 4)->create();
+        }
+
+        DB::enableQueryLog();
+        $this->getJson(route('planning.window'))->assertOk();
+        $queries = collect(DB::getQueryLog())->pluck('query')
+            ->filter(fn (string $sql): bool => str_contains($sql, 'manufacturing_orders') || str_contains($sql, 'operation'));
+
+        $this->assertCount(3, $queries);
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, string}>
+     */
+    public static function invalidQueries(): array
+    {
+        return [
+            'début non entier' => [['start' => 'abc'], 'start'],
+            'début décimal' => [['start' => '14.5'], 'start'],
+            'début qui n\'est pas un lundi' => [['start' => self::MONDAY + 1], 'start'],
+            'début trop loin' => [['start' => 1_000_006], 'start'],
+            'début trop tôt' => [['start' => -1_000_006], 'start'],
+            'filtre invalide' => [['completed' => 2], 'completed'],
+            'filtre textuel' => [['completed' => 'oui'], 'completed'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     */
+    #[DataProvider('invalidQueries')]
+    public function test_invalid_query_is_refused_with_422(array $query, string $field): void
+    {
+        $this->getJson(route('planning.window', $query))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors($field);
+    }
+
+    public function test_validation_messages_are_in_french(): void
+    {
+        $this->getJson(route('planning.window', ['start' => 15]))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.start.0', 'Le champ début de la fenêtre doit être un multiple de 14.');
+    }
+
+    /**
+     * La route d'actualisation renvoie la même réponse que la lecture.
+     */
+    public function test_refresh_route_returns_the_same_response(): void
+    {
+        $order = ManufacturingOrder::factory()->create();
+        Operation::factory()->for($order)->between(self::MONDAY, self::MONDAY + 4)->create();
+
+        $this->assertSame(
+            $this->getJson(route('planning.window', ['start' => self::MONDAY + 14]))->json(),
+            $this->getJson(route('planning.window.refresh', ['start' => self::MONDAY + 14]))->json(),
+        );
+    }
+}

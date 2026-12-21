@@ -1,4 +1,8 @@
 import './bootstrap';
+import { initNavigation } from './navigation';
+
+// Menu principal : sous-menus et repli sous 1024 px (navigation.js).
+initNavigation();
 
 /*
  * Confirmation avant une action destructive (DESIGN_SYSTEM.md, « Bouton

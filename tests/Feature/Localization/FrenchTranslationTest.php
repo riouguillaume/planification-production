@@ -199,7 +199,7 @@ class FrenchTranslationTest extends TestCase
         $machine = Machine::factory()->create(['name' => 'Tour', 'description' => 'Commande numérique']);
 
         $pages = [
-            route('dashboard'),
+            route('planning.index'),
             route('account.security'),
             route('admin.accounts.index'),
             route('admin.accounts.create'),

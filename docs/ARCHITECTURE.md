@@ -1,6 +1,6 @@
 # Architecture logicielle
 
-**Statut : squelette en place (Laravel 13.48) ; module d'authentification développé sur la branche `feat/authentification` (2026-12-21), en attente de validation fonctionnelle.**
+**Statut (2026-12-21, session 006) : authentification et paramétrage (lot A) dans `main`, recettes utilisateur en attente ; lot C de la planification (frise en consultation, OF) développé sur la branche `feat/planification-consultation`, non fusionnée, recette utilisateur en attente.**
 Stack et justification : `TECH_STACK.md` et ADR 0003.
 
 ## Principes retenus
@@ -17,7 +17,7 @@ Stack et justification : `TECH_STACK.md` et ADR 0003.
 | Dossier | Contenu | Remarque |
 |---|---|---|
 | `app/Http/Controllers` | Contrôleurs | Fins : ils délèguent la logique métier |
-| `app/Models` | Modèles Eloquent | Seul `User` existe (modèle par défaut de Laravel) |
+| `app/Models` | Modèles Eloquent | `User`, `AuditLog`, `OperationType`, `Person`, `Machine`, `ManufacturingOrder`, `Operation` |
 | `app/Providers` | Fournisseurs de services | `AppServiceProvider` par défaut |
 | `app/Actions/Accounts`, `app/Actions/Auth`, `app/Actions/Fortify` | Logique métier : une action par opération (créer, activer, désactiver, réactiver, changer de rôle, réinitialiser le TOTP, fermer les sessions, anonymiser…) | Réutilisées par les contrôleurs et les commandes |
 | `app/Services` | Services transverses : `AuditLogger`, limiteurs (`LoginRateLimiter`, `TwoFactorAccountRateLimiter`), `InstallationAccess`, `DeferredNotifier` | |
@@ -35,9 +35,10 @@ Stack et justification : `TECH_STACK.md` et ADR 0003.
 | `public/` | Seul dossier exposé par le serveur web | Racine du VirtualHost local et du site OVH |
 | `resources/views` | Gabarits Blade | |
 | `resources/css`, `resources/js` | Sources front (Tailwind CSS 4, Vite 7) | Compilées dans `public/build/` (non versionné) |
-| `routes/web.php`, `routes/console.php` | Routes web et commandes | Pas de routes API à ce stade |
+| `routes/web.php`, `routes/console.php` | Routes web et commandes | Pas de `routes/api.php` : les échanges JSON de la frise sont des routes web (session, CSRF), groupe `planning.*` |
 | `storage/` | Fichiers déposés, journaux, caches, sessions compilées | Jamais exposé directement |
 | `tests/Feature`, `tests/Unit` | Tests PHPUnit | Base `planification_test` |
+| `tests/js` | Tests Vitest des modules et composants de la frise (ADR 0010) | `TESTING.md` |
 
 ## Choix de configuration du squelette
 
@@ -59,8 +60,7 @@ InnoDB est imposé côté application, car le moteur par défaut d'un serveur n'
 ## À documenter
 
 - Découpage en modules métier et dépendances entre modules (phase 4).
-- Stratégie de gestion des accès concurrents à la planification (verrouillage optimiste retenu dans `TECH_STACK.md`, détail à fixer par ADR).
-- Intégration du composant Vue 3 de la frise dans les pages Blade.
+- Stratégie de gestion des accès concurrents aux opérations (lot D) ; celle des OF et de l'ordre des lignes est décrite dans `DATABASE.md`, section « Planification — lot C ». Aucun ADR dédié n'a été écrit : la conception du lot C en tient lieu pour les OF.
 
 ## Authentification (branche `feat/authentification`)
 
@@ -79,3 +79,68 @@ InnoDB est imposé côté application, car le moteur par défaut d'un serveur n'
 - `app/Exceptions/SettingsItemMissing` (élément supprimé entre-temps, non consignée comme erreur).
 - Routes `settings.*` sous `auth` (tous les rôles), limiteur `settings-writes` (60 écritures/min/utilisateur).
 - Frise des lots C à F : composant Vue 3 développé pour le projet (ADR 0009) ; prototype de départ sur la branche `spike/frise`.
+
+## Planification — frise et OF (lot C, branche `feat/planification-consultation`)
+
+Conception : `specifications/002-lot-c-conception.md` (contrats JSON §§ 3.2 et 3.3). Schéma : `DATABASE.md`, section « Planification — lot C ».
+
+### Serveur
+
+| Dossier | Contenu |
+|---|---|
+| `app/Support/HalfDay.php` | Conversion demi-journée ↔ date (index entier depuis le lundi 3 janvier 2000), lundi courant à l'heure de Paris |
+| `app/Actions/Planning` | `CreateManufacturingOrder`, `UpdateManufacturingOrder`, `CompleteManufacturingOrder`, `ReopenManufacturingOrder`, `DeleteManufacturingOrder`, `MoveManufacturingOrder`, `ResetManufacturingOrderSorting` |
+| `app/Services/Planning` | `PlanningWindowQuery` (lecture d'une fenêtre de 70 demi-journées), `ManufacturingOrderPositions` (ordre manuel, verrou, renumérotation, tri naturel), `LockedManufacturingOrder` (relecture sous verrou et contrôle de version) |
+| `app/Exceptions` | `ManufacturingOrderMissing` (404 JSON), `ManufacturingOrderStale` (409 avec l'OF actuel), `ManufacturingOrderOrderChanged` (409, ancre disparue) |
+| `app/Http/Requests/Planning` | `PlanningWindowRequest`, `ManufacturingOrderRequest`, `VersionRequest`, `MoveManufacturingOrderRequest` |
+| `app/Http/Controllers/Planning` | `PlanningController` (page), `PlanningWindowController`, `ManufacturingOrderController`, `ManufacturingOrderCompletionController`, `ManufacturingOrderPositionController`, `ManufacturingOrderSortingController` |
+| `app/Http/Resources` | `ManufacturingOrderResource`, `OperationResource`, `OperationTypeResource` (forme JSON unique) |
+| `app/Rules/UniqueManufacturingOrderNumber.php` | Unicité du numéro (G6) ; `SingleLinePrintableText` réutilisée |
+| `database/seeders` | `PlanningDemoSeeder`, `PlanningVolumeSeeder` (refusés hors `local` et `testing`) |
+
+Routes (groupe `auth`, préfixe `/planning`, nom `planning.*`, tous les rôles, sans confirmation du mot de passe) :
+
+| Méthode et adresse | Nom | Rôle | Limiteur |
+|---|---|---|---|
+| `GET /planning` | `planning.index` | Page Blade qui monte la frise | — |
+| `GET /planning/window` | `planning.window` | Lecture d'une fenêtre (action de l'utilisateur) | — |
+| `GET /planning/window/refresh` | `planning.window.refresh` | Même réponse, actualisation automatique : **route passive**, ne compte pas comme activité | — |
+| `POST /planning/manufacturing-orders` | `planning.orders.store` | Créer un OF (en fin de liste) | `planning-of-writes` (60/min) |
+| `PUT /planning/manufacturing-orders/{id}` | `planning.orders.update` | Modifier | idem |
+| `DELETE /planning/manufacturing-orders/{id}` | `planning.orders.destroy` | Supprimer (avec ses opérations) | idem |
+| `POST` / `DELETE /planning/manufacturing-orders/{id}/completion` | `planning.orders.complete` / `.reopen` | Terminer / rouvrir | idem |
+| `PUT /planning/manufacturing-orders/{id}/position` | `planning.orders.move` | Déplacer par rapport à une ancre | `planning-order-writes` (300/min) |
+| `POST /planning/order/reset` | `planning.order.reset` | Rétablir le tri par numéro | idem |
+
+L'adresse `/` (`home`) redirige un utilisateur connecté vers `/planning` (LC15) ; l'ancienne page d'accueil (`DashboardController`, `dashboard.blade.php`) est supprimée. Les trois limiteurs d'écriture (`settings-writes`, `planning-of-writes`, `planning-order-writes`) sont déclarés dans `AppServiceProvider`, chacun avec son compteur par utilisateur et un message de dépassement commun. Erreurs JSON en français : 422 (validation), 409 `stale` / `order_changed`, 404 `missing`, 429, 401 / 419.
+
+### Inactivité : middleware `TrackUserActivity`
+
+- Problème : le pilote de session `database` réécrit `last_activity` à chaque requête ; l'actualisation de 60 s maintiendrait la session indéfiniment (contraire à G9 et C-30).
+- Le middleware tient en session `last_user_activity_at`, mis à jour à chaque requête sauf pour les routes passives (`TrackUserActivity::PASSIVE_ROUTES` : `planning.window.refresh`). Au-delà de `session.lifetime` minutes (120 par défaut) sans action, il invalide la session **sans** `Auth::logout()` : sans « Rester connecté », la requête devient anonyme (401 JSON ou renvoi vers la connexion) ; avec « Rester connecté », le garde reconnecte l'utilisateur par son cookie (entrée de journal « session prolongée »).
+- Ordre des middlewares (`bootstrap/app.php`, vérifié par `tests/Feature/Auth/InactivityTest.php`) : `StartSession`, `ShareErrorsFromSession`, `PreventRequestForgery`, `TrackUserActivity`, `Authenticate`, …, `EnsureAccountIsActive`, `EnforceTwoFactor`, `SubstituteBindings`. Conséquence assumée : une écriture envoyée avec un jeton CSRF valide après expiration est exécutée si « Rester connecté » reconnecte l'utilisateur (l'expiration naturelle aurait répondu 419).
+
+### Client (`resources/js/planning/`, Vue 3)
+
+Point d'entrée `main.js`, monté sur `#planning-app` de `resources/views/planning/index.blade.php` (adresses passées en attributs `data-*`, aucun script en ligne, compatible avec la CSP de l'ADR 0008).
+
+| Module pur (sans Vue, testé par Vitest) | Rôle |
+|---|---|
+| `time.js` | Demi-journées ↔ dates en UTC, semaine ISO, libellés |
+| `stacking.js` | Pistes d'empilement sur la fenêtre affichée, troncature et repères de débordement |
+| `ordering.js` | Ancre et placement pour monter, descendre et déposer |
+| `search.js` | Normalisation (casse, accents, ponctuation, espaces) et correspondance par mots |
+| `refresh.js` | Minuteur de 60 s réarmé après chaque réponse, report pendant une fenêtre ou un glisser |
+| `api.js` | Appels axios (jeton `X-XSRF-TOKEN`) et traduction des erreurs en résultats typés |
+
+| Composant | Rôle |
+|---|---|
+| `PlanningApp.vue` | État (fenêtre, filtre, recherche, ordre), chargements, actions, messages et région `aria-live`. 1 039 lignes dont 881 de script : à découper (DT-007) |
+| `PlanningToolbar.vue` | « Nouvel OF », navigation, période, filtre des OF terminés, « Rétablir le tri par numéro », zone d'actualisation |
+| `PlanningSearch.vue` | Barre de recherche et bouton « Effacer la recherche » |
+| `TimeScale.vue` | Échelle : semaines ISO, jours, M / A, week-ends, jour courant |
+| `OrderRow.vue` | Colonne fixe de l'OF (numéro, description, « Terminé », poignée de glisser, monter / descendre, menu « ⋯ ») et piste des barres |
+| `OperationBar.vue` | Barre d'opération en lecture seule |
+| `ModalDialog.vue`, `OrderDialog.vue`, `ConfirmDialog.vue`, `FieldError.vue` | Fenêtres de saisie et de confirmation (`<dialog>` natif), erreurs sous les champs |
+
+Styles : `resources/css/planning.css` (grille, pistes, positions par variables CSS). Menu principal : `resources/views/layouts/partials/navigation.blade.php` et `resources/js/navigation.js` (`DESIGN_SYSTEM.md`, « Menu principal »).

@@ -20,6 +20,8 @@ use Illuminate\View\View;
  */
 class OperationTypeController extends Controller
 {
+    public const ARCHIVED_MESSAGE = "Type d'opération archivé : il est utilisé par des opérations existantes, qui le conservent. Il n'est plus proposé pour les nouvelles opérations et peut être rétabli.";
+
     public function index(): View
     {
         // QA10 : actifs par nom, archivés à part.
@@ -58,8 +60,11 @@ class OperationTypeController extends Controller
 
     public function destroy(Request $request, OperationType $operationType, DeleteOperationType $delete): RedirectResponse
     {
-        $delete($operationType, $request->user());
+        // E16, C-42 : un type utilisé par des opérations est archivé, pas supprimé.
+        $message = $delete($operationType, $request->user())
+            ? self::ARCHIVED_MESSAGE
+            : "Type d'opération supprimé.";
 
-        return redirect()->route('settings.operation-types.index')->with('status', "Type d'opération supprimé.");
+        return redirect()->route('settings.operation-types.index')->with('status', $message);
     }
 }

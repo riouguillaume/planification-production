@@ -1,0 +1,123 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp, nextTick } from 'vue';
+import fixture from './fixtures/window.json';
+
+vi.mock('../../resources/js/planning/api.js', () => ({
+    fetchWindow: vi.fn(),
+    sessionExpiredUrl: (url) => `${url}?session=expired`,
+}));
+
+const { fetchWindow } = await import('../../resources/js/planning/api.js');
+const { default: PlanningApp } = await import('../../resources/js/planning/PlanningApp.vue');
+
+const flush = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTick();
+};
+
+let app;
+let root;
+
+async function mount() {
+    root = document.createElement('div');
+    document.body.appendChild(root);
+    app = createApp(PlanningApp, {
+        windowUrl: '/planning/window',
+        ordersUrl: '/planning/manufacturing-orders',
+        loginUrl: '/login',
+    });
+    app.mount(root);
+    await flush();
+}
+
+beforeEach(() => {
+    fetchWindow.mockReset();
+    fetchWindow.mockResolvedValue(structuredClone(fixture));
+});
+
+afterEach(() => {
+    app?.unmount();
+    root?.remove();
+});
+
+describe('PlanningApp (sous-lot C.1)', () => {
+    it('charge la fenêtre par défaut du serveur et affiche la période', async () => {
+        await mount();
+        expect(fetchWindow).toHaveBeenCalledWith('/planning/window', { start: null, completed: false });
+        expect(root.querySelector('.planning-toolbar__period').textContent).toContain('du 4 janv. 2027 au 7 févr. 2027');
+        expect(root.querySelectorAll('.planning-scale__half')).toHaveLength(70);
+        expect(root.querySelectorAll('.planning-scale__day.is-weekend')).toHaveLength(10);
+        expect(root.querySelectorAll('.planning-scale__half.is-today')).toHaveLength(2);
+    });
+
+    it("affiche les OF non terminés dans l'ordre reçu, ligne vide comprise", async () => {
+        await mount();
+        const numbers = [...root.querySelectorAll('.planning-row__number')].map((el) => el.textContent);
+        expect(numbers).toEqual(['OF-2', 'of-3', 'OF-10']);
+        const empty = root.querySelectorAll('.planning-row')[2];
+        expect(empty.querySelector('.planning-bar')).toBeNull();
+    });
+
+    it('empile les barres et pose les positions par variables CSS', async () => {
+        await mount();
+        const row = root.querySelector('.planning-row');
+        expect(row.style.getPropertyValue('--tracks')).toBe('3');
+        const bars = row.querySelectorAll('.planning-bar');
+        expect(bars).toHaveLength(4);
+        const first = bars[0];
+        expect(first.classList.contains('couleur-operation-blue')).toBe(true);
+        expect(first.style.getPropertyValue('--start')).toBe('0');
+        expect(first.style.getPropertyValue('--span')).toBe('10');
+        expect(first.getAttribute('title')).toBe('Usinage, OF OF-2, du lun. 4 janv. 2027 matin au ven. 8 janv. 2027 après-midi');
+        expect(row.querySelector('.couleur-operation-sky-blue')).not.toBeNull();
+        expect(first.getAttribute('tabindex')).toBeNull();
+    });
+
+    it('signale les débordements avec les dates réelles', async () => {
+        await mount();
+        const bar = root.querySelectorAll('.planning-row')[1].querySelector('.planning-bar');
+        expect(bar.classList.contains('continues-before')).toBe(true);
+        expect(bar.classList.contains('continues-after')).toBe(true);
+        expect(bar.style.getPropertyValue('--span')).toBe('70');
+        expect(bar.getAttribute('title')).toContain('déborde de la période affichée des deux côtés');
+        expect(bar.getAttribute('title')).toContain('du mar. 22 déc. 2026 matin au mar. 9 févr. 2027 après-midi');
+    });
+
+    it('navigue par semaine en rechargeant avec start', async () => {
+        await mount();
+        const buttons = [...root.querySelectorAll('.planning-toolbar button')];
+        buttons.find((b) => b.textContent.includes('Semaine suivante')).click();
+        await flush();
+        expect(fetchWindow).toHaveBeenLastCalledWith('/planning/window', { start: 19740, completed: false });
+        buttons.find((b) => b.textContent.includes('Semaine précédente')).click();
+        await flush();
+        expect(fetchWindow).toHaveBeenLastCalledWith('/planning/window', { start: 19712, completed: false });
+        buttons.find((b) => b.textContent.includes("Aujourd'hui")).click();
+        await flush();
+        expect(fetchWindow).toHaveBeenLastCalledWith('/planning/window', { start: null, completed: false });
+    });
+
+    it('le filtre affiche les OF terminés avec la mention « Terminé »', async () => {
+        await mount();
+        const checkbox = root.querySelector('input[type="checkbox"]');
+        checkbox.checked = true;
+        checkbox.dispatchEvent(new Event('change'));
+        await flush();
+        expect(fetchWindow).toHaveBeenLastCalledWith('/planning/window', { start: 19726, completed: true });
+        const numbers = [...root.querySelectorAll('.planning-row__number')].map((el) => el.textContent);
+        expect(numbers).toEqual(['OF-2', 'of-3', 'OF-4', 'OF-10']);
+        expect(root.querySelectorAll('.planning-row')[2].textContent).toContain('Terminé');
+    });
+
+    it("affiche un message d'erreur et permet de réessayer", async () => {
+        fetchWindow.mockRejectedValueOnce(Object.assign(new Error('Le serveur ne répond pas.'), { kind: 'network' }));
+        await mount();
+        const alert = root.querySelector('[role="alert"]');
+        expect(alert.textContent).toContain('Le serveur ne répond pas.');
+        alert.querySelector('button').click();
+        await flush();
+        expect(root.querySelector('[role="alert"]')).toBeNull();
+        expect(root.querySelectorAll('.planning-row')).toHaveLength(3);
+    });
+});

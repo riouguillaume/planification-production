@@ -1,0 +1,22 @@
+{
+    "window": { "start": 19726, "end": 19796, "today": 19732 },
+    "generated_at": "2027-01-07T09:15:00+01:00",
+    "operation_types": [
+        { "id": 1, "name": "Usinage", "color": "blue", "archived": false },
+        { "id": 2, "name": "Soudure", "color": "sky_blue", "archived": false },
+        { "id": 3, "name": "Contrôle", "color": "yellow", "archived": true }
+    ],
+    "manufacturing_orders": [
+        { "id": 10, "number": "OF-2", "description": "Bride DN150 inox", "completed": false, "position": 1024, "version": 1, "operations_count": 4 },
+        { "id": 11, "number": "of-3", "description": null, "completed": false, "position": 2048, "version": 1, "operations_count": 1 },
+        { "id": 12, "number": "OF-4", "description": "Perçage du bâti", "completed": true, "position": 3072, "version": 2, "operations_count": 1 },
+        { "id": 13, "number": "OF-10", "description": "Ligne sans opération", "completed": false, "position": 4096, "version": 1, "operations_count": 0 }
+    ],
+    "operations": [
+        { "id": 100, "manufacturing_order_id": 10, "operation_type_id": 1, "start": 19726, "end": 19736 },
+        { "id": 101, "manufacturing_order_id": 10, "operation_type_id": 2, "start": 19730, "end": 19734 },
+        { "id": 102, "manufacturing_order_id": 10, "operation_type_id": 3, "start": 19732, "end": 19740 },
+        { "id": 103, "manufacturing_order_id": 10, "operation_type_id": 2, "start": 19736, "end": 19740 },
+        { "id": 110, "manufacturing_order_id": 11, "operation_type_id": 1, "start": 19700, "end": 19800 }
+    ]
+}

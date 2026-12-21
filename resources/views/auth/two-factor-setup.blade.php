@@ -43,7 +43,7 @@
 
         @include('partials.recovery-codes', ['codes' => $recoveryCodes])
 
-        <p><a href="{{ route('dashboard') }}" class="bouton bouton-principal w-full">Accéder à l'application</a></p>
+        <p><a href="{{ route('planning.index') }}" class="bouton bouton-principal w-full">Accéder à l'application</a></p>
     @endif
 
     <form method="POST" action="{{ route('logout') }}" class="mt-6 text-center">
