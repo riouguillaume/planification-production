@@ -1,6 +1,6 @@
 # 001 — Authentification et double authentification
 
-- Statut : **brouillon, à valider** (les sections 1 et 2 sont acquises ; la section 3 est une proposition ; la section 4 attend des réponses)
+- Statut : **validée pour développement** le 2026-12-21. L'utilisateur a répondu « ok » à la demande de validation des propositions P2 à P12, P5 bis et P7 bis ; Claude a compris cette réponse comme un accord global. Toute proposition peut encore être corrigée par l'utilisateur avant ou pendant le développement.
 - Date : 2026-12-21
 - Décision associée : `docs/decisions/0004-authentification.md`
 
@@ -14,7 +14,7 @@ Seules les personnes disposant d'un compte créé par un administrateur accèden
 - **E2** — La double authentification repose sur une application TOTP (code à 6 chiffres).
 - **E3** — La double authentification est obligatoire pour tous les utilisateurs.
 
-## 3. Propositions de l'architecte (aucune n'est acquise)
+## 3. Propositions de l'architecte (validées globalement le 2026-12-21)
 
 | # | Proposition | Motif |
 |---|---|---|
@@ -39,7 +39,45 @@ Seules les personnes disposant d'un compte créé par un administrateur accèden
 5. **Comptes Microsoft** : les utilisateurs ont-ils tous un compte Microsoft 365 professionnel ? Si oui, une connexion « avec Microsoft » pourrait remplacer mot de passe et TOTP locaux. C'est une alternative à E2, à examiner avant de développer.
 6. **Dernier administrateur bloqué** : quelle procédure de secours si le seul administrateur perd son téléphone et ses codes ?
 
-## 5. Critères d'acceptation (brouillon, à ajuster après validation de la section 3)
+## 4 bis. Réponses de l'utilisateur du 2026-12-21
+
+Retranscrites telles qu'exprimées. Les points marqués « à confirmer » sont des lectures de Claude, pas des décisions.
+
+| Sujet | Réponse | Statut |
+|---|---|---|
+| Rôles | Trois rôles : **super administrateur, administrateur, utilisateur** (confirmé par l'utilisateur). | Acquis. Droits de chaque rôle : proposition P12, à valider. |
+| Identifiant | « L'authentification se fera via adresse mail 365. » | Acquis (confirmé) : l'identifiant est l'adresse e-mail Microsoft 365 de l'utilisateur, avec un mot de passe et un TOTP propres à l'application. Aucun lien technique avec Microsoft. P1 est donc validée. |
+| Expéditeur des e-mails | `contact@damsteel.fr` | Acquis. Adresse et serveur d'envoi à placer dans la configuration (`.env`), jamais dans le code, pour pouvoir en changer. |
+| Durée de session | Possibilité de rester connecté pendant un mois. | Acquis sur le principe. Modalités proposées en P7 bis ci-dessous. |
+| Administrateur bloqué | Un rôle super administrateur peut débloquer un administrateur qui a perdu son code. | Acquis. Reste à définir qui débloque le super administrateur (P5 bis). |
+| Écran d'atelier | Affichage permanent, sans connexion quotidienne (confirmé). | Acquis sur le principe. Demande un accès dédié en lecture seule, **hors périmètre de cette spécification** : à spécifier à part (spécification 002 à venir). |
+
+### Propositions complémentaires (validées globalement le 2026-12-21)
+
+- **Durée d'inactivité** — Sans la case « Rester connecté », déconnexion après 2 heures d'inactivité. Valeur suggérée par Claude, non commentée par l'utilisateur : à placer en configuration pour être ajustable.
+
+- **P7 bis** — Case « Rester connecté sur cet appareil » à la connexion, décochée par défaut, valable 30 jours. Sans cette case, la session expire après une période d'inactivité à fixer. Les actions sensibles (gestion des comptes, modification de sa double authentification) redemandent le mot de passe même en session longue. Un administrateur peut fermer à distance les sessions d'un compte.
+- **P5 bis** — Au moins deux comptes super administrateur, et conservation des codes de secours du super administrateur dans un coffre-fort de mots de passe. En dernier recours, une commande d'administration exécutée sur le serveur réinitialise la double authentification d'un compte ; elle suppose un accès SSH, absent de l'offre OVH actuelle.
+
+- **P12** — Répartition des droits :
+
+  | Action | Super administrateur | Administrateur | Utilisateur |
+  |---|---|---|---|
+  | Utiliser la planification | Oui | Oui | Oui |
+  | Créer, désactiver un utilisateur, réinitialiser sa double authentification | Oui | Oui | Non |
+  | Créer, désactiver un administrateur, réinitialiser sa double authentification | Oui | Non | Non |
+  | Consulter le journal des connexions | Oui | Oui | Non |
+
+  Les droits détaillés sur la planification (qui modifie quoi) seront définis avec le cahier des charges de la planification.
+
+### Points de sécurité à connaître
+
+L'identifiant étant l'adresse Microsoft 365, certains utilisateurs réutiliseront leur mot de passe Microsoft. L'application ne peut pas l'empêcher ; la double authentification obligatoire en limite la conséquence, et le message d'activation du compte devra demander un mot de passe distinct.
+
+
+Une session de 30 jours signifie que le code TOTP n'est redemandé qu'une fois par mois et par appareil. Sur un poste partagé en atelier, toute personne ayant accès au poste hérite de la session. La case doit donc rester un choix explicite, appareil par appareil.
+
+## 5. Critères d'acceptation
 
 1. La page d'inscription n'existe pas ; aucune requête ne permet de créer un compte sans être administrateur connecté.
 2. Un utilisateur sans TOTP confirmé ne peut atteindre aucune page autre que l'activation du TOTP et la déconnexion.
@@ -50,9 +88,14 @@ Seules les personnes disposant d'un compte créé par un administrateur accèden
 7. Les réponses aux formulaires de connexion et de mot de passe oublié sont identiques que le compte existe ou non.
 8. Chaque événement de la proposition P10 produit une entrée de journal.
 9. Tous les formulaires sont protégés contre le CSRF ; les cookies de session portent les attributs attendus.
-10. Chaque critère est couvert par un test automatisé réellement exécuté.
+10. Un administrateur ne peut ni créer, ni désactiver, ni modifier un compte administrateur ou super administrateur ; un utilisateur n'accède à aucune page de gestion des comptes.
+11. La case « Rester connecté » est décochée par défaut ; cochée, la session survit 30 jours ; décochée, elle expire après la durée d'inactivité configurée.
+12. Une action de gestion des comptes redemande le mot de passe si la dernière confirmation est ancienne.
+13. Chaque critère est couvert par un test automatisé réellement exécuté.
 
 ## 6. Hors périmètre
 
 - Codes par SMS ou par e-mail.
 - Clés d'accès (passkeys), envisageables plus tard.
+- Connexion par compte Microsoft (écartée par l'utilisateur le 2026-12-21).
+- Accès de l'écran d'atelier (spécification séparée).

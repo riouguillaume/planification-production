@@ -4,13 +4,25 @@
 !.env.example
 *.pem
 *.key
+/auth.json
 
 # Claude Code : réglages personnels
 .claude/settings.local.json
 
 # Dépendances
 /vendor/
-node_modules/
+/node_modules/
+
+# Laravel : fichiers générés
+# (les sous-dossiers de storage/ portent leurs propres .gitignore : fichiers
+# déposés par les utilisateurs dans storage/app, journaux, caches, sessions)
+/public/build
+/public/hot
+/public/storage
+/storage/pail
+/database/*.sqlite
+.phpunit.result.cache
+/.phpunit.cache
 
 # Artefacts de build et caches
 /build/
@@ -26,10 +38,6 @@ node_modules/
 *.dump
 *.sql.gz
 
-# Fichiers déposés par les utilisateurs
-/storage/uploads/*
-!/storage/uploads/.gitkeep
-
 # Système et éditeurs
 .DS_Store
 Thumbs.db
@@ -37,4 +45,10 @@ desktop.ini
 .idea/
 .vscode/*
 !.vscode/extensions.json
+.fleet/
+.zed/
+.nova/
+.phpactor.json
 *.swp
+Homestead.json
+Homestead.yaml

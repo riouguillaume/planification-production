@@ -2,10 +2,11 @@
 
 ## À faire maintenant
 
-- [ ] Créer le squelette Laravel 13 dans le dépôt (Claude Code), les bases locales de développement et de test, et le VirtualHost WampServer
+- [ ] Relire et commiter le squelette Laravel (branche `chore/squelette-laravel`)
+- [ ] WampServer : créer le VirtualHost `planification.test` pointant sur `public/`
 - [ ] WampServer : mettre Apache sur PHP 8.3.6, comme le terminal
 - [ ] Répondre aux six questions de `specifications/001-authentification.md` et valider les propositions P1 à P11
-- [ ] Commiter la documentation produite depuis le premier commit
+- [ ] Décider de la fusion dans `main` (encore à `88477d3`)
 
 ## Ensuite
 
@@ -30,3 +31,5 @@
 - [x] Phase 1 : comparatif et validation de la stack (Laravel 13)
 - [x] Décisions d'authentification : comptes par administrateur, TOTP obligatoire pour tous
 - [x] Agents backend, frontend, base et QA complétés pour Laravel
+- [x] Documentation de cadrage commitée (`594f9c2`)
+- [x] Squelette Laravel 13.48.0, bases `planification_dev` et `planification_test`, compte MySQL dédié (non commité)
