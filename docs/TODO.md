@@ -8,7 +8,7 @@
 - [ ] **Recette utilisateur du lot C** (procédure : `sessions/2026-12-21-006-planification-consultation.md`) — non faite au 2026-12-21
 - [ ] Lot C : faire valider par l'utilisateur les 24 choix par défaut (même compte rendu)
 - [ ] Lot C : décider des constats de sécurité F1 (limiteur de lecture), F2 (journaliser « Rétablir le tri »), F3 (second verrou des seeders), I6 (description d'OF dans le journal) (`SECURITY.md`)
-- [ ] Lot C : après recette, pousser `feat/planification-consultation` et fusionner dans `main` sur autorisation
+- [ ] Lot C : après recette, fusionner `feat/planification-consultation` dans `main` sur autorisation (branche déjà poussée)
 - [ ] Poste : bloquer les ports 3306 et 3307 au pare-feu, ou `bind-address=127.0.0.1` (AN-001)
 
 ## Ensuite

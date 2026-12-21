@@ -25,14 +25,15 @@
 | Commit | Contenu | Poussé |
 |---|---|---|
 | `7756783` | Spécification du lot C validée | Oui (`origin/feat/planification-consultation`) |
-| `d1b598d` | Lot C.1 : frise en consultation | Non |
-| `70c0b3b` | Lot C.2 : gestion des OF, menu | Non |
-| `29b309c` | Lot C.3 : ordre côté serveur, page d'arrivée | Non |
-| `ff7f340` | Lots C.3 à C.5, côté client | Non |
-| `39eb8a3` | Lots C.5 et C.6 : inactivité, jeu de volume | Non |
-| `c7ccc5f` | Corrections de la revue du lot C | Non |
+| `d1b598d` | Lot C.1 : frise en consultation | Oui |
+| `70c0b3b` | Lot C.2 : gestion des OF, menu | Oui |
+| `29b309c` | Lot C.3 : ordre côté serveur, page d'arrivée | Oui |
+| `ff7f340` | Lots C.3 à C.5, côté client | Oui |
+| `39eb8a3` | Lots C.5 et C.6 : inactivité, jeu de volume | Oui |
+| `c7ccc5f` | Corrections de la revue du lot C | Oui |
+| `2cb6641` | Documentation de fin du lot C | Oui |
 
-Branche `feat/planification-consultation`, non fusionnée. Consigne de l'utilisateur : rien sur GitHub avant la fin du lot.
+Branche `feat/planification-consultation`, non fusionnée. Consigne de l'utilisateur : rien sur GitHub avant la fin du lot ; branche poussée en fin de lot (le contrôle automatique de Claude Code a d'abord bloqué l'envoi, l'utilisateur l'a autorisé).
 
 ## Fichiers créés
 
@@ -263,10 +264,9 @@ Couverts par les tests automatisés : C-1 (accès refusé sans connexion), C-2 (
 
 ## Prochaine étape
 
-1. Confirmer la suite complète au commit `c7ccc5f` et commiter la documentation de fin de lot.
-2. Recette utilisateur du lot C (procédure ci-dessus) et validation des 24 choix par défaut.
-3. Après recette : pousser la branche, fusionner dans `main` sur autorisation, décider du sort de `spike/frise`.
-4. Lot D : instruire la spécification.
+1. Recette utilisateur du lot C (procédure ci-dessus) et validation des 24 choix par défaut.
+2. Après recette : fusionner dans `main` sur autorisation (puis pousser `main`), décider du sort de `spike/frise`.
+3. Lot D : instruire la spécification.
 
 ## Consignes de reprise
 
