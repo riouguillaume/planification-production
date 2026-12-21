@@ -102,7 +102,9 @@ class InactivityTest extends TestCase
 
     /**
      * Une session expirée sans « Rester connecté » ne permet aucune
-     * écriture, même avec un jeton CSRF qui était valide.
+     * écriture : la requête devient anonyme et reçoit 401. (La vérification
+     * CSRF étant désactivée dans les tests, le cas du jeton valide n'est
+     * pas exercé ici.)
      */
     public function test_an_action_after_expiry_is_refused_and_writes_nothing(): void
     {

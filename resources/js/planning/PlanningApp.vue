@@ -1,6 +1,7 @@
 <script setup>
 /*
- * Frise de planification (sous-lots C.1 et C.2).
+ * Frise de planification (sous-lots C.1 à C.5). Découpage en composables
+ * prévu au début du lot D (TECHNICAL_DEBT.md).
  * État : fenêtre affichée, filtre des OF terminés, chargement, erreur,
  * fenêtre ouverte (création, modification, suppression d'un OF).
  * Position de navigation et filtre propres à l'onglet, jamais mémorisés

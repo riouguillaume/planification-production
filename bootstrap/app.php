@@ -63,7 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // CSRF (hors liste de priorité, elle garde sa place dans le groupe
         // web) : une action envoyée avec un jeton valide n'est pas refusée
         // en 419 par la seule invalidation. Ordre obtenu, vérifié par
-        // TrackUserActivityTest : StartSession, ShareErrorsFromSession,
+        // tests/Feature/Auth/InactivityTest.php : StartSession, ShareErrorsFromSession,
         // PreventRequestForgery, TrackUserActivity, Authenticate, ...,
         // EnsureAccountIsActive, EnforceTwoFactor, SubstituteBindings.
         $middleware->prependToPriorityList(AuthenticatesRequests::class, TrackUserActivity::class);

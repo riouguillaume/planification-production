@@ -123,7 +123,7 @@ class ManufacturingOrderProtectionTest extends TestCase
         $order = ManufacturingOrder::query()->firstOrFail();
         $this->actingAs($first)->postJson(route('planning.orders.store'), ['number' => 'OF-X'])
             ->assertTooManyRequests()
-            ->assertJsonPath('message', AppServiceProvider::SETTINGS_WRITES_MESSAGE);
+            ->assertJsonPath('message', AppServiceProvider::WRITES_THROTTLED_MESSAGE);
         $this->actingAs($first)->postJson(route('planning.orders.complete', $order), ['version' => 1])
             ->assertTooManyRequests();
         $this->assertDatabaseCount('manufacturing_orders', AppServiceProvider::PLANNING_OF_WRITES_PER_MINUTE);

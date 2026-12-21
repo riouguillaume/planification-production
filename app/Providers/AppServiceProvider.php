@@ -19,7 +19,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public const SETTINGS_WRITES_PER_MINUTE = 60;
 
-    public const SETTINGS_WRITES_MESSAGE = 'Trop de modifications en peu de temps. Patientez quelques instants avant de réessayer.';
+    public const WRITES_THROTTLED_MESSAGE = 'Trop de modifications en peu de temps. Patientez quelques instants avant de réessayer.';
 
     /**
      * Limite technique des écritures sur les OF, par utilisateur (QC32,
@@ -54,75 +54,43 @@ class AppServiceProvider extends ServiceProvider
         // Journal d'audit des événements d'authentification (P10, critère 8).
         Event::subscribe(RecordAuthenticationEvents::class);
 
-        $this->configureSettingsWritesLimiter();
-        $this->configurePlanningOfWritesLimiter();
-        $this->configurePlanningOrderWritesLimiter();
+        $this->configureWriteLimiters();
 
         $this->useApplicationUrlInProduction();
     }
 
     /**
-     * Limiteur « settings-writes » (routes settings.*) : 60 écritures
-     * (POST, PUT, PATCH, DELETE) par minute et par utilisateur connecté ;
-     * les lectures ne sont pas limitées. Au-delà : 429, page d'erreur
-     * française ou message JSON en français.
+     * Limiteurs d'écriture, un compteur propre à chacun et par utilisateur
+     * connecté (LC11) ; les lectures ne sont pas limitées. Au-delà : 429,
+     * page d'erreur française ou message JSON en français, rien n'est
+     * enregistré.
+     * - settings-writes : paramétrage (AS1), 60 par minute ;
+     * - planning-of-writes : création, modification, passage à terminé,
+     *   réouverture et suppression d'un OF (C-33), 60 par minute ;
+     * - planning-order-writes : déplacement d'une ligne d'OF et
+     *   rétablissement du tri (C-33), 300 par minute.
      */
-    private function configureSettingsWritesLimiter(): void
+    private function configureWriteLimiters(): void
     {
-        RateLimiter::for('settings-writes', function (Request $request) {
-            if ($request->isMethodSafe()) {
-                return Limit::none();
-            }
+        $limiters = [
+            'settings-writes' => self::SETTINGS_WRITES_PER_MINUTE,
+            'planning-of-writes' => self::PLANNING_OF_WRITES_PER_MINUTE,
+            'planning-order-writes' => self::PLANNING_ORDER_WRITES_PER_MINUTE,
+        ];
 
-            return Limit::perMinute(self::SETTINGS_WRITES_PER_MINUTE)
-                ->by('settings-writes|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
-                ->response(function (Request $request, array $headers): never {
-                    throw new ThrottleRequestsException(self::SETTINGS_WRITES_MESSAGE, null, $headers);
-                });
-        });
-    }
+        foreach ($limiters as $name => $perMinute) {
+            RateLimiter::for($name, function (Request $request) use ($name, $perMinute) {
+                if ($request->isMethodSafe()) {
+                    return Limit::none();
+                }
 
-    /**
-     * Limiteur « planning-of-writes » (création, modification, passage à
-     * terminé, réouverture, suppression d'un OF) : 60 écritures par minute
-     * et par utilisateur connecté, sur un compteur propre (clé distincte de
-     * celle du paramétrage, LC11). Au-delà : 429 avec un message JSON en
-     * français, rien n'est enregistré (C-33).
-     */
-    private function configurePlanningOfWritesLimiter(): void
-    {
-        RateLimiter::for('planning-of-writes', function (Request $request) {
-            if ($request->isMethodSafe()) {
-                return Limit::none();
-            }
-
-            return Limit::perMinute(self::PLANNING_OF_WRITES_PER_MINUTE)
-                ->by('planning-of-writes|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
-                ->response(function (Request $request, array $headers): never {
-                    throw new ThrottleRequestsException(self::SETTINGS_WRITES_MESSAGE, null, $headers);
-                });
-        });
-    }
-
-    /**
-     * Limiteur « planning-order-writes » (déplacement d'une ligne d'OF,
-     * rétablissement du tri) : 300 écritures par minute et par utilisateur
-     * connecté, sur un compteur propre (LC11). Au-delà : 429 avec un message
-     * JSON en français, rien n'est enregistré (C-33).
-     */
-    private function configurePlanningOrderWritesLimiter(): void
-    {
-        RateLimiter::for('planning-order-writes', function (Request $request) {
-            if ($request->isMethodSafe()) {
-                return Limit::none();
-            }
-
-            return Limit::perMinute(self::PLANNING_ORDER_WRITES_PER_MINUTE)
-                ->by('planning-order-writes|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
-                ->response(function (Request $request, array $headers): never {
-                    throw new ThrottleRequestsException(self::SETTINGS_WRITES_MESSAGE, null, $headers);
-                });
-        });
+                return Limit::perMinute($perMinute)
+                    ->by($name.'|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
+                    ->response(function (Request $request, array $headers): never {
+                        throw new ThrottleRequestsException(self::WRITES_THROTTLED_MESSAGE, null, $headers);
+                    });
+            });
+        }
     }
 
     /**

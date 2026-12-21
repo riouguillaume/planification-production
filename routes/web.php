@@ -51,6 +51,8 @@ Route::middleware('auth')->group(function () {
     // La frise est la page d'arrivée (spécification 002, LC15, C-59) :
     // l'adresse racine y renvoie un utilisateur connecté ; un visiteur non
     // connecté est renvoyé vers la connexion par le middleware auth.
+    // Route::redirect (et non une fonction anonyme) pour rester compatible
+    // avec route:cache ; le chemin doit suivre celui de planning.index.
     Route::redirect('/', '/planning')->name('home');
 
     // Enrôlement TOTP. Le QR code exposant le secret, la page exige une

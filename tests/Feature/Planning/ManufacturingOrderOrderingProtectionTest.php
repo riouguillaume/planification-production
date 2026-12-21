@@ -131,7 +131,7 @@ class ManufacturingOrderOrderingProtectionTest extends TestCase
         $this->actingAs($user)
             ->putJson(route('planning.orders.move', $this->first), ['anchor_id' => $this->second->id, 'placement' => 'before'])
             ->assertTooManyRequests()
-            ->assertJsonPath('message', AppServiceProvider::SETTINGS_WRITES_MESSAGE);
+            ->assertJsonPath('message', AppServiceProvider::WRITES_THROTTLED_MESSAGE);
         $this->actingAs($user)->postJson(route('planning.order.reset'))->assertTooManyRequests();
         $this->assertSame(['OF-1', 'OF-9'], ManufacturingOrder::query()->inDisplayOrder()->pluck('number')->all());
 

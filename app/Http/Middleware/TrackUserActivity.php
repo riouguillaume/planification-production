@@ -20,8 +20,11 @@ use Symfony\Component\HttpFoundation\Response;
  * (nouvel identifiant, nouveau jeton CSRF, données effacées) sans
  * Auth::logout() : le cookie « Rester connecté » n'est pas supprimé, et le
  * garde reconnecte l'utilisateur qui l'a coché (P7 bis de 001, événement de
- * connexion « session prolongée »), exactement comme à l'expiration
- * naturelle de la session. Sans ce cookie, la requête devient anonyme : le
+ * connexion « session prolongée »), comme à l'expiration naturelle de la
+ * session. Différence assumée : le contrôle passant après la vérification
+ * CSRF, une écriture envoyée avec un jeton valide après l'expiration est
+ * exécutée une fois l'utilisateur reconnecté par ce cookie, là où
+ * l'expiration naturelle la refuserait en 419. Sans ce cookie, la requête devient anonyme : le
  * middleware auth répond 401 (JSON) ou renvoie vers la connexion.
  *
  * Placé après StartSession et PreventRequestForgery, et avant

@@ -104,7 +104,6 @@ onBeforeUnmount(() => {
         ref="dialog"
         class="planning-dialog"
         :class="{ 'planning-dialog--wide': wide }"
-        role="dialog"
         aria-modal="true"
         :aria-labelledby="titleId"
         :aria-busy="busy ? 'true' : 'false'"
