@@ -54,7 +54,7 @@ class AuthenticationAuditTest extends TestCase
         );
 
         $this->startNewBrowserSession();
-        $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())->get('/')->assertOk();
+        $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())->get(route('planning.index'))->assertOk();
 
         $logins = AuditLog::query()->where('event', AuditEvent::LoginSucceeded)->orderBy('id')->get();
         $this->assertCount(2, $logins);
@@ -74,7 +74,7 @@ class AuthenticationAuditTest extends TestCase
         $user->forceFill(['deactivated_at' => now()])->save();
 
         $this->startNewBrowserSession();
-        $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())->get('/');
+        $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())->get(route('planning.index'));
 
         $log = $this->singleEntry(AuditEvent::LoginFailed);
         $this->assertSame($user->id, $log->target_user_id);
@@ -149,7 +149,7 @@ class AuthenticationAuditTest extends TestCase
         $recoveryCode = $user->recoveryCodes()[0];
 
         $this->submitPassword($user);
-        $this->submitTwoFactor(['recovery_code' => $recoveryCode])->assertRedirect('/');
+        $this->submitTwoFactor(['recovery_code' => $recoveryCode])->assertRedirect(route('planning.index'));
 
         $log = $this->singleEntry(AuditEvent::RecoveryCodeUsed);
         $this->assertSame($user->id, $log->actor_id);

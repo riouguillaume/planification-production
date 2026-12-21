@@ -30,8 +30,9 @@ return [
 
     'lowercase_usernames' => true,
 
-    // Page atteinte après une connexion réussie.
-    'home' => '/',
+    // Page atteinte après une connexion réussie, à défaut de page demandée
+    // avant la connexion : la frise (spécification 002, LC15).
+    'home' => '/planning',
 
     'prefix' => '',
 

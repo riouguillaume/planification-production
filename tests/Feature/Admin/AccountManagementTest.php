@@ -206,7 +206,7 @@ class AccountManagementTest extends TestCase
         Auth::forgetGuards();
         $this->flushSession();
         $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
-            ->get('/')
+            ->get(route('planning.index'))
             ->assertRedirect(route('login'));
         $this->assertGuest();
     }

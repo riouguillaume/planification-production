@@ -30,7 +30,7 @@ class TwoFactorSetupController extends Controller
                 ]);
             }
 
-            return redirect()->route('dashboard');
+            return redirect()->route('planning.index');
         }
 
         if ($user->two_factor_secret === null) {

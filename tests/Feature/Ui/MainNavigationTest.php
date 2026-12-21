@@ -8,7 +8,7 @@ use Tests\Concerns\ManagesAccounts;
 use Tests\TestCase;
 
 /**
- * Menu principal (spécification 002, C-52 à C-54 ; DESIGN_SYSTEM.md,
+ * Menu principal (spécification 002, C-52 à C-54, C-59 ; DESIGN_SYSTEM.md,
  * « Menu principal ») : structure selon le rôle, menu du compte,
  * déconnexion en POST, aucun script ni style en ligne (CSP, ADR 0008).
  * Le comportement (ouverture, Échap, repli) relève de navigation.js et du
@@ -28,14 +28,14 @@ class MainNavigationTest extends TestCase
     public function test_user_sees_the_left_entries_without_administration(): void
     {
         $this->actingAs($this->accountWithRole(Role::User))
-            ->get(route('dashboard'))
+            ->get(route('settings.operation-types.index'))
             ->assertOk()
             ->assertSeeInOrder([
                 'data-nav-primary',
-                'href="'.route('dashboard').'"', 'Accueil',
                 'href="'.route('planning.index').'"', 'Planification',
                 'href="'.route('settings.operation-types.index').'"', 'Paramétrage',
             ], false)
+            ->assertDontSee('Accueil</a>', false)
             ->assertDontSee('sous-menu-administration', false)
             ->assertDontSee('>Administration<', false)
             ->assertDontSee('href="'.route('admin.accounts.index').'"', false)
@@ -46,7 +46,7 @@ class MainNavigationTest extends TestCase
     {
         foreach ([Role::Admin, Role::SuperAdmin] as $role) {
             $this->actingAs($this->accountWithRole($role))
-                ->get(route('dashboard'))
+                ->get(route('settings.operation-types.index'))
                 ->assertOk()
                 ->assertSeeInOrder([
                     'Paramétrage',
@@ -74,7 +74,7 @@ class MainNavigationTest extends TestCase
         $this->assertMatchesRegularExpression('/aria-controls="sous-menu-administration"\s+data-actif\s*>Administration</', $html);
 
         $this->actingAsConfirmed($admin)
-            ->get(route('dashboard'))
+            ->get(route('settings.operation-types.index'))
             ->assertOk()
             ->assertDontSee('data-actif', false);
     }
@@ -84,7 +84,7 @@ class MainNavigationTest extends TestCase
         $user = $this->accountWithRole(Role::User);
 
         $this->actingAs($user)
-            ->get(route('dashboard'))
+            ->get(route('settings.operation-types.index'))
             ->assertOk()
             ->assertSeeInOrder([
                 'data-nav-disclosure aria-expanded="false" aria-controls="sous-menu-compte"',
@@ -100,7 +100,7 @@ class MainNavigationTest extends TestCase
     public function test_collapse_button_and_measurement_hooks_are_present(): void
     {
         $this->actingAs($this->accountWithRole(Role::User))
-            ->get(route('dashboard'))
+            ->get(route('settings.operation-types.index'))
             ->assertOk()
             ->assertSee('data-nav-root', false)
             ->assertSee('<nav aria-label="Navigation principale" data-nav>', false)
@@ -114,7 +114,7 @@ class MainNavigationTest extends TestCase
         $user->forceFill(['first_name' => '<b>Jean</b>'])->save();
 
         $this->actingAs($user)
-            ->get(route('dashboard'))
+            ->get(route('settings.operation-types.index'))
             ->assertOk()
             ->assertDontSee('<b>Jean</b>', false)
             ->assertSee('&lt;b&gt;Jean&lt;/b&gt;', false);
@@ -123,7 +123,7 @@ class MainNavigationTest extends TestCase
     public function test_layout_has_no_inline_script_handler_or_style(): void
     {
         $html = $this->actingAs($this->accountWithRole(Role::SuperAdmin))
-            ->get(route('dashboard'))
+            ->get(route('settings.operation-types.index'))
             ->assertOk()
             ->getContent();
 
@@ -131,5 +131,28 @@ class MainNavigationTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/<style\b/i', $html);
         $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html);
         $this->assertDoesNotMatchRegularExpression('/\son[a-z]+\s*=/i', $html);
+    }
+
+    /**
+     * C-59 : plus d'entrée « Accueil » ; le logo mène à la frise, dont
+     * l'entrée « Planification » est marquée active.
+     */
+    public function test_logo_leads_to_the_planning_and_its_entry_is_active_there(): void
+    {
+        $html = $this->actingAs($this->accountWithRole(Role::User))
+            ->get(route('planning.index'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'data-nav-root',
+                '<a href="'.route('planning.index').'" class="shrink-0 py-1">',
+                'data-nav-primary',
+            ], false)
+            ->assertDontSee('Accueil</a>', false)
+            ->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '#<ul class="menu-liste" data-nav-primary>\s*(?:\{\{--.*?--\}\}\s*)?<li><a href="'.preg_quote(route('planning.index'), '#').'"\s+aria-current="page"#s',
+            $html,
+        );
     }
 }

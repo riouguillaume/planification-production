@@ -28,6 +28,8 @@ class PlanningPageTest extends TestCase
             ->assertSee('data-window-url="'.route('planning.window').'"', false)
             ->assertSee('data-refresh-url="'.route('planning.window.refresh').'"', false)
             ->assertSee('data-login-url="'.route('login').'"', false)
+            ->assertSee('data-orders-url="'.route('planning.orders.store').'"', false)
+            ->assertSee('data-order-reset-url="'.route('planning.order.reset').'"', false)
             ->assertSee('aria-current="page"', false)
             ->assertSee('class="mx-auto max-w-none px-4 py-8"', false);
     }
@@ -53,7 +55,7 @@ class PlanningPageTest extends TestCase
     public function test_other_pages_keep_the_default_width(): void
     {
         $this->actingAs($this->accountWithRole(Role::User))
-            ->get(route('dashboard'))
+            ->get(route('settings.operation-types.index'))
             ->assertOk()
             ->assertSee('class="mx-auto max-w-6xl px-4 py-8"', false);
     }

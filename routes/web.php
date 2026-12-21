@@ -13,10 +13,11 @@ use App\Http\Controllers\Admin\AccountTwoFactorResetController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Auth\AccountActivationController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InstallationController;
 use App\Http\Controllers\Planning\ManufacturingOrderCompletionController;
 use App\Http\Controllers\Planning\ManufacturingOrderController;
+use App\Http\Controllers\Planning\ManufacturingOrderPositionController;
+use App\Http\Controllers\Planning\ManufacturingOrderSortingController;
 use App\Http\Controllers\Planning\PlanningController;
 use App\Http\Controllers\Planning\PlanningWindowController;
 use App\Http\Controllers\Settings\MachineController;
@@ -47,7 +48,10 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', DashboardController::class)->name('dashboard');
+    // La frise est la page d'arrivée (spécification 002, LC15, C-59) :
+    // l'adresse racine y renvoie un utilisateur connecté ; un visiteur non
+    // connecté est renvoyé vers la connexion par le middleware auth.
+    Route::redirect('/', '/planning')->name('home');
 
     // Enrôlement TOTP. Le QR code exposant le secret, la page exige une
     // confirmation récente du mot de passe, comme les routes TOTP de Fortify.
@@ -104,6 +108,19 @@ Route::middleware('auth')->group(function () {
             Route::delete('/manufacturing-orders/{manufacturing_order}/completion', [ManufacturingOrderCompletionController::class, 'destroy'])
                 ->missing($missingOrder)
                 ->name('orders.reopen');
+        });
+
+        // Ordre manuel des lignes (E2 quinquies, C-21 à C-25 ; conception,
+        // § 2.3 et § 3.3) : déplacement d'un OF par rapport à une ancre et
+        // rétablissement du tri par numéro. 300 écritures par minute et par
+        // utilisateur (limiteur « planning-order-writes »), compteur
+        // indépendant des deux autres (LC11, C-33).
+        Route::middleware('throttle:planning-order-writes')->group(function () {
+            Route::put('/manufacturing-orders/{manufacturing_order}/position', [ManufacturingOrderPositionController::class, 'update'])
+                ->missing(fn () => ManufacturingOrderMissing::response())
+                ->name('orders.move');
+            Route::post('/order/reset', [ManufacturingOrderSortingController::class, 'store'])
+                ->name('order.reset');
         });
     });
 

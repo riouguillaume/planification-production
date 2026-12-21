@@ -1,6 +1,6 @@
 {{--
     Menu principal (DESIGN_SYSTEM.md, « Menu principal » ; spécification 002,
-    C-52 à C-54). À gauche : Accueil, Planification, Paramétrage et le
+    C-52 à C-54, C-59). À gauche : Planification, Paramétrage et le
     sous-menu Administration ; à droite : le menu du compte. Sous 1024 px, les
     entrées se replient derrière le bouton « Menu ».
 
@@ -19,8 +19,9 @@
 @endphp
 <header class="bg-encre text-fond" data-nav-root>
     <div class="menu-barre mx-auto max-w-6xl px-4 py-2">
-        <a href="{{ route('dashboard') }}" class="shrink-0 py-1">
-            <img src="{{ asset('images/damsteel-logo.png') }}" alt="Damsteel — accueil" width="1182" height="454" class="h-8 w-auto sm:h-9">
+        {{-- Le logo mène à la frise, page d'arrivée (LC15). --}}
+        <a href="{{ route('planning.index') }}" class="shrink-0 py-1">
+            <img src="{{ asset('images/damsteel-logo.png') }}" alt="Damsteel — planification" width="1182" height="454" class="h-8 w-auto sm:h-9">
         </a>
 
         <button type="button" class="nav-lien menu-bascule" data-nav-toggle aria-expanded="false" aria-controls="menu-principal">
@@ -33,7 +34,6 @@
         <div id="menu-principal" class="menu-panneau">
             <nav aria-label="Navigation principale" data-nav>
                 <ul class="menu-liste" data-nav-primary>
-                    <li><x-nav.lien :href="route('dashboard')" :actif="request()->routeIs('dashboard')">Accueil</x-nav.lien></li>
                     {{-- Planification : tous les rôles (spécification 002, C-39), sans @can. --}}
                     <li><x-nav.lien :href="route('planning.index')" :actif="request()->routeIs('planning.*')">Planification</x-nav.lien></li>
                     {{-- Paramétrage : tous les rôles (spécification 002, A9, G1), sans @can. --}}

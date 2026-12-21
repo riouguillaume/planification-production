@@ -44,7 +44,7 @@ class SecurityHeadersTest extends TestCase
     public function test_error_and_redirect_responses_carry_the_headers(): void
     {
         // Redirection produite par un middleware du groupe web.
-        $this->get(route('dashboard'))
+        $this->get(route('planning.index'))
             ->assertRedirect(route('login'))
             ->assertHeader('Content-Security-Policy', self::CSP);
 

@@ -3,7 +3,7 @@
 - Statut : **validée par lots**. Exigences des sections 2 et 3 acquises ; lots A et C validés (sections 8 à 13) ; lots D à F à instruire ; la question 1 de la section 4 bis (écran d'atelier) reste ouverte, renvoyée à une spécification 003. Mise à jour : 2026-12-21, session 006.
 - Mise à jour du 2026-12-21 (session 005) : P8 acceptée, questions 2 et 3 de la section 4 bis tranchées, découpage en lots et décisions consignés en section 8.
 - Statut du **lot A (paramétrage)** : **validé** par l'utilisateur le 2026-12-21 (session 005) — décisions (section 8), cas particuliers (section 9, réponses en section 9 bis) et critères A-1 à A-27 (section 10, adaptés). Gestion des OF rattachée au lot C (accepté).
-- Statut du **lot C (frise en consultation, gestion des OF, recherche)** : **validé** par l'utilisateur le 2026-12-21 (session 006) — décisions LC1 à LC13 (section 11), cas particuliers QC1 à QC43 (section 12, réponses en section 12 bis) et critères C-1 à C-51 (section 13) ; ajouts du 2026-12-21 après la première présentation de la frise : LC14 et critères C-52 à C-58 (choix par défaut à valider en fin de lot). Aucune question du lot C ne reste ouverte.
+- Statut du **lot C (frise en consultation, gestion des OF, recherche)** : **validé** par l'utilisateur le 2026-12-21 (session 006) — décisions LC1 à LC13 (section 11), cas particuliers QC1 à QC43 (section 12, réponses en section 12 bis) et critères C-1 à C-51 (section 13) ; ajouts du 2026-12-21 après la première présentation de la frise : LC14 et critères C-52 à C-58 (choix par défaut à valider en fin de lot), puis LC15 (page d'arrivée : la frise) et critère C-59 ; critères C-1 à C-59. Aucune question du lot C ne reste ouverte.
 - Date : 2026-12-21
 - Sources : `000-apercu-du-besoin.md`, maquette `sources/2026-12-21-planning-of-01.png`, réponses de l'utilisateur du 2026-12-21 dans la conversation de cadrage.
 - Remplace les hypothèses H1, H3 et H4 de l'aperçu du besoin pour les points traités ici.
@@ -290,6 +290,7 @@ Source de toutes les décisions de cette section : réponses de l'utilisateur du
 | LC11 | Limites d'écritures : **trois compteurs indépendants par utilisateur** — paramétrage 60 par minute (AS1), OF 60 par minute, déplacements de lignes 300 par minute (QC32). |
 | LC12 | Données de démonstration : elles **ne peuvent pas être chargées en production** ; l'interdiction est assurée par l'application elle-même, pas seulement par une consigne. |
 | LC13 | Largeur de référence de la tablette : **1024 px de large, en paysage** (QC34, C-40). |
+| LC15 | **La page d'accueil est supprimée ; la planification devient la page d'arrivée** (décision de l'utilisateur, 2026-12-21, session 006 ; remplace la réponse à QC33 sur la page d'accueil). Après la connexion, et après l'activation de la double authentification, l'utilisateur est dirigé vers la frise. L'entrée « Accueil » disparaît du menu ; le logo mène à la frise. L'adresse racine `/` renvoie un utilisateur connecté vers la frise ; un visiteur non connecté est renvoyé vers la connexion. Une page protégée demandée avant la connexion reste la destination après la connexion : seule la destination par défaut change. Choix par défaut à valider : l'adresse de la frise reste `/planning` (convention du projet : adresses en anglais), l'utilisateur ayant écrit « /planification ». Critère : C-59. |
 
 ### 11.1 Exigences existantes couvertes par le lot C
 
@@ -372,7 +373,7 @@ Questions laissées par les sources et les décisions de la section 11, **toutes
 
 | # | Question | Proposition de l'analyste, non validée |
 |---|---|---|
-| QC33 | Emplacement de la frise dans l'application : entrée de menu ? Devient-elle la page d'accueil après connexion ? | Entrée de menu « Planification » visible par les trois rôles (G1) ; page d'accueil inchangée. |
+| QC33 | Emplacement de la frise dans l'application : entrée de menu ? Devient-elle la page d'accueil après connexion ? | Entrée de menu « Planification » visible par les trois rôles (G1) ; page d'accueil inchangée (remplacé le 2026-12-21 par LC15 : la frise devient la page d'arrivée). |
 | QC34 | Affichage sur écran étroit et tablette au lot C ; description longue sur la ligne d'un OF. | Colonne des OF (numéro, description, actions) fixe à gauche, frise défilant horizontalement ; largeur minimale visée : tablette, téléphone non visé (largeur de référence fixée ensuite par LC13 : 1024 px en paysage) ; description tronquée sur la ligne, complète en info-bulle et dans la fenêtre de modification. |
 
 ### Recherche (LC7)
@@ -423,7 +424,7 @@ Statut : **validés par l'utilisateur le 2026-12-21 (session 006)**, avec l'adap
 
 - **C-1** (G1, A-1) — Un visiteur non connecté, ou connecté sans double authentification confirmée, qui demande la frise ou envoie une requête sur les OF ou l'ordre des lignes est renvoyé vers la connexion (ou l'activation du TOTP) ; aucune donnée n'est créée, modifiée ni supprimée.
 - **C-2** (G1) — Un utilisateur connecté de chacun des trois rôles consulte la frise, crée, modifie, marque terminé, rouvre et supprime un OF, et réordonne les lignes.
-- **C-39** (G1, QC33) — Une entrée de menu « Planification » mène à la frise ; elle est visible pour les trois rôles. La page d'accueil après connexion est inchangée.
+- **C-39** (G1, QC33) — Une entrée de menu « Planification » mène à la frise ; elle est visible pour les trois rôles. ~~La page d'accueil après connexion est inchangée.~~ Remplacé par LC15 (2026-12-21) : la frise devient la page d'arrivée, voir C-59.
 
 ### Fenêtre de temps
 
@@ -499,13 +500,14 @@ Statut : **validés par l'utilisateur le 2026-12-21 (session 006)**, avec l'adap
 
 Décision **LC14** (utilisateur) : le menu principal est réorganisé ; la page de la frise ne défile jamais horizontalement, seule la frise défile dans son cadre. Les valeurs marquées « choix par défaut » sont des propositions de la session principale, à valider en fin de lot.
 
-- **C-52** (LC14) — À gauche du menu : « Accueil », « Planification », « Paramétrage », puis « Administration », qui regroupe « Comptes » et « Journal ». « Administration » n'est visible que si l'utilisateur a accès à au moins l'une de ces deux pages, et ne contient que celles auxquelles il a accès (règles d'accès existantes inchangées : un utilisateur ne voit pas « Administration »).
+- **C-52** (LC14, LC15) — À gauche du menu : « Planification », « Paramétrage », puis « Administration », qui regroupe « Comptes » et « Journal ». « Administration » n'est visible que si l'utilisateur a accès à au moins l'une de ces deux pages, et ne contient que celles auxquelles il a accès (règles d'accès existantes inchangées : un utilisateur ne voit pas « Administration »).
 - **C-53** (LC14) — À droite du menu, le nom de l'utilisateur ouvre un menu contenant « Sécurité du compte » et « Se déconnecter ». Ce menu et celui d'« Administration » s'ouvrent à la souris, au toucher et au clavier (Entrée ou Espace), se ferment par Échap ou un clic à l'extérieur, et exposent leur état (`aria-expanded`). La déconnexion reste une requête POST protégée contre la falsification (CSRF).
 - **C-54** (LC14) — Le menu n'affiche **jamais** de barre de défilement, quelle que soit la largeur, de 360 px à un écran large. Sous une largeur de bascule (choix par défaut : **1024 px**), les entrées se replient derrière un bouton « Menu » qui les affiche en liste verticale.
 - **C-55** (LC14) — La page de la frise ne défile jamais horizontalement, de 1024 px à un écran large : le titre, les boutons de navigation et le filtre « Afficher les OF terminés » restent visibles en entier ; si la place manque, les boutons passent à la ligne.
 - **C-56** (LC14, C-40) — Seule la frise défile, horizontalement et verticalement, à l'intérieur de son cadre ; l'échelle de temps reste visible en haut et la colonne des OF reste fixe à gauche.
 - **C-57** (LC14) — Sur grand écran, les colonnes de demi-journée s'élargissent pour occuper toute la largeur disponible du cadre, sans défilement horizontal de la frise. En dessous d'une largeur minimale par demi-journée (choix par défaut : **20 px**, la largeur actuelle), les colonnes gardent cette largeur et la frise défile dans son cadre.
 - **C-58** (C-20, E2 quinquies) — Le tri naturel compare les suites de chiffres par leur **valeur numérique**, zéros de tête compris : « OF-2 » avant « OF-10 » avant « OF-0125 ». À valeur égale (« OF-125 » et « OF-0125 »), choix par défaut : le numéro sans zéro de tête d'abord, puis l'ordre de création. Corrige un défaut constaté sur la démonstration (« OF-0125 » rangé avant « OF-2 »).
+- **C-59** (LC15) — La frise est la page d'arrivée : (a) après une connexion sans page demandée au préalable, l'utilisateur arrive sur la frise ; (b) une page protégée demandée avant la connexion reste la destination ; (c) après l'activation de la double authentification, le bouton « Accéder à l'application » de la page des codes de secours mène à la frise, et la page d'enrôlement, une fois les codes remis, renvoie vers la frise ; (d) l'adresse `/` renvoie un utilisateur connecté vers la frise et un visiteur non connecté vers la connexion ; (e) un utilisateur connecté qui ouvre la page de connexion est renvoyé vers la frise ; (f) le menu ne contient plus d'entrée « Accueil », le logo mène à la frise et l'entrée « Planification » est marquée active sur la frise.
 
 ### Recherche (LC7)
 
@@ -525,7 +527,7 @@ Décision **LC14** (utilisateur) : le menu principal est réorganisé ; la page 
 ### Couverture
 
 - **C-35** (condition 1 de l'ADR 0009) — Le calcul de l'empilement et celui du réordonnancement des lignes (glisser et boutons) sont couverts par des tests automatisés. L'outil de test JavaScript nécessaire est réservé au développement, maintenu, sans alerte de `npm audit`, et justifié dans un ADR (accord préalable de l'utilisateur du 2026-12-21, session 006).
-- **C-36** — Chaque critère non reporté de C-1 à C-58 est couvert par un test automatisé réellement exécuté, sauf la mesure de temps de C-43, faite sur le poste de recette et consignée avec ses conditions ; les critères reportés ci-dessous sont inscrits dans les critères des lots concernés.
+- **C-36** — Chaque critère non reporté de C-1 à C-59 est couvert par un test automatisé réellement exécuté, sauf la mesure de temps de C-43, faite sur le poste de recette et consignée avec ses conditions ; les critères reportés ci-dessous sont inscrits dans les critères des lots concernés.
 
 ### 13.1 Critères des lots précédents
 

@@ -162,7 +162,7 @@ class SettingsAuditLogTest extends TestCase
 
         $this->actingAsConfirmed($user)->get(route('admin.audit-log.index'))->assertForbidden();
         $this->actingAsConfirmed($user)->get(route('admin.audit-log.index', ['event' => 'person.created']))->assertForbidden();
-        $this->actingAsConfirmed($user)->get(route('dashboard'))->assertDontSee(route('admin.audit-log.index'));
+        $this->actingAsConfirmed($user)->get(route('settings.operation-types.index'))->assertDontSee(route('admin.audit-log.index'));
     }
 
     /**

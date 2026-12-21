@@ -28,6 +28,13 @@ class AppServiceProvider extends ServiceProvider
     public const PLANNING_OF_WRITES_PER_MINUTE = 60;
 
     /**
+     * Limite technique des déplacements de lignes d'OF (monter, descendre,
+     * glisser, rétablir le tri), par utilisateur (QC32, LC11, C-33),
+     * indépendante des deux autres.
+     */
+    public const PLANNING_ORDER_WRITES_PER_MINUTE = 300;
+
+    /**
      * Register any application services.
      */
     public function register(): void
@@ -49,6 +56,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configureSettingsWritesLimiter();
         $this->configurePlanningOfWritesLimiter();
+        $this->configurePlanningOrderWritesLimiter();
 
         $this->useApplicationUrlInProduction();
     }
@@ -90,6 +98,27 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(self::PLANNING_OF_WRITES_PER_MINUTE)
                 ->by('planning-of-writes|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
+                ->response(function (Request $request, array $headers): never {
+                    throw new ThrottleRequestsException(self::SETTINGS_WRITES_MESSAGE, null, $headers);
+                });
+        });
+    }
+
+    /**
+     * Limiteur « planning-order-writes » (déplacement d'une ligne d'OF,
+     * rétablissement du tri) : 300 écritures par minute et par utilisateur
+     * connecté, sur un compteur propre (LC11). Au-delà : 429 avec un message
+     * JSON en français, rien n'est enregistré (C-33).
+     */
+    private function configurePlanningOrderWritesLimiter(): void
+    {
+        RateLimiter::for('planning-order-writes', function (Request $request) {
+            if ($request->isMethodSafe()) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute(self::PLANNING_ORDER_WRITES_PER_MINUTE)
+                ->by('planning-order-writes|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
                 ->response(function (Request $request, array $headers): never {
                     throw new ThrottleRequestsException(self::SETTINGS_WRITES_MESSAGE, null, $headers);
                 });

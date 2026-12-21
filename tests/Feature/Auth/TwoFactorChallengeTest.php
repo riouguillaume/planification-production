@@ -36,10 +36,10 @@ class TwoFactorChallengeTest extends TestCase
         $user = User::factory()->withTwoFactor()->create();
 
         $this->submitPassword($user);
-        $this->submitTwoFactor(['code' => $this->currentOtp($user)])->assertRedirect('/');
+        $this->submitTwoFactor(['code' => $this->currentOtp($user)])->assertRedirect(route('planning.index'));
 
         $this->assertAuthenticatedAs($user);
-        $this->get('/')->assertOk();
+        $this->get(route('planning.index'))->assertOk();
     }
 
     public function test_invalid_totp_code_gives_no_access(): void
@@ -53,7 +53,7 @@ class TwoFactorChallengeTest extends TestCase
 
         // Critère 3 : mot de passe correct sans code valide, aucun accès.
         $this->assertGuest();
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get(route('planning.index'))->assertRedirect(route('login'));
     }
 
     public function test_a_recovery_code_works_only_once(): void
@@ -62,7 +62,7 @@ class TwoFactorChallengeTest extends TestCase
         $recoveryCode = $user->recoveryCodes()[0];
 
         $this->submitPassword($user);
-        $this->submitTwoFactor(['recovery_code' => $recoveryCode])->assertRedirect('/');
+        $this->submitTwoFactor(['recovery_code' => $recoveryCode])->assertRedirect(route('planning.index'));
         $this->assertAuthenticatedAs($user);
 
         $this->assertNotContains($recoveryCode, $user->fresh()->recoveryCodes());

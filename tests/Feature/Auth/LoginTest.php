@@ -37,7 +37,7 @@ class LoginTest extends TestCase
 
         // Critère 3 : aucune session authentifiée tant que le code n'est pas fourni.
         $this->assertGuest();
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get(route('planning.index'))->assertRedirect(route('login'));
     }
 
     /**
@@ -50,7 +50,7 @@ class LoginTest extends TestCase
 
         $this->submitPassword($user)->assertRedirect(route('two-factor.login'));
 
-        foreach (['dashboard', 'account.security', 'admin.accounts.index', 'admin.audit-log.index', 'two-factor.setup'] as $page) {
+        foreach (['planning.index', 'account.security', 'admin.accounts.index', 'admin.audit-log.index', 'two-factor.setup'] as $page) {
             $this->get(route($page))->assertRedirect(route('login'));
         }
 

@@ -156,7 +156,7 @@ class ThrottlingTest extends TestCase
 
         $this->travel(61)->seconds();
 
-        $this->submitTwoFactor(['code' => $this->currentOtp($user)])->assertRedirect('/');
+        $this->submitTwoFactor(['code' => $this->currentOtp($user)])->assertRedirect(route('planning.index'));
         $this->assertAuthenticatedAs($user);
     }
 
@@ -202,7 +202,7 @@ class ThrottlingTest extends TestCase
 
         // Les 15 minutes écoulées, le code est de nouveau examiné (le défi
         // TOTP de la session reste en cours).
-        $this->submitTwoFactor(['code' => $this->currentOtp($user)], ip: '10.0.2.1')->assertRedirect('/');
+        $this->submitTwoFactor(['code' => $this->currentOtp($user)], ip: '10.0.2.1')->assertRedirect(route('planning.index'));
         $this->assertAuthenticatedAs($user);
     }
 
@@ -215,7 +215,7 @@ class ThrottlingTest extends TestCase
             $this->submitTwoFactor(['code' => '000000'], ip: "10.0.1.{$i}");
         }
 
-        $this->submitTwoFactor(['code' => $this->currentOtp($user)], ip: '10.0.2.1')->assertRedirect('/');
+        $this->submitTwoFactor(['code' => $this->currentOtp($user)], ip: '10.0.2.1')->assertRedirect(route('planning.index'));
         $this->assertAuthenticatedAs($user);
     }
 
@@ -233,7 +233,7 @@ class ThrottlingTest extends TestCase
         $this->assertFalse($limiter->tooManyFailures($other));
 
         $this->submitPassword($other);
-        $this->submitTwoFactor(['code' => $this->currentOtp($other)])->assertRedirect('/');
+        $this->submitTwoFactor(['code' => $this->currentOtp($other)])->assertRedirect(route('planning.index'));
         $this->assertAuthenticatedAs($other);
     }
 

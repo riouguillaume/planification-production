@@ -78,7 +78,7 @@ class PlanningAccessTest extends TestCase
     {
         $this->actingAs($this->accountWithRole($role));
 
-        $this->get(route('dashboard'))
+        $this->get(route('settings.operation-types.index'))
             ->assertOk()
             ->assertSee('href="'.route('planning.index').'"', false)
             ->assertSee('Planification</a>', false);
@@ -89,13 +89,13 @@ class PlanningAccessTest extends TestCase
     }
 
     /**
-     * C-39 : la page d'accueil après connexion est inchangée.
+     * C-39 et C-59 : l'adresse racine renvoie un utilisateur connecté vers
+     * la frise, page d'arrivée (LC15).
      */
-    public function test_home_page_after_login_is_unchanged(): void
+    public function test_root_redirects_a_connected_user_to_the_planning(): void
     {
         $this->actingAs($this->accountWithRole(Role::User))
-            ->get(route('dashboard'))
-            ->assertOk()
-            ->assertSee('Vous êtes connecté.');
+            ->get('/')
+            ->assertRedirect(route('planning.index'));
     }
 }

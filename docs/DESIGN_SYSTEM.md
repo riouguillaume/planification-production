@@ -80,9 +80,10 @@ Un état n'est jamais signalé par la couleur seule : toujours une icône ou un 
 
 ### Menu principal
 
-Décision LC14 de l'utilisateur (spécification 002, C-52 à C-54). Mise en œuvre : `resources/views/layouts/partials/navigation.blade.php`, styles `menu-*` et `sous-menu` dans `resources/css/app.css`, comportement dans `resources/js/navigation.js`.
+Décisions LC14 et LC15 de l'utilisateur (spécification 002, C-52 à C-54, C-59). Mise en œuvre : `resources/views/layouts/partials/navigation.blade.php`, styles `menu-*` et `sous-menu` dans `resources/css/app.css`, comportement dans `resources/js/navigation.js`.
 
-- **Structure** : logo à gauche ; puis « Accueil », « Planification », « Paramétrage » et « Administration » ; à droite, le nom de l'utilisateur.
+- **Structure** : logo à gauche, qui mène à la frise ; puis « Planification », « Paramétrage » et « Administration » ; à droite, le nom de l'utilisateur. Il n'y a plus d'entrée « Accueil » (LC15, C-59, 2026-12-21).
+- **Page d'arrivée** : la frise (« Planification »), après la connexion comme après l'activation de la double authentification ; l'adresse `/` y renvoie un utilisateur connecté. L'ancienne page d'accueil est supprimée.
 - **Administration** : sous-menu regroupant « Comptes » et « Journal ». Visible seulement si l'utilisateur a accès à au moins l'une de ces pages, et ne contient que celles auxquelles il a accès (mêmes autorisations serveur qu'auparavant). Quand la page courante est l'une d'elles, « Administration » est souligné en `marque` comme une entrée active.
 - **Menu du compte** : le nom de l'utilisateur (casse normale, tronqué par des points de suspension au-delà de 12rem, soit 192 px) ouvre un sous-menu contenant « Sécurité du compte » et « Se déconnecter » (formulaire POST protégé contre la falsification). Il est souligné quand la page courante est « Sécurité du compte ».
 - **Sous-menus** : ouverts par un clic, un toucher ou le clavier (Entrée ou Espace sur le déclencheur, qui est un bouton marqué d'un chevron) ; un seul ouvert à la fois ; fermés par Échap (le focus revient au déclencheur), par un clic à l'extérieur ou quand le focus clavier les quitte. Sur écran large, ils se déroulent sous leur déclencheur sur fond `encre`, avec un filet `marque` de 3 px en haut ; le menu du compte s'aligne à droite.

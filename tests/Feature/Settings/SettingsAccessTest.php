@@ -146,7 +146,7 @@ class SettingsAccessTest extends TestCase
     {
         foreach ([Role::SuperAdmin, Role::Admin, Role::User] as $role) {
             $this->actingAs($this->accountWithRole($role))
-                ->get(route('dashboard'))
+                ->get(route('planning.index'))
                 ->assertOk()
                 ->assertSee('href="'.route('settings.operation-types.index').'"', false)
                 ->assertSee('Paramétrage');

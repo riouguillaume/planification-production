@@ -29,6 +29,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // redirections produites par tous les middlewares suivants.
         $middleware->prepend(SecurityHeaders::class);
 
+        // Utilisateur déjà connecté sur une page réservée aux visiteurs
+        // (connexion, activation...) : renvoi vers la frise, page d'arrivée
+        // (spécification 002, LC15).
+        $middleware->redirectUsersTo(fn () => route('planning.index'));
+
         // Contrôles à refus par défaut, appliqués à toute route du groupe
         // web (ADR 0007).
         $middleware->web(
