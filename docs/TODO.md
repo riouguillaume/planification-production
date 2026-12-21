@@ -2,11 +2,10 @@
 
 ## À faire maintenant
 
-- [ ] Relire et commiter le squelette Laravel (branche `chore/squelette-laravel`)
-- [ ] WampServer : créer le VirtualHost `planification.test` pointant sur `public/`
-- [ ] WampServer : mettre Apache sur PHP 8.3.6, comme le terminal
-- [ ] Répondre aux six questions de `specifications/001-authentification.md` et valider les propositions P1 à P11
-- [ ] Décider de la fusion dans `main` (encore à `88477d3`)
+- [ ] Authentification : valider les critères d'acceptation 14 à 23 de la spécification 001
+- [ ] Authentification : fournir les paramètres SMTP de `contact@damsteel.fr` (dans `.env` uniquement, avant les essais d'envoi réel)
+- [ ] Poste : bloquer les ports 3306 et 3307 au pare-feu, ou `bind-address=127.0.0.1` (AN-001)
+- [ ] Supprimer la branche `docs/mise-a-jour-etat-session-002`, déjà contenue dans `main` (sur accord)
 
 ## Ensuite
 
@@ -30,6 +29,8 @@
 - [x] Première maquette et aperçu du besoin
 - [x] Phase 1 : comparatif et validation de la stack (Laravel 13)
 - [x] Décisions d'authentification : comptes par administrateur, TOTP obligatoire pour tous
+- [x] Authentification : cas particuliers C1 à C11 et choix de Fortify acceptés (session 003)
 - [x] Agents backend, frontend, base et QA complétés pour Laravel
 - [x] Documentation de cadrage commitée (`594f9c2`)
-- [x] Squelette Laravel 13.48.0, bases `planification_dev` et `planification_test`, compte MySQL dédié (non commité)
+- [x] WampServer : VirtualHost `planification.local` sur `public/`, Apache en PHP 8.3.6 (constaté en session 003)
+- [x] Squelette Laravel 13.48.0, bases `planification_dev` et `planification_test`, compte MySQL dédié (commit `81273a5`, fusionné dans `main`)

@@ -8,7 +8,7 @@ Poste Windows 11, WampServer 3.3.5. Le dépôt reste dans `C:\Projets\planificat
 |---|---|---|---|
 | Git | 2.x | `git --version` | Installé (2.55.0) |
 | PHP en ligne de commande | 8.4 | `php -v` | **8.3.6** dans le PATH (écart assumé, voir ci-dessous) ; Xdebug 3.3.2 actif |
-| PHP servi par Apache | 8.4 | Menu WampServer > PHP > Version | Installés dans `C:\wamp64\bin\php` : 7.4.33, 8.0.30, 8.1.28, 8.2.18, 8.3.6. Addon 8.4 à ajouter. Version active d'Apache **non vérifiée** |
+| PHP servi par Apache | 8.4 | Menu WampServer > PHP > Version | Installés dans `C:\wamp64\bin\php` : 7.4.33, 8.0.30, 8.1.28, 8.2.18, 8.3.6. Addon 8.4 à ajouter. Apache charge 8.3.6 (`httpd.conf`, vérifié le 2026-12-21) |
 | MySQL | Aligné sur OVH | Menu WampServer > MySQL | 8.3.0, port 3306 (seule version MySQL présente). MariaDB 11.3.2 tourne aussi, sur le port 3307 : ne pas l'utiliser |
 | Composer | 2.x | `composer --version` | Installé : 2.11.4, lié à PHP 8.3.6 |
 | Node.js | Version LTS en cours | `node -v` et `npm -v` | Installé : Node 24.22.1, npm 11.19.1 |
@@ -63,7 +63,7 @@ Désactiver Xdebug pour ces commandes accélère nettement Composer et les tests
 
 - Le PHP du terminal et celui d'Apache peuvent différer sous WampServer : les deux doivent être sur la même version (8.3.6 actuellement).
 - Utiliser MySQL (port 3306) et non MariaDB (port 3307).
-- Le site local est servi par un VirtualHost WampServer pointant sur le dossier `public/` du projet, jamais sur la racine du dépôt. URL prévue : `http://planification.test` (valeur de `APP_URL`). **VirtualHost non encore créé.**
+- Le site local est servi par un VirtualHost WampServer pointant sur le dossier `public/` du projet, jamais sur la racine du dépôt. VirtualHost `planification.local` en place (`httpd-vhosts.conf`, entrées dans le fichier `hosts`), `APP_URL=http://planification.local`. Page d'accueil servie avec un code 200, vérifié par `curl` le 2026-12-21. Le VirtualHost porte `Options +Indexes` (défaut WampServer) : à ne pas reproduire en production.
 - Noms de fichiers : respecter strictement la casse (le serveur de production est sous Linux).
 - Langue : seuls les fichiers de traduction anglais de Laravel existent. Les messages du framework (validation, erreurs) restent en anglais tant que des traductions françaises ne sont pas ajoutées.
 - npm : le script d'installation d'`esbuild` n'est pas exécuté (politique `allowScripts` de npm 11). Le build fonctionne malgré tout ; à surveiller si un build échoue.

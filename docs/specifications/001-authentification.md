@@ -1,6 +1,6 @@
 # 001 — Authentification et double authentification
 
-- Statut : **validée pour développement** le 2026-12-21. L'utilisateur a répondu « ok » à la demande de validation des propositions P2 à P12, P5 bis et P7 bis ; Claude a compris cette réponse comme un accord global. Toute proposition peut encore être corrigée par l'utilisateur avant ou pendant le développement.
+- Statut : **validée pour développement** le 2026-12-21. L'utilisateur a répondu « ok » à la demande de validation des propositions P2 à P12, P5 bis et P7 bis ; Claude a compris cette réponse comme un accord global. Toute proposition peut encore être corrigée par l'utilisateur avant ou pendant le développement. Cas particuliers C1 à C11 acceptés explicitement le 2026-12-21 (section 4 ter) ; critères d'acceptation 14 à 23 en attente de validation.
 - Date : 2026-12-21
 - Décision associée : `docs/decisions/0004-authentification.md`
 
@@ -77,6 +77,24 @@ L'identifiant étant l'adresse Microsoft 365, certains utilisateurs réutilisero
 
 Une session de 30 jours signifie que le code TOTP n'est redemandé qu'une fois par mois et par appareil. Sur un poste partagé en atelier, toute personne ayant accès au poste hérite de la session. La case doit donc rester un choix explicite, appareil par appareil.
 
+## 4 ter. Cas particuliers tranchés par l'utilisateur (2026-12-21, session 003)
+
+Propositions de Claude acceptées explicitement et en bloc par l'utilisateur (« Tout accepter »).
+
+| # | Cas | Décision |
+|---|---|---|
+| C1 | Création du premier super administrateur, sans SSH en production | Commande `php artisan` en local. En production : page d'installation à usage unique, protégée par un jeton placé dans `.env`, inaccessible dès qu'un super administrateur existe. |
+| C2 | Validité du lien d'activation | 72 heures. Un administrateur peut renvoyer le lien. |
+| C3 | Validité du lien « mot de passe oublié » | 60 minutes. |
+| C4 | Seuils de blocage (P6) | 5 échecs par minute pour un même couple e-mail + adresse IP, sur le mot de passe comme sur le code TOTP. |
+| C5 | Re-confirmation du mot de passe pour les actions sensibles (P7 bis) | Redemandé si la dernière confirmation date de plus de 15 minutes. |
+| C6 | Changement de rôle | Réservé au super administrateur. |
+| C7 | Nombre minimal de super administrateurs (P5 bis) | Toute désactivation ou rétrogradation qui laisserait moins de 2 super administrateurs actifs est refusée. |
+| C8 | Journal (P10) | Table en base, consultable dans l'application (P12), conservation 12 mois puis purge automatique par tâche planifiée. |
+| C9 | Données d'un compte | Nom, prénom, adresse e-mail, rôle. |
+| C10 | Contrôle des mots de passe compromis (Have I Been Pwned) | Non activé : service externe. |
+| C11 | Langue | Pages, messages et e-mails en français ; traductions écrites dans le projet, sans dépendance. |
+
 ## 5. Critères d'acceptation
 
 1. La page d'inscription n'existe pas ; aucune requête ne permet de créer un compte sans être administrateur connecté.
@@ -92,6 +110,19 @@ Une session de 30 jours signifie que le code TOTP n'est redemandé qu'une fois p
 11. La case « Rester connecté » est décochée par défaut ; cochée, la session survit 30 jours ; décochée, elle expire après la durée d'inactivité configurée.
 12. Une action de gestion des comptes redemande le mot de passe si la dernière confirmation est ancienne.
 13. Chaque critère est couvert par un test automatisé réellement exécuté.
+
+Critères ajoutés après les cas particuliers C1 à C11 (proposés le 2026-12-21, en attente de validation) :
+
+14. (C1) La commande d'administration crée un super administrateur. La page d'installation ne répond que si aucun super administrateur n'existe **et** si le jeton fourni correspond à celui de `.env` ; sinon elle répond « page introuvable ». Sans jeton configuré, elle est inaccessible.
+15. (C2) Un lien d'activation fonctionne pendant 72 heures et une seule fois ; passé ce délai, il est refusé. Un administrateur peut en envoyer un nouveau, ce qui invalide le précédent.
+16. (C3) Un lien de réinitialisation fonctionne pendant 60 minutes et une seule fois.
+17. (C4) Pour un même couple e-mail + adresse IP, la 6e tentative échouée dans la même minute est refusée, sur le mot de passe comme sur le code TOTP.
+18. (C5) Une action sensible redemande le mot de passe si la dernière confirmation date de plus de 15 minutes, et ne le redemande pas avant.
+19. (C6) Un administrateur ne voit ni ne peut soumettre de changement de rôle ; un super administrateur le peut.
+20. (C7) La désactivation ou la rétrogradation d'un super administrateur est refusée, avec un message explicite, si elle laisse moins de 2 super administrateurs actifs.
+21. (C8) Les entrées du journal de plus de 12 mois sont supprimées par la tâche planifiée ; les plus récentes sont conservées.
+22. (C9) La création d'un compte exige nom, prénom, adresse e-mail unique et rôle ; aucune autre donnée personnelle n'est demandée.
+23. (C11) Les pages, les messages de validation et d'erreur et les e-mails de l'authentification sont en français.
 
 ## 6. Hors périmètre
 

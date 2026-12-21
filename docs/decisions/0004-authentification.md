@@ -1,7 +1,7 @@
 # 0004 — Authentification et double authentification
 
 - Date : 2026-12-21
-- Statut : Acceptée pour les trois décisions de l'utilisateur. Le choix de Laravel Fortify comme moyen technique est une proposition de l'architecte, à confirmer.
+- Statut : Acceptée. Les trois décisions de l'utilisateur, puis le choix de Laravel Fortify comme moyen technique (confirmé par l'utilisateur le 2026-12-21, session 003).
 
 ## Contexte
 
@@ -23,7 +23,7 @@ Définir comment les utilisateurs obtiennent un compte et prouvent leur identit�
 2. Laravel Fortify avec des vues Blade écrites pour le projet : Fortify fournit le serveur (connexion, réinitialisation, TOTP, codes de secours, limitation des tentatives) sans imposer d'interface.
 3. Authentification écrite à la main sur les briques de base de Laravel.
 
-## Solution proposée
+## Solution retenue
 
 Solution 2.
 

@@ -1,7 +1,7 @@
 # 0005 — Configuration MySQL : InnoDB imposé, compte dédié, tests sur MySQL
 
 - Date : 2026-12-21
-- Statut : Proposée (appliquée dans le squelette Laravel, non commitée, à valider par l'utilisateur)
+- Statut : Acceptée (commit de l'utilisateur `ce46b3c` du 2026-12-21)
 
 ## Contexte
 
