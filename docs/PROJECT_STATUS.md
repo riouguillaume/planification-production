@@ -1,10 +1,10 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-21 (session 006, Claude Code)
+Dernière mise à jour : 2026-12-21 (session 007, Claude Code)
 
 ## Phase courante
 
-Phase 5 (développement). **Authentification développée, 349 tests réussis, recette utilisateur en attente** (étape 14 de `/fonctionnalite` non faite), fusionnée dans `main` le 2026-12-21. **Planification, lot A (paramétrage) développé, 456 tests réussis, recette utilisateur en attente** (reportée par l'utilisateur), fusionné dans `main` le 2026-12-21. Dépôt distant GitHub privé en place. Lot B (choix de la frise) fait : frise maison en Vue 3 (ADR 0009). **Planification, lot C (frise en consultation, OF, recherche) développé, recette utilisateur en attente** (étapes 1 à 13 de `/fonctionnalite` faites, étape 14 non faite), sur la branche `feat/planification-consultation`, **non fusionnée**, poussée sur GitHub en fin de lot (`2cb6641`).
+Phase 5 (développement). **Authentification développée, 349 tests réussis, recette utilisateur en attente** (étape 14 de `/fonctionnalite` non faite), fusionnée dans `main` le 2026-12-21. **Planification, lot A (paramétrage) développé, 456 tests réussis, recette utilisateur en attente** (reportée par l'utilisateur), fusionné dans `main` le 2026-12-21. Dépôt distant GitHub privé en place. Lot B (choix de la frise) fait : frise maison en Vue 3 (ADR 0009). **Planification, lot C (frise en consultation, OF, recherche) développé, recette utilisateur en attente** (étapes 1 à 13 de `/fonctionnalite` faites, étape 14 non faite), **fusionné dans `main` le 2026-12-21** sur autorisation de l'utilisateur, sans attendre la recette (reportée, comme celles du lot A et de l'authentification).
 
 ## Terminé
 
@@ -35,7 +35,7 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 
 ## En cours
 
-- **Lot C** : confirmation de la suite complète après les corrections de revue (`c7ccc5f`), commit de la documentation de fin de lot, puis recette utilisateur (procédure : `sessions/2026-12-21-006-planification-consultation.md`) et validation des **24 choix par défaut** listés dans ce compte rendu.
+- **Lot C** : recette utilisateur (reportée) (procédure : `sessions/2026-12-21-006-planification-consultation.md`) et validation des **24 choix par défaut** listés dans ce compte rendu.
 - Spécification 002 : lots D à F à instruire (découpage validé).
 
 ## Restant
@@ -51,7 +51,7 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 |---|---|
 | Authentification (mot de passe + TOTP obligatoire, rôles, gestion des comptes, journal, installation) | Développée, 349 tests réussis, **recette utilisateur en attente**. Dans `main`, non déployée |
 | Planification — paramétrage (lot A : types d'opérations, personnes, machines) | Développé, 456 tests réussis, **recette utilisateur en attente** (reportée). Dans `main`, non déployé |
-| Planification — frise en consultation, OF, ordre, recherche, actualisation, inactivité (lot C) ; menu réorganisé, frise page d'arrivée | Développé, 617 tests PHP et 142 tests Vitest réussis au commit `39eb8a3`, **recette utilisateur en attente**. Branche `feat/planification-consultation`, non fusionnée, non déployé |
+| Planification — frise en consultation, OF, ordre, recherche, actualisation, inactivité (lot C) ; menu réorganisé, frise page d'arrivée | Développé, 617 tests PHP et 142 tests Vitest réussis au commit `39eb8a3`, **recette utilisateur en attente**. Dans `main` (fusion autorisée sans recette, session 007), non déployé |
 
 ## Blocages
 
@@ -72,7 +72,7 @@ Aucun.
 - Le dernier commit de `feat/planification-parametrage` (`ecfd4e8`) a pour message le nom de la branche, hors convention : déjà poussé, laissé tel quel (pas de réécriture de l'historique publié).
 - Ne jamais exécuter deux suites de tests en même temps (base `planification_test` partagée) : constaté en session 005, 15 à 40 échecs aléatoires (`TESTING.md`).
 - Branche jetable `spike/frise` (prototypes du lot B), présente dans un espace de travail Git temporaire (`git worktree list`, dossier temporaire de Claude Code) : ne pas la fusionner.
-- Lot C : branche poussée en fin de lot (`2cb6641`), non fusionnée ; la fusion dans `main` attend la demande de l'utilisateur.
+- Lot C : fusionné dans `main` sans recette (autorisation de l'utilisateur, session 007).
 - Constats de sécurité F1 à F3, I5, I6 du lot C à décider (`SECURITY.md`) ; dette DT-007 à DT-013 (`TECHNICAL_DEBT.md`).
 - Aucun test automatisé de mise en page ni de mesure de temps : le menu et C-43 ont été mesurés une seule fois (DT-006, DT-013).
 - Ne pas charger `PlanningVolumeSeeder` en développement sans nécessité : 160 OF « VOL- » impossibles à retirer d'un bloc (AN-008).
