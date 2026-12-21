@@ -1,11 +1,108 @@
 # Design system
 
-**Statut : à définir** (après le choix de la stack et le recueil des besoins).
+- Statut : **proposé, à valider par l'utilisateur**
+- Date : 2026-12-21
+- Source de l'identité : site https://damsteel.fr/, relevé le 2026-12-21 (styles calculés par le navigateur). Aucune charte graphique officielle n'a été fournie ; si elle existe, elle prime sur ce document.
 
-## À documenter ici
+## 1. Principe
 
-- Couleurs, typographie, espacements
-- Composants et leurs états
-- Règles d'accessibilité
-- Principes de navigation
-- Conventions propres aux écrans de planification
+L'application reprend l'**identité** du site (orange, noir, Montserrat, angles droits, capitales), pas sa mise en page. Un outil de planification utilisé toute la journée demande de la sobriété : l'orange sert à désigner l'action principale et l'élément actif, jamais à décorer.
+
+## 2. Couleurs
+
+### Relevées sur le site
+
+| Rôle sur le site | Code |
+|---|---|
+| Orange de marque (titres accentués, boutons, liens) | `#EC6608` |
+| Noir des bandeaux | `#000000`, `#111111` |
+| Texte courant | `#333333` |
+| Fond de page | `#FFFFFF` |
+
+### Palette de l'application (proposition)
+
+| Nom | Code | Usage |
+|---|---|---|
+| `marque` | `#EC6608` | Logo, filets, élément actif du menu, icônes d'accent, texte sur fond sombre |
+| `marque-fonce` | `#C55305` | Fond des boutons principaux, liens sur fond clair |
+| `marque-survol` | `#A94704` | Survol et appui des boutons principaux |
+| `encre` | `#111111` | Barre de navigation, en-tête, page de connexion |
+| `texte` | `#333333` | Texte courant |
+| `texte-discret` | `#6B7280` | Libellés secondaires, aides |
+| `bordure` | `#D1D5DB` | Bordures de champs, séparateurs, grille de la frise |
+| `fond` | `#FFFFFF` | Fond des écrans |
+| `fond-alt` | `#F3F4F6` | Lignes alternées, zones inactives, week-ends de la frise |
+
+**Pourquoi deux oranges.** Le texte blanc sur `#EC6608` n'atteint qu'un contraste de 3,25 pour 1, sous le seuil de 4,5 exigé pour du texte de taille normale. `#C55305` atteint 4,55 pour 1 en restant visuellement dans la marque. L'orange d'origine reste utilisé là où il est lisible : sur fond sombre (5,82 pour 1 sur `#111111`) et pour les éléments non textuels.
+
+### Couleurs d'état
+
+| État | Code | Contraste avec du blanc |
+|---|---|---|
+| Erreur, action destructive | `#B91C1C` | 6,47 |
+| Succès | `#15803D` | 5,02 |
+| Alerte | `#A16207` | 4,92 |
+| Information | `#1D4ED8` | 6,70 |
+
+Un état n'est jamais signalé par la couleur seule : toujours une icône ou un libellé en plus. L'alerte est en ocre et non en orange pour ne pas se confondre avec la marque.
+
+## 3. Typographie
+
+| Usage | Police | Graisse | Remarque |
+|---|---|---|---|
+| Titres, navigation, boutons | Montserrat | 600 (titres), 500 (boutons) | Police du site |
+| Texte courant, tableaux, frise | Pile système (`system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`) | 400 et 600 | Plus compacte et plus lisible en petite taille que Montserrat |
+
+- Boutons et entrées de navigation en capitales, comme sur le site. Les titres d'écran restent en casse normale pour la lisibilité.
+- Taille de base 16 px ; 14 px minimum dans les tableaux et la frise.
+- Montserrat est **embarquée dans l'application** (fichiers de police servis par le site), et non chargée depuis Google Fonts : pas de dépendance externe ni de transmission d'adresses IP à un tiers.
+
+## 4. Formes et composants
+
+- **Angles** : droits, rayon de 2 px au plus. Pas d'ombres portées marquées.
+- **Bouton principal** : fond `marque-fonce`, texte blanc, capitales, graisse 500, marge intérieure 12 px par 24 px. Un seul par écran.
+- **Bouton secondaire** : fond transparent, bordure de 1 px et texte `marque-fonce` (repris des boutons de menu du site).
+- **Bouton destructif** : fond `#B91C1C`, toujours précédé d'une confirmation.
+- **Champs** : bordure `bordure`, libellé toujours visible au-dessus du champ, message d'erreur sous le champ en `#B91C1C` avec icône.
+- **Focus clavier** : contour de 2 px en `marque` décalé de 2 px, visible sur tous les éléments interactifs.
+- **Filet d'accent** : trait orange de 3 px sous les titres de section, repris du site.
+
+## 5. Structure des écrans
+
+- **Navigation** : barre sur fond `encre`, logo à gauche, entrée active soulignée en `marque`.
+- **Contenu** : fond blanc, largeur pleine pour la frise, largeur limitée pour les formulaires.
+- **Page de connexion** : fond `encre`, carte blanche centrée, logo au-dessus, un champ par ligne, bouton principal sur toute la largeur de la carte.
+- **Adaptation** : formulaires et listes utilisables sur tablette et téléphone ; la frise de planification est conçue d'abord pour un écran large.
+
+## 6. Logo
+
+- Fichier relevé sur le site : `https://damsteel.fr/wp-content/uploads/2026/07/DAMSTEEL-logo-01.png` (1024 × 393 px).
+- À copier dans le projet (`resources/images/`), sans lien direct vers le site.
+- Une version vectorielle (SVG) et une version pour fond clair sont à demander si elles existent.
+
+## 7. Couleurs des opérations dans la frise (proposition)
+
+La liste des types d'opérations n'est pas encore définie. Principe proposé : chaque type d'opération reçoit une couleur choisie dans une palette fermée, distinguable par une personne daltonienne, et sans orange pour ne pas se confondre avec la marque ni avec les alertes.
+
+| Nom | Code | Couleur du texte |
+|---|---|---|
+| Bleu | `#0072B2` | Blanc |
+| Vert | `#009E73` | Noir |
+| Rose | `#CC79A7` | Noir |
+| Bleu ciel | `#56B4E9` | Noir |
+| Jaune | `#F0E442` | Noir |
+| Violet | `#6A4C93` | Blanc |
+| Turquoise | `#00798C` | Blanc |
+| Gris | `#6B7280` | Blanc |
+
+Le nom de l'opération est toujours écrit dans la barre : la couleur aide à repérer, elle ne porte pas l'information à elle seule.
+
+## 8. Accessibilité
+
+- Contraste minimal de 4,5 pour 1 pour le texte, 3 pour 1 pour les éléments graphiques.
+- Toute action réalisable à la souris l'est aussi au clavier, glisser-déposer compris (solution à prévoir lors de la conception de la frise).
+- Zones cliquables de 40 px de côté au minimum sur écran tactile.
+
+## 9. Mise en œuvre
+
+Les couleurs et la police sont déclarées une seule fois dans la configuration Tailwind CSS sous les noms de ce document. Aucun code de couleur n'est écrit en dur dans les vues.
