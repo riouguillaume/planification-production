@@ -30,8 +30,8 @@ class AuthenticationMigrationsTest extends TestCase
 
         // Migrations de l'authentification : lot 1 (3) et lot 5 bis (1),
         // précédées au retour arrière de celles du paramétrage de la
-        // planification (lot A : 1).
-        Artisan::call('migrate:rollback', ['--step' => 4 + 1]);
+        // planification (lot A : 3).
+        Artisan::call('migrate:rollback', ['--step' => 4 + 3]);
 
         $this->assertTrue(Schema::hasColumns('users', ['name', 'email_verified_at', 'password']));
         $this->assertFalse(Schema::hasColumn('users', 'role'));

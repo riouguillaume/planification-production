@@ -16,7 +16,7 @@ class SettingsMigrationsTest extends TestCase
     /**
      * Tables créées par le lot A, de la plus récente à la plus ancienne.
      */
-    private const TABLES = ['operation_types'];
+    private const TABLES = ['machines', 'people', 'operation_types'];
 
     public function test_migrations_can_be_rolled_back_and_replayed(): void
     {
@@ -25,6 +25,8 @@ class SettingsMigrationsTest extends TestCase
         Artisan::call('migrate');
 
         $this->assertTrue(Schema::hasColumns('operation_types', ['id', 'name', 'color', 'archived_at', 'created_at', 'updated_at']));
+        $this->assertTrue(Schema::hasColumns('people', ['id', 'last_name', 'first_name', 'created_at', 'updated_at']));
+        $this->assertTrue(Schema::hasColumns('machines', ['id', 'name', 'description', 'created_at', 'updated_at']));
 
         Artisan::call('migrate:rollback', ['--step' => count(self::TABLES)]);
 

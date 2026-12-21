@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\PersonFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/**
+ * Personne planifiable (ressource humaine) du paramétrage (E11, E14 bis,
+ * E14 ter ; spécification 002, lot A). Indépendante des comptes
+ * utilisateurs ; homonymes autorisés (A4).
+ *
+ * @property int $id
+ * @property string $last_name
+ * @property string $first_name
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+#[Fillable(['last_name', 'first_name'])]
+class Person extends Model
+{
+    /** @use HasFactory<PersonFactory> */
+    use HasFactory;
+
+    /**
+     * Espaces de début et de fin retirés à l'enregistrement (QA12).
+     *
+     * @return Attribute<string, string>
+     */
+    protected function lastName(): Attribute
+    {
+        return Attribute::make(set: fn (string $value): string => Str::trim($value));
+    }
+
+    /**
+     * @return Attribute<string, string>
+     */
+    protected function firstName(): Attribute
+    {
+        return Attribute::make(set: fn (string $value): string => Str::trim($value));
+    }
+
+    /**
+     * Libellé « Nom Prénom » (listes, journal).
+     */
+    public function fullName(): string
+    {
+        return "{$this->last_name} {$this->first_name}";
+    }
+}

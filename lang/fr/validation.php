@@ -176,6 +176,7 @@ return [
         'code' => 'code de double authentification',
         'color' => 'couleur',
         'current_password' => 'mot de passe actuel',
+        'description' => 'descriptif',
         'email' => 'adresse e-mail',
         'first_name' => 'prénom',
         'last_name' => 'nom',

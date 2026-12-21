@@ -4,7 +4,9 @@ namespace Tests\Feature\Localization;
 
 use App\Enums\Role;
 use App\Models\AuditLog;
+use App\Models\Machine;
 use App\Models\OperationType;
+use App\Models\Person;
 use App\Models\User;
 use App\Notifications\ActivateAccountNotification;
 use App\Notifications\ResetPasswordNotification;
@@ -193,6 +195,8 @@ class FrenchTranslationTest extends TestCase
         AuditLog::factory()->count(3)->create();
         $operationType = OperationType::factory()->create(['name' => 'Usinage']);
         OperationType::factory()->archived()->create(['name' => 'Pliage']);
+        $person = Person::factory()->create(['last_name' => 'Durand', 'first_name' => 'Zoé']);
+        $machine = Machine::factory()->create(['name' => 'Tour', 'description' => 'Commande numérique']);
 
         $pages = [
             route('dashboard'),
@@ -206,6 +210,12 @@ class FrenchTranslationTest extends TestCase
             route('settings.operation-types.index'),
             route('settings.operation-types.create'),
             route('settings.operation-types.edit', $operationType),
+            route('settings.people.index'),
+            route('settings.people.create'),
+            route('settings.people.edit', $person),
+            route('settings.machines.index'),
+            route('settings.machines.create'),
+            route('settings.machines.edit', $machine),
         ];
 
         foreach ($pages as $page) {

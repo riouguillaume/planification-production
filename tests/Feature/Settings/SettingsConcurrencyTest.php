@@ -2,14 +2,21 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Actions\Settings\DeleteMachine;
 use App\Actions\Settings\DeleteOperationType;
+use App\Actions\Settings\DeletePerson;
 use App\Actions\Settings\RestoreOperationType;
+use App\Actions\Settings\UpdateMachine;
 use App\Actions\Settings\UpdateOperationType;
+use App\Actions\Settings\UpdatePerson;
 use App\Enums\OperationColor;
 use App\Enums\Role;
 use App\Exceptions\SettingsItemMissing;
+use App\Models\Machine;
 use App\Models\OperationType;
+use App\Models\Person;
 use App\Models\User;
+use App\Rules\UniqueMachineName;
 use App\Rules\UniqueOperationTypeName;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\ManagesAccounts;
@@ -131,5 +138,115 @@ class SettingsConcurrencyTest extends TestCase
 
         $this->assertDatabaseCount('operation_types', 0);
         $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_a21_last_person_save_wins(): void
+    {
+        $person = Person::factory()->create(['last_name' => 'Martin', 'first_name' => 'Claire']);
+
+        $this->actingAs($this->first)->get(route('settings.people.edit', $person))->assertOk();
+        $this->actingAs($this->second)->get(route('settings.people.edit', $person))->assertOk();
+
+        $this->actingAs($this->first)
+            ->put(route('settings.people.update', $person), ['last_name' => 'Durand', 'first_name' => 'Claire'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->second)
+            ->put(route('settings.people.update', $person), ['last_name' => 'Martin', 'first_name' => 'Zoé'])
+            ->assertSessionHasNoErrors();
+
+        $person->refresh();
+        $this->assertSame('Martin', $person->last_name);
+        $this->assertSame('Zoé', $person->first_name);
+    }
+
+    public function test_a21_last_machine_save_wins_and_uniqueness_is_checked_at_each_save(): void
+    {
+        $machine = Machine::factory()->create(['name' => 'Tour', 'description' => null]);
+        $other = Machine::factory()->create(['name' => 'Scie']);
+
+        $this->actingAs($this->first)
+            ->put(route('settings.machines.update', $machine), ['name' => 'Tour CN', 'description' => 'Mazak'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->second)
+            ->put(route('settings.machines.update', $machine), ['name' => 'Tour 2', 'description' => 'Haas'])
+            ->assertSessionHasNoErrors();
+
+        $machine->refresh();
+        $this->assertSame('Tour 2', $machine->name);
+        $this->assertSame('Haas', $machine->description);
+
+        $this->actingAs($this->first)
+            ->put(route('settings.machines.update', $other), ['name' => 'tour 2'])
+            ->assertSessionHasErrors(['name' => UniqueMachineName::MESSAGE]);
+    }
+
+    /**
+     * QA9 : personne ou machine supprimée par un autre utilisateur avant l'envoi.
+     */
+    public function test_qa9_person_or_machine_deleted_meanwhile_is_reported_and_the_list_reloaded(): void
+    {
+        $person = Person::factory()->create();
+        $machine = Machine::factory()->create();
+
+        $this->actingAs($this->first)->delete(route('settings.people.destroy', $person));
+        $this->actingAs($this->first)->delete(route('settings.machines.destroy', $machine));
+
+        $requests = [
+            ['GET', route('settings.people.edit', $person), [], 'settings.people.index'],
+            ['PUT', route('settings.people.update', $person), ['last_name' => 'Durand', 'first_name' => 'Zoé'], 'settings.people.index'],
+            ['DELETE', route('settings.people.destroy', $person), [], 'settings.people.index'],
+            ['GET', route('settings.machines.edit', $machine), [], 'settings.machines.index'],
+            ['PUT', route('settings.machines.update', $machine), ['name' => 'Scie'], 'settings.machines.index'],
+            ['DELETE', route('settings.machines.destroy', $machine), [], 'settings.machines.index'],
+        ];
+
+        foreach ($requests as [$method, $uri, $data, $index]) {
+            $this->actingAs($this->second)->call($method, $uri, $data)
+                ->assertRedirect(route($index))
+                ->assertSessionHas('error', SettingsItemMissing::MESSAGE);
+        }
+
+        $this->assertDatabaseCount('people', 0);
+        $this->assertDatabaseCount('machines', 0);
+    }
+
+    /**
+     * QA9 : suppression entre la liaison de la route et l'écriture.
+     */
+    public function test_qa9_actions_refuse_a_person_or_machine_deleted_after_binding(): void
+    {
+        $actions = [
+            fn () => app(UpdatePerson::class)($this->deletedPerson(), ['last_name' => 'Durand', 'first_name' => 'Zoé'], $this->first),
+            fn () => app(DeletePerson::class)($this->deletedPerson(), $this->first),
+            fn () => app(UpdateMachine::class)($this->deletedMachine(), ['name' => 'Scie', 'description' => null], $this->first),
+            fn () => app(DeleteMachine::class)($this->deletedMachine(), $this->first),
+        ];
+
+        foreach ($actions as $action) {
+            try {
+                $action();
+                $this->fail('Élément disparu non signalé.');
+            } catch (SettingsItemMissing $exception) {
+                $this->assertSame(SettingsItemMissing::MESSAGE, $exception->getMessage());
+            }
+        }
+
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    private function deletedPerson(): Person
+    {
+        $person = Person::factory()->create();
+        Person::query()->whereKey($person->id)->delete();
+
+        return $person;
+    }
+
+    private function deletedMachine(): Machine
+    {
+        $machine = Machine::factory()->create();
+        Machine::query()->whereKey($machine->id)->delete();
+
+        return $machine;
     }
 }

@@ -55,6 +55,12 @@ enum AuditEvent: string
     case OperationTypeUpdated = 'operation_type.updated';
     case OperationTypeDeleted = 'operation_type.deleted';
     case OperationTypeRestored = 'operation_type.restored';
+    case PersonCreated = 'person.created';
+    case PersonUpdated = 'person.updated';
+    case PersonDeleted = 'person.deleted';
+    case MachineCreated = 'machine.created';
+    case MachineUpdated = 'machine.updated';
+    case MachineDeleted = 'machine.deleted';
 
     public function label(): string
     {
@@ -82,6 +88,12 @@ enum AuditEvent: string
             self::OperationTypeUpdated => 'Type d\'opération modifié',
             self::OperationTypeDeleted => 'Type d\'opération supprimé',
             self::OperationTypeRestored => 'Type d\'opération rétabli',
+            self::PersonCreated => 'Personne créée',
+            self::PersonUpdated => 'Personne modifiée',
+            self::PersonDeleted => 'Personne supprimée',
+            self::MachineCreated => 'Machine créée',
+            self::MachineUpdated => 'Machine modifiée',
+            self::MachineDeleted => 'Machine supprimée',
         };
     }
 }

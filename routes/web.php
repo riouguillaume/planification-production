@@ -14,8 +14,10 @@ use App\Http\Controllers\Auth\AccountActivationController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InstallationController;
+use App\Http\Controllers\Settings\MachineController;
 use App\Http\Controllers\Settings\OperationTypeController;
 use App\Http\Controllers\Settings\OperationTypeRestorationController;
+use App\Http\Controllers\Settings\PersonController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -76,6 +78,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/operation-types/{operation_type}/restoration', [OperationTypeRestorationController::class, 'store'])
             ->missing($missingOperationType)
             ->name('operation-types.restore');
+
+        Route::resource('people', PersonController::class)
+            ->except('show')
+            ->missing(fn (Request $request) => SettingsItemMissing::missingResponse($request, 'settings.people.index'));
+
+        Route::resource('machines', MachineController::class)
+            ->except('show')
+            ->missing(fn (Request $request) => SettingsItemMissing::missingResponse($request, 'settings.machines.index'));
     });
 
     // Administration (P12, ADR 0007) : confirmation du mot de passe de moins
