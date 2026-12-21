@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Notifications\ResetPasswordNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -103,6 +106,29 @@ class User extends Authenticatable
     public function canAuthenticate(): bool
     {
         return $this->isActivated() && $this->isActive() && $this->password !== null;
+    }
+
+    /**
+     * Comptes qui peuvent se connecter : même règle que canAuthenticate().
+     *
+     * @param  Builder<User>  $query
+     */
+    #[Scope]
+    protected function authenticatable(Builder $query): void
+    {
+        $query->whereNotNull('activated_at')
+            ->whereNull('deactivated_at')
+            ->whereNotNull('password');
+    }
+
+    /**
+     * E-mail « mot de passe oublié » rédigé pour le projet, en français (C11).
+     *
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
     }
 
     public function hasConfirmedTwoFactor(): bool

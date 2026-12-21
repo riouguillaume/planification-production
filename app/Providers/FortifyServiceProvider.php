@@ -5,14 +5,19 @@ namespace App\Providers;
 use App\Actions\Auth\AuthenticateUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Responses\LoginResponse;
+use App\Http\Responses\PasswordResetLinkRequestedResponse;
 use App\Services\LoginRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Controllers\PasswordResetLinkController as FortifyPasswordResetLinkController;
 use Laravel\Fortify\LoginRateLimiter as FortifyLoginRateLimiter;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -36,6 +41,13 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Compte non enrôlé : direction l'enrôlement TOTP (P4).
         $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
+
+        // Mot de passe oublié : pas de lien pour un compte non activé ou
+        // désactivé (Q2), envoi après la réponse (ADR 0006) et réponse
+        // unique quel que soit le compte (critère 7).
+        $this->app->bind(FortifyPasswordResetLinkController::class, PasswordResetLinkController::class);
+        $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, PasswordResetLinkRequestedResponse::class);
+        $this->app->bind(FailedPasswordResetLinkRequestResponse::class, PasswordResetLinkRequestedResponse::class);
     }
 
     /**
