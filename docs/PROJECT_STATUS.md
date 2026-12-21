@@ -1,10 +1,10 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-21 (session 005, Claude Code)
+Dernière mise à jour : 2026-12-21 (session 006, Claude Code)
 
 ## Phase courante
 
-Phase 5 (développement). **Authentification développée, 349 tests réussis, recette utilisateur en attente** (étape 14 de `/fonctionnalite` non faite), fusionnée dans `main` le 2026-12-21. **Planification, lot A (paramétrage) développé, 456 tests réussis, recette utilisateur en attente**, sur la branche `feat/planification-parametrage`, non fusionnée. Lot B (choix de la frise) fait : frise maison en Vue 3 (ADR 0009).
+Phase 5 (développement). **Authentification développée, 349 tests réussis, recette utilisateur en attente** (étape 14 de `/fonctionnalite` non faite), fusionnée dans `main` le 2026-12-21. **Planification, lot A (paramétrage) développé, 456 tests réussis, recette utilisateur en attente** (reportée par l'utilisateur), fusionné dans `main` le 2026-12-21. Dépôt distant GitHub privé en place. Lot B (choix de la frise) fait : frise maison en Vue 3 (ADR 0009).
 
 ## Terminé
 
@@ -18,12 +18,17 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
   - lots 0 à 9 développés et commités ; corrections issues de la revue de code et de l'audit de sécurité ; décisions M1 à M4 ; ajustements de design ;
   - vérifié le 2026-12-21 : `php artisan test` **349 tests réussis (4871 assertions)**, Pint réussi, `npm run build` réussi, `composer audit` et `npm audit --omit=dev` sans vulnérabilité, en-têtes de sécurité présents sur `/login` et sur une 404 (`curl`).
 
+- **Planification, lot A (paramétrage : types d'opérations, personnes, machines)** (session 005), développé, 456 tests réussis, recette utilisateur en attente. Étapes 1 à 13 de `/fonctionnalite` faites ; recette reportée par l'utilisateur, qui a autorisé la fusion dans `main` sans attendre (session 006, 2026-12-21) :
+  - spécification validée (critères A-1 à A-27, décisions G1-G9, A1-A9, QA, AS1-AS3), conception (`specifications/002-lot-a-conception.md`), sous-lots A.1 à A.3, revue de code et contrôle de sécurité faits, corrections appliquées ;
+  - vérifié le 2026-12-21 avant fusion : `php artisan test` **456 tests réussis (6523 assertions)** en exécution seule, Pint réussi ; 3 migrations appliquées en développement.
+- Dépôt distant : GitHub, dépôt privé (remote `origin`) ; `main`, `feat/planification-parametrage` et `spike/frise` poussées (session 006).
+
 - **Planification, lot B** (session 005) : six options comparées, deux prototypes (vis-timeline et frise maison) sur la branche jetable `spike/frise` ; choix de l'utilisateur : frise maison en Vue 3, ADR 0009, avec trois conditions (tests du glisser et de l'empilement, défilement commun frise/ressources sur écran étroit, tablette vérifiée au lot D).
 
 ## En cours
 
-- **Planification, lot A (paramétrage : types d'opérations, personnes, machines)**, branche `feat/planification-parametrage` : spécification validée (critères A-1 à A-27, décisions G1-G9, A1-A9, QA, AS1-AS3), conception (`specifications/002-lot-a-conception.md`), sous-lots A.1 à A.3 développés, revue de code et contrôle de sécurité faits, corrections appliquées. Vérifié le 2026-12-21 : `php artisan test` **456 tests réussis (6523 assertions)** en exécution seule, Pint et build réussis, 3 migrations appliquées en développement. **Recette utilisateur en attente** (procédure : compte rendu de la session 005) ; non fusionné.
-- Spécification 002 : lots C à F à instruire (découpage validé ; OF rattachés au lot C).
+- **Planification, lot C (gestion des OF et frise en consultation)** : `/fonctionnalite` lancée (session 006), à partir du prototype P2 de `spike/frise` ; étapes 1 et 2 (besoin, analyse fonctionnelle) en cours.
+- Spécification 002 : lots D à F à instruire (découpage validé).
 
 ## Restant
 
@@ -37,7 +42,7 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 | Fonctionnalité | État |
 |---|---|
 | Authentification (mot de passe + TOTP obligatoire, rôles, gestion des comptes, journal, installation) | Développée, 349 tests réussis, **recette utilisateur en attente**. Dans `main`, non déployée |
-| Planification — paramétrage (lot A : types d'opérations, personnes, machines) | Développé, 456 tests réussis, **recette utilisateur en attente**. Branche `feat/planification-parametrage`, non fusionnée |
+| Planification — paramétrage (lot A : types d'opérations, personnes, machines) | Développé, 456 tests réussis, **recette utilisateur en attente** (reportée). Dans `main`, non déployé |
 
 ## Blocages
 
@@ -55,13 +60,11 @@ Aucun.
 - Deux intervenants écrivent dans ce dépôt : la conversation de cadrage et Claude Code. Pendant la session 004, la conversation de cadrage a commité sur `feat/authentification` (`bb02100`). Ne pas les faire travailler en même temps.
 - Sans fichier `.env.testing`, une commande `--env=testing` vise la **base de développement** : un agent a lancé par erreur `migrate:fresh --env=testing`, bloquée avant exécution (session 004). Les tests passent uniquement par `phpunit.xml`.
 - MySQL local : `root` sans mot de passe, écoute sur toutes les interfaces (`KNOWN_ISSUES.md` AN-001).
-- Aucun dépôt distant : le code n'existe que sur le poste.
+- Le dernier commit de `feat/planification-parametrage` (`ecfd4e8`) a pour message le nom de la branche, hors convention : déjà poussé, laissé tel quel (pas de réécriture de l'historique publié).
 - Ne jamais exécuter deux suites de tests en même temps (base `planification_test` partagée) : constaté en session 005, 15 à 40 échecs aléatoires (`TESTING.md`).
 - Branche jetable `spike/frise` (prototypes du lot B), présente dans un espace de travail Git temporaire (`git worktree list`) : ne pas la fusionner.
 
 ## Prochaine action recommandée
 
-1. Décider du dépôt distant : le code n'existe que sur le poste, sans sauvegarde.
-2. Recette utilisateur de l'authentification, puis du lot A (procédures des comptes rendus 004 et 005).
-3. Autoriser la fusion de `feat/planification-parametrage` dans `main` après la recette du lot A.
-4. Lot C de la planification (frise en consultation et OF) avec `/fonctionnalite`, à partir du prototype P2 de `spike/frise` ; un outil de test JavaScript sera à justifier (condition de l'ADR 0009).
+1. Lot C de la planification : poursuivre `/fonctionnalite` (cas particuliers et critères d'acceptation à valider) ; un outil de test JavaScript sera à justifier (condition de l'ADR 0009).
+2. Recette utilisateur de l'authentification et du lot A (procédures des comptes rendus 004 et 005), reportée par l'utilisateur.

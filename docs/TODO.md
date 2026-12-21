@@ -3,13 +3,12 @@
 ## À faire maintenant
 
 - [ ] **Recette utilisateur de l'authentification** (procédure : `sessions/2026-12-21-004-authentification.md`) — non faite au 2026-12-21
-- [ ] **Recette utilisateur du lot A de la planification** (procédure : `sessions/2026-12-21-005-planification-parametrage.md`), puis fusion de `feat/planification-parametrage` dans `main` (sur accord)
-- [ ] Décider du dépôt distant (GitHub privé ou autre) : le code n'existe que sur le poste
+- [ ] **Recette utilisateur du lot A de la planification** (procédure : `sessions/2026-12-21-005-planification-parametrage.md`) — reportée par l'utilisateur ; lot A déjà fusionné dans `main`
+- [ ] Planification, lot C (gestion des OF, frise en consultation) : `/fonctionnalite` en cours (session 006), à partir du prototype P2 ; outil de test JavaScript à justifier (ADR 0009)
 - [ ] Poste : bloquer les ports 3306 et 3307 au pare-feu, ou `bind-address=127.0.0.1` (AN-001)
 
 ## Ensuite
 
-- [ ] Planification, lot C (frise en consultation, OF) : `/fonctionnalite` ; outil de test JavaScript à justifier (ADR 0009)
 - [ ] Planification, lots D, E, F (vérification tablette au lot D)
 - [ ] Inscrire au registre des traitements RGPD les ressources humaines (nom, prénom) et la limite du droit à l'effacement (`SECURITY.md`, AS2) — utilisateur
 - [ ] Décider du sort de la branche `spike/frise` après le lot C (jetable, non fusionnée)
@@ -42,3 +41,5 @@
 - [x] ADR 0008 (en-têtes de sécurité) acceptée ; branche `feat/authentification` supprimée (session 005)
 - [x] Planification : découpage A à F validé ; lot B, frise maison en Vue 3 (ADR 0009) (session 005)
 - [x] Planification, lot A : spécification, conception, développement, revue, contrôle de sécurité, corrections (session 005 ; 456 tests réussis)
+- [x] Dépôt distant GitHub privé ; branches poussées (session 006)
+- [x] Planification, lot A : fusion dans `main` autorisée sans attendre la recette (session 006, 2026-12-21)
