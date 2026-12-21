@@ -6,6 +6,7 @@ use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -36,6 +37,15 @@ return Application::configure(basePath: dirname(__DIR__))
                 EnforceTwoFactor::class,
             ],
         );
+
+        // Ces deux contrôles passent avant la liaison des paramètres de route
+        // (SubstituteBindings) : sinon la recherche du modèle (404, ou
+        // ->missing() des routes du paramétrage) répondrait avant eux et
+        // révélerait à un compte sans TOTP confirmé l'existence d'un
+        // identifiant. Ils restent après l'authentification ; l'ordre des
+        // autres middlewares est inchangé.
+        $middleware->prependToPriorityList(SubstituteBindings::class, EnsureAccountIsActive::class);
+        $middleware->prependToPriorityList(SubstituteBindings::class, EnforceTwoFactor::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

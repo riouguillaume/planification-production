@@ -174,10 +174,13 @@ return [
 
     'attributes' => [
         'code' => 'code de double authentification',
+        'color' => 'couleur',
         'current_password' => 'mot de passe actuel',
+        'description' => 'descriptif',
         'email' => 'adresse e-mail',
         'first_name' => 'prénom',
         'last_name' => 'nom',
+        'name' => 'nom',
         'password' => 'mot de passe',
         'password_confirmation' => 'confirmation du mot de passe',
         'recovery_code' => 'code de secours',

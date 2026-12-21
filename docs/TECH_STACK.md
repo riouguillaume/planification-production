@@ -1,6 +1,6 @@
 # Stack technique
 
-**Statut : Validée** par l'utilisateur le 2026-12-21 : architecture A (Laravel 13, PHP 8.4, MySQL, pages Blade, Tailwind CSS, composant Vue 3 pour la frise). Restent ouverts : l'offre OVH (Perso ou Pro) et la bibliothèque de frise.
+**Statut : Validée** par l'utilisateur le 2026-12-21 : architecture A (Laravel 13, PHP 8.4, MySQL, pages Blade, Tailwind CSS, composant Vue 3 pour la frise). Reste ouvert : l'offre OVH (Perso ou Pro). Frise : composant Vue 3 développé pour le projet, sans bibliothèque spécialisée (ADR 0009, 2026-12-21).
 
 Dernière mise à jour : 2026-12-21 (session 001). Décision associée : `decisions/0003-stack-technique.md`.
 

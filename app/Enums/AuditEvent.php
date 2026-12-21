@@ -47,6 +47,21 @@ enum AuditEvent: string
     // passe ou le code TOTP (metadata.reason). Prévu par la conception § 2.5.
     case Lockout = 'auth.lockout';
 
+    // Paramétrage de la planification (spécification 002, lot A : A2,
+    // E16 ter, QA13). Pas de compte concerné ; metadata : id, label et,
+    // pour une modification, <champ>.old / <champ>.new des seuls champs
+    // modifiés. operation_type.archived arrivera au lot D (A-12).
+    case OperationTypeCreated = 'operation_type.created';
+    case OperationTypeUpdated = 'operation_type.updated';
+    case OperationTypeDeleted = 'operation_type.deleted';
+    case OperationTypeRestored = 'operation_type.restored';
+    case PersonCreated = 'person.created';
+    case PersonUpdated = 'person.updated';
+    case PersonDeleted = 'person.deleted';
+    case MachineCreated = 'machine.created';
+    case MachineUpdated = 'machine.updated';
+    case MachineDeleted = 'machine.deleted';
+
     public function label(): string
     {
         return match ($this) {
@@ -69,6 +84,16 @@ enum AuditEvent: string
             self::RecoveryCodesRegenerated => 'Codes de secours régénérés',
             self::UserReactivated => 'Compte réactivé',
             self::Lockout => 'Tentatives temporairement bloquées',
+            self::OperationTypeCreated => 'Type d\'opération créé',
+            self::OperationTypeUpdated => 'Type d\'opération modifié',
+            self::OperationTypeDeleted => 'Type d\'opération supprimé',
+            self::OperationTypeRestored => 'Type d\'opération rétabli',
+            self::PersonCreated => 'Personne créée',
+            self::PersonUpdated => 'Personne modifiée',
+            self::PersonDeleted => 'Personne supprimée',
+            self::MachineCreated => 'Machine créée',
+            self::MachineUpdated => 'Machine modifiée',
+            self::MachineDeleted => 'Machine supprimée',
         };
     }
 }

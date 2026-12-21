@@ -35,6 +35,20 @@
 - Contournement : `ServerTokens Prod` dans la configuration Apache locale si souhaité.
 - Statut : ouverte
 
+### AN-006 — Faux doublons dus à la collation de la base
+- Constatée le : 2026-12-21
+- Description : l'unicité des noms (types d'opérations, machines) repose sur `utf8mb4_unicode_ci`, qui assimile aussi « ß » et « ss », « œ » et « oe », certaines ligatures, et tous les émojis entre eux.
+- Impact : refus en trop, jamais un doublon accepté (vérifié sur MySQL 8.3).
+- Contournement : choisir un nom légèrement différent.
+- Statut : ouverte (accepté, conséquence de QA12)
+
+### AN-007 — Commits intermédiaires incohérents sur la branche du lot A
+- Constatée le : 2026-12-21
+- Description : `0ca7a42` et `d1fe7b5` ne sont pas cohérents pris isolément (déplacement de `ChangedValues` commité avant la mise à jour de son espace de noms) ; `3e94999` rétablit l'ensemble.
+- Impact : un `git bisect` ou un retour sur ces commits précis échouerait.
+- Contournement : utiliser `3e94999` ou postérieur ; réécriture de l'historique possible seulement sur autorisation.
+- Statut : ouverte
+
 ## Format
 
 ```

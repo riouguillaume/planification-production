@@ -4,6 +4,9 @@ namespace Tests\Feature\Localization;
 
 use App\Enums\Role;
 use App\Models\AuditLog;
+use App\Models\Machine;
+use App\Models\OperationType;
+use App\Models\Person;
 use App\Models\User;
 use App\Notifications\ActivateAccountNotification;
 use App\Notifications\ResetPasswordNotification;
@@ -190,6 +193,10 @@ class FrenchTranslationTest extends TestCase
         $superAdmin = $this->enrolledUser(Role::SuperAdmin);
         $target = $this->enrolledUser(Role::User);
         AuditLog::factory()->count(3)->create();
+        $operationType = OperationType::factory()->create(['name' => 'Usinage']);
+        OperationType::factory()->archived()->create(['name' => 'Pliage']);
+        $person = Person::factory()->create(['last_name' => 'Durand', 'first_name' => 'Zoé']);
+        $machine = Machine::factory()->create(['name' => 'Tour', 'description' => 'Commande numérique']);
 
         $pages = [
             route('dashboard'),
@@ -199,6 +206,16 @@ class FrenchTranslationTest extends TestCase
             route('admin.accounts.show', $target),
             route('admin.accounts.edit', $target),
             route('admin.audit-log.index'),
+            // Paramétrage de la planification (spécification 002, A-26).
+            route('settings.operation-types.index'),
+            route('settings.operation-types.create'),
+            route('settings.operation-types.edit', $operationType),
+            route('settings.people.index'),
+            route('settings.people.create'),
+            route('settings.people.edit', $person),
+            route('settings.machines.index'),
+            route('settings.machines.create'),
+            route('settings.machines.edit', $machine),
         ];
 
         foreach ($pages as $page) {

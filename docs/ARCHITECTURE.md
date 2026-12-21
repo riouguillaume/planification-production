@@ -70,3 +70,12 @@ InnoDB est imposé côté application, car le moteur par défaut d'un serveur n'
 - Règle des deux super administrateurs : verrou pessimiste (`lockForUpdate`) sous transaction.
 - Envois d'e-mails synchrones, différés après la réponse ; tâches quotidiennes par `cron/daily.php` (ADR 0006).
 - Conception détaillée : `specifications/001-authentification-conception.md` ; recette : `specifications/001-authentification-recette.md`.
+
+## Planification — paramétrage (lot A, branche `feat/planification-parametrage`)
+
+- Tables `operation_types`, `people`, `machines` (`DATABASE.md`) ; unicité par index UNIQUE avec la collation `utf8mb4_unicode_ci` (casse, accents, espaces de fin) et retrait des espaces de début dans l'application.
+- `app/Actions/Settings` : une action par opération ; `app/Rules` (`SingleLinePrintableText`, unicité des noms) ; `app/Enums/OperationColor` (8 couleurs, classes CSS `couleur-operation-*`, sans style en ligne).
+- `app/Services/ChangedValues` (métadonnées anciennes/nouvelles valeurs) et `AuditMetadataFormatter` (affichage français du journal) ; traductions `lang/fr/audit.php`.
+- `app/Exceptions/SettingsItemMissing` (élément supprimé entre-temps, non consignée comme erreur).
+- Routes `settings.*` sous `auth` (tous les rôles), limiteur `settings-writes` (60 écritures/min/utilisateur).
+- Frise des lots C à F : composant Vue 3 développé pour le projet (ADR 0009) ; prototype de départ sur la branche `spike/frise`.

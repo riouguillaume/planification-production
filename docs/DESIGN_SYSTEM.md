@@ -84,7 +84,7 @@ Un état n'est jamais signalé par la couleur seule : toujours une icône ou un 
 - Copié dans le projet le 2026-12-21 : `public/images/damsteel-logo.png` (PNG 1182 × 454 px, 27 Ko ; dimensions réelles du fichier téléchargé). Placé dans `public/` plutôt que `resources/images/` : image statique servie telle quelle, sans passage par Vite. Aucun lien direct vers le site.
 - Une version vectorielle (SVG) et une version pour fond clair sont à demander si elles existent.
 
-## 7. Couleurs des opérations dans la frise (proposition)
+## 7. Couleurs des opérations dans la frise
 
 La liste des types d'opérations n'est pas encore définie. Principe proposé : chaque type d'opération reçoit une couleur choisie dans une palette fermée, distinguable par une personne daltonienne, et sans orange pour ne pas se confondre avec la marque ni avec les alertes.
 

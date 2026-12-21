@@ -35,6 +35,13 @@
 - Risque si non traitée : premier chargement plus lent.
 - Piste de résolution : conversion en WOFF2 (gain d'environ 60 %), éventuellement sous-ensemble latin.
 
+### DT-006 — Pas de test d'intégration des écrans à plusieurs onglets
+- Créée le : 2026-12-21
+- Description : « dernier enregistrement l'emporte » et « élément supprimé entre-temps » sont testés au niveau des requêtes HTTP successives, pas dans un vrai navigateur à deux onglets.
+- Raison du compromis : pas d'outil de test navigateur dans le projet.
+- Risque si non traitée : régression d'affichage non détectée.
+- Piste de résolution : recette manuelle ; outil de test navigateur à décider avec l'outil de test JavaScript du lot C.
+
 ## Format
 
 ```
