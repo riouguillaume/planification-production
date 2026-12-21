@@ -6,9 +6,11 @@ use Database\Factories\OperationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -27,6 +29,8 @@ use Illuminate\Support\Carbon;
  * @property int $version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read Collection<int, Person> $people
+ * @property-read Collection<int, Machine> $machines
  */
 #[Fillable(['operation_type_id', 'start_half_day', 'end_half_day'])]
 class Operation extends Model
@@ -70,6 +74,26 @@ class Operation extends Model
     public function operationType(): BelongsTo
     {
         return $this->belongsTo(OperationType::class);
+    }
+
+    /**
+     * Personnes affectées (lot E, LE1) : table operation_person.
+     *
+     * @return BelongsToMany<Person, $this>
+     */
+    public function people(): BelongsToMany
+    {
+        return $this->belongsToMany(Person::class);
+    }
+
+    /**
+     * Machines affectées (lot E, LE1) : table machine_operation.
+     *
+     * @return BelongsToMany<Machine, $this>
+     */
+    public function machines(): BelongsToMany
+    {
+        return $this->belongsToMany(Machine::class);
     }
 
     /**

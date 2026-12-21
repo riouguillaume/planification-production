@@ -4,21 +4,33 @@ namespace App\Actions\Settings;
 
 use App\Enums\AuditEvent;
 use App\Exceptions\SettingsItemMissing;
+use App\Exceptions\SettingsResourceAssigned;
 use App\Models\Person;
 use App\Models\User;
 use App\Services\AuditLogger;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Suppression réelle d'une personne (E14 septies, A-16, QA15).
  *
- * Au lot A, les affectations n'existent pas : la suppression est toujours
- * possible (QA7). Le refus pour une personne affectée (G3, A-22) sera
- * ajouté ici au lot E. Nom et prénom restent dans le journal jusqu'à sa
- * purge à 12 mois (QA15).
+ * Une personne affectée à au moins une opération, quel que soit l'état de
+ * l'OF, n'est pas supprimée (G3, LE5, A-22, E-7) : refus avec le nombre
+ * d'opérations. Le contrôle se fait sous verrou de la personne ; une
+ * affectation en cours d'enregistrement verrouille la personne en partage
+ * (UpdateOperation) et ne peut donc pas lui échapper. Filet : la clé
+ * étrangère operation_person.person_id (ON DELETE RESTRICT) refuse la
+ * suppression, traduite en même refus.
+ *
+ * Nom et prénom restent dans le journal jusqu'à sa purge à 12 mois (QA15).
  */
 class DeletePerson
 {
+    /**
+     * Code d'erreur MySQL d'une ligne parente encore référencée.
+     */
+    private const MYSQL_ROW_IS_REFERENCED = 1451;
+
     public function __construct(private readonly AuditLogger $logger) {}
 
     public function __invoke(Person $person, User $actor): void
@@ -27,12 +39,31 @@ class DeletePerson
             $current = Person::query()->lockForUpdate()->find($person->getKey())
                 ?? throw new SettingsItemMissing('settings.people.index');
 
-            $current->delete();
+            $this->refuseIfAssigned($current);
+
+            try {
+                $current->delete();
+            } catch (QueryException $exception) {
+                if (($exception->errorInfo[1] ?? null) !== self::MYSQL_ROW_IS_REFERENCED) {
+                    throw $exception;
+                }
+
+                throw SettingsResourceAssigned::person(max(1, $current->operations()->count()));
+            }
 
             $this->logger->record(AuditEvent::PersonDeleted, $actor, null, [
                 'id' => $current->id,
                 'label' => $current->fullName(),
             ]);
         });
+    }
+
+    private function refuseIfAssigned(Person $person): void
+    {
+        $operations = $person->operations()->count();
+
+        if ($operations > 0) {
+            throw SettingsResourceAssigned::person($operations);
+        }
     }
 }

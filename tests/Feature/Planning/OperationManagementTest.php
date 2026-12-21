@@ -67,6 +67,8 @@ class OperationManagementTest extends TestCase
             'start' => self::MONDAY + 3,
             'end' => self::MONDAY + 4,
             'version' => 1,
+            'people' => [],
+            'machines' => [],
         ]]);
 
         $this->getJson(route('planning.window'))

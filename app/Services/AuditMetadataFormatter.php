@@ -41,6 +41,10 @@ class AuditMetadataFormatter
         'period' => 'Période',
         'old_period' => 'Ancienne période',
         'new_period' => 'Nouvelle période',
+        'people_added' => 'Personnes ajoutées',
+        'people_removed' => 'Personnes retirées',
+        'machines_added' => 'Machines ajoutées',
+        'machines_removed' => 'Machines retirées',
     ];
 
     /**

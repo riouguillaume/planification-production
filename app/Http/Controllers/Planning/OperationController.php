@@ -16,8 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Édition des opérations sur la frise (lot D : LD2 à LD7 ; conception des
- * lots D et E, § 3) : création, modification de la période, suppression,
- * en JSON. Tous les rôles y ont accès (G1, D-17) : pas de Policy, l'accès
+ * lots D et E, § 3) : création, modification de la période et des
+ * affectations (lot E, LE1), suppression, en JSON. Tous les rôles y ont accès (G1, D-17) : pas de Policy, l'accès
  * est contrôlé par le middleware auth et les contrôles globaux.
  */
 class OperationController extends Controller
@@ -31,7 +31,15 @@ class OperationController extends Controller
 
     public function update(UpdateOperationRequest $request, Operation $operation, UpdateOperation $update): JsonResponse
     {
-        $operation = $update($operation, $request->start(), $request->end(), $request->displayedVersion(), $request->user());
+        $operation = $update(
+            $operation,
+            $request->start(),
+            $request->end(),
+            $request->displayedVersion(),
+            $request->user(),
+            $request->peopleIds(),
+            $request->machineIds(),
+        );
 
         return $this->operationResponse($operation);
     }

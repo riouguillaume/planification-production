@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -51,5 +52,15 @@ class Person extends Model
     public function fullName(): string
     {
         return "{$this->last_name} {$this->first_name}";
+    }
+
+    /**
+     * Opérations auxquelles la personne est affectée (lot E, LE1).
+     *
+     * @return BelongsToMany<Operation, $this>
+     */
+    public function operations(): BelongsToMany
+    {
+        return $this->belongsToMany(Operation::class);
     }
 }

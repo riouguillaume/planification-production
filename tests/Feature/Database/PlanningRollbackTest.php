@@ -8,7 +8,8 @@ use Tests\Concerns\RollsBackMigrations;
 use Tests\TestCase;
 
 /**
- * Les migrations du lot C (OF et opérations) sont réversibles. S'exécute
+ * Les migrations du lot C (OF et opérations) et du lot E (affectations)
+ * sont réversibles. S'exécute
  * sur la base de test (phpunit.xml force DB_DATABASE=planification_test) ;
  * la base est remise dans son état complet à la fin, même en cas d'échec.
  */
@@ -27,9 +28,13 @@ class PlanningRollbackTest extends TestCase
         try {
             $this->assertTrue(Schema::hasColumns('manufacturing_orders', ['id', 'number', 'description', 'completed_at', 'position', 'version', 'created_at', 'updated_at']));
             $this->assertTrue(Schema::hasColumns('operations', ['id', 'manufacturing_order_id', 'operation_type_id', 'start_half_day', 'end_half_day', 'version', 'created_at', 'updated_at']));
+            $this->assertTrue(Schema::hasColumns('operation_person', ['operation_id', 'person_id']));
+            $this->assertTrue(Schema::hasColumns('machine_operation', ['machine_id', 'operation_id']));
 
             $this->rollBackThrough(self::FIRST_MIGRATION);
 
+            $this->assertFalse(Schema::hasTable('machine_operation'));
+            $this->assertFalse(Schema::hasTable('operation_person'));
             $this->assertFalse(Schema::hasTable('operations'));
             $this->assertFalse(Schema::hasTable('manufacturing_orders'));
             $this->assertTrue(Schema::hasTable('operation_types'));
@@ -38,6 +43,8 @@ class PlanningRollbackTest extends TestCase
 
             $this->assertTrue(Schema::hasTable('manufacturing_orders'));
             $this->assertTrue(Schema::hasTable('operations'));
+            $this->assertTrue(Schema::hasTable('operation_person'));
+            $this->assertTrue(Schema::hasTable('machine_operation'));
         } finally {
             Artisan::call('migrate');
         }

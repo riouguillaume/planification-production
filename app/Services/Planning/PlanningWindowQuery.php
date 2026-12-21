@@ -2,18 +2,22 @@
 
 namespace App\Services\Planning;
 
+use App\Models\Machine;
 use App\Models\ManufacturingOrder;
 use App\Models\Operation;
 use App\Models\OperationType;
+use App\Models\Person;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Lecture d'une fenêtre de la frise (conception du lot C, § 3.2).
  *
- * Trois requêtes, sans N+1, dans une même transaction en lecture : InnoDB
- * (REPEATABLE READ) les sert depuis un même instantané, de sorte qu'aucune
- * opération ne référence un OF ou un type absent de la réponse.
+ * Sept requêtes, sans N+1 (OF, opérations, affectations des personnes et
+ * des machines, types, personnes, machines), dans une même transaction en
+ * lecture : InnoDB (REPEATABLE READ) les sert depuis un même instantané, de
+ * sorte qu'aucune opération ne référence un OF, un type, une personne ou
+ * une machine absents de la réponse.
  */
 class PlanningWindowQuery
 {
@@ -26,7 +30,9 @@ class PlanningWindowQuery
      * @return array{
      *     manufacturing_orders: Collection<int, ManufacturingOrder>,
      *     operations: Collection<int, Operation>,
-     *     operation_types: Collection<int, OperationType>
+     *     operation_types: Collection<int, OperationType>,
+     *     people: Collection<int, Person>,
+     *     machines: Collection<int, Machine>
      * }
      */
     public function get(int $start, bool $includeCompleted): array
@@ -46,6 +52,12 @@ class PlanningWindowQuery
                     'manufacturing_order_id',
                     ManufacturingOrder::query()->open()->select('id'),
                 ))
+                // Affectations (lot E) : identifiants seuls, une requête par
+                // table pivot pour toutes les opérations.
+                ->with([
+                    'people' => fn ($query) => $query->select('people.id'),
+                    'machines' => fn ($query) => $query->select('machines.id'),
+                ])
                 ->orderBy('start_half_day')
                 ->orderBy('id')
                 ->get(['id', 'manufacturing_order_id', 'operation_type_id', 'start_half_day', 'end_half_day', 'version']);
@@ -62,10 +74,26 @@ class PlanningWindowQuery
                 ->orderBy('id')
                 ->get();
 
+            // Toutes les ressources, affectées ou non (tableau des
+            // ressources et fenêtre « Opération », LE1, LE3), dans l'ordre
+            // des listes du paramétrage (QA10).
+            $people = Person::query()
+                ->orderBy('last_name')
+                ->orderBy('first_name')
+                ->orderBy('id')
+                ->get(['id', 'last_name', 'first_name']);
+
+            $machines = Machine::query()
+                ->orderBy('name')
+                ->orderBy('id')
+                ->get(['id', 'name', 'description']);
+
             return [
                 'manufacturing_orders' => $orders,
                 'operations' => $operations,
                 'operation_types' => $types,
+                'people' => $people,
+                'machines' => $machines,
             ];
         });
     }

@@ -14,7 +14,7 @@ use Tests\TestCase;
 /**
  * Personnes (spécification 002, lot A) : critères A-13 à A-16, et A-23 et
  * A-26 pour les personnes. A-22 (refus pour une personne affectée) est
- * reporté au lot E.
+ * couvert au lot E par AssignedResourceDeletionTest.
  */
 class PersonTest extends TestCase
 {
