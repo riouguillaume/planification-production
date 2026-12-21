@@ -1,0 +1,40 @@
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Claude Code : réglages personnels
+.claude/settings.local.json
+
+# Dépendances
+/vendor/
+node_modules/
+
+# Artefacts de build et caches
+/build/
+/dist/
+/.cache/
+*.log
+/logs/
+/var/
+/tmp/
+
+# Sauvegardes et exports de base
+/backups/
+*.dump
+*.sql.gz
+
+# Fichiers déposés par les utilisateurs
+/storage/uploads/*
+!/storage/uploads/.gitkeep
+
+# Système et éditeurs
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp

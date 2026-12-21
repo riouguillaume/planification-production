@@ -1,0 +1,6 @@
+# Fins de ligne normalisées en LF dans le dépôt (le serveur OVH est sous Linux)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.ico binary

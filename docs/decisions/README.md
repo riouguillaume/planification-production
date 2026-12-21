@@ -1,0 +1,10 @@
+# Décisions d'architecture (ADR)
+
+Une décision importante = un fichier `NNNN-titre-court.md`, créé à partir de `0000-modele.md` (commande `/adr`).
+
+Une décision n'est jamais modifiée après acceptation : si elle change, un nouvel ADR la remplace et l'ancien passe au statut « Remplacée par NNNN ».
+
+| N° | Titre | Statut |
+|---|---|---|
+| 0001 | Mémoire documentaire dans le dépôt | Acceptée |
+| 0002 | Commandes personnalisées sous forme de skills | Proposée |
