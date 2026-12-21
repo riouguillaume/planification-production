@@ -14,6 +14,8 @@ use App\Http\Controllers\Auth\AccountActivationController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InstallationController;
+use App\Http\Controllers\Planning\PlanningController;
+use App\Http\Controllers\Planning\PlanningWindowController;
 use App\Http\Controllers\Settings\MachineController;
 use App\Http\Controllers\Settings\OperationTypeController;
 use App\Http\Controllers\Settings\OperationTypeRestorationController;
@@ -64,6 +66,19 @@ Route::middleware('auth')->group(function () {
     Route::delete('/user/other-sessions', [OtherSessionsController::class, 'destroy'])
         ->middleware('password.confirm')
         ->name('account.other-sessions.destroy');
+
+    // Frise de planification (spécification 002, lot C) : tous les rôles
+    // (G1, C-39), hors du groupe d'administration, sans confirmation du mot
+    // de passe. Les lectures ne sont pas limitées (C-33). La fenêtre est
+    // servie en JSON (contrat de la conception du lot C, § 3.2) par deux
+    // routes : planning.window pour les actions de l'utilisateur,
+    // planning.window.refresh pour l'actualisation automatique, qui ne
+    // comptera pas comme activité (§ 3.4, sous-lot C.5).
+    Route::prefix('planning')->name('planning.')->group(function () {
+        Route::get('/', PlanningController::class)->name('index');
+        Route::get('/window', PlanningWindowController::class)->name('window');
+        Route::get('/window/refresh', PlanningWindowController::class)->name('window.refresh');
+    });
 
     // Paramétrage de la planification (spécification 002, lot A) : tous les
     // rôles (A9, G1), hors du groupe d'administration, sans confirmation du

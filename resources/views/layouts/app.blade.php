@@ -25,6 +25,8 @@
             <nav aria-label="Navigation principale" class="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-1 md:order-none md:mx-0 md:w-auto md:flex-1 md:px-0">
                 <ul class="flex">
                     <li><x-nav.lien :href="route('dashboard')" :actif="request()->routeIs('dashboard')">Accueil</x-nav.lien></li>
+                    {{-- Planification : tous les rôles (spécification 002, C-39), sans @can. --}}
+                    <li><x-nav.lien :href="route('planning.index')" :actif="request()->routeIs('planning.*')">Planification</x-nav.lien></li>
                     {{-- Paramétrage : tous les rôles (spécification 002, A9, G1), sans @can. --}}
                     <li><x-nav.lien :href="route('settings.operation-types.index')" :actif="request()->routeIs('settings.*')">Paramétrage</x-nav.lien></li>
                     @can('viewAny', App\Models\User::class)
@@ -47,7 +49,9 @@
         </div>
     </header>
 
-    <main id="contenu" class="mx-auto max-w-6xl px-4 py-8">
+    {{-- Largeur du contenu : max-w-6xl par défaut ; une page peut l'élargir
+         par la section main-width (frise de planification). --}}
+    <main id="contenu" class="mx-auto @yield('main-width', 'max-w-6xl') px-4 py-8">
         <h1 class="titre-page">@yield('title')</h1>
 
         {{-- Les codes de statut de Fortify (password-updated...) sont traduits par lang/fr.json. --}}

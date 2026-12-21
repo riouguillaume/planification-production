@@ -1,0 +1,130 @@
+/*
+ * Demi-journées de la frise (spécification 002, E3 ; conception du lot C,
+ * § 2.2). Même convention que App\Support\HalfDay côté serveur :
+ *
+ * - une demi-journée est un entier : 0 pour le matin du lundi 3 janvier 2000,
+ *   puis 2 × (jours écoulés depuis cette date) + créneau (0 matin,
+ *   1 après-midi) ; les index négatifs sont admis ;
+ * - une période est [début, fin[ : la fin est exclusive.
+ *
+ * Aucune Date locale : les dates sont calculées en UTC à minuit (Date.UTC)
+ * et formatées avec timeZone: 'UTC'. Les changements d'heure n'ont donc
+ * aucun effet (C-6). « Aujourd'hui » n'est jamais calculé ici : il vient du
+ * serveur (window.today).
+ */
+
+const ORIGIN_MS = Date.UTC(2000, 0, 3);
+const DAY_MS = 86_400_000;
+
+export const HALF_DAYS_PER_WEEK = 14;
+export const WEEKS_DISPLAYED = 5;
+export const WINDOW_LENGTH = HALF_DAYS_PER_WEEK * WEEKS_DISPLAYED;
+
+/** Créneau : 0 matin, 1 après-midi (index négatifs compris). */
+export function slotOf(index) {
+    return ((index % 2) + 2) % 2;
+}
+
+/** Numéro de jour depuis l'origine (négatif avant le 3 janvier 2000). */
+export function dayOf(index) {
+    return (index - slotOf(index)) / 2;
+}
+
+/** Date calendaire de la demi-journée (objet Date à minuit UTC). */
+export function dateOf(index) {
+    return new Date(ORIGIN_MS + dayOf(index) * DAY_MS);
+}
+
+/** Index d'une date calendaire (mois de 1 à 12) et d'un créneau. */
+export function indexOf(year, month, day, slot = 0) {
+    const days = Math.round((Date.UTC(year, month - 1, day) - ORIGIN_MS) / DAY_MS);
+
+    return 2 * days + slot;
+}
+
+/** Jour de la semaine : 0 lundi … 6 dimanche. */
+export function weekdayOf(index) {
+    return ((dayOf(index) % 7) + 7) % 7;
+}
+
+export function isWeekend(index) {
+    return weekdayOf(index) >= 5;
+}
+
+/** Matin du lundi de la semaine de la demi-journée. */
+export function mondayOf(index) {
+    return 2 * (dayOf(index) - weekdayOf(index));
+}
+
+/** Numéro de semaine ISO 8601 (la semaine du jeudi). */
+export function isoWeekOf(index) {
+    const thursday = dateOf(mondayOf(index) + 6);
+    const firstOfYear = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+
+    return Math.floor((thursday.getTime() - firstOfYear) / DAY_MS / 7) + 1;
+}
+
+const fmtWeekday = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'short' });
+const fmtDayNumber = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric' });
+const fmtDate = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+const fmtDateWithWeekday = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'UTC',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+});
+
+/** « lun. » */
+export function weekdayLabel(index) {
+    return fmtWeekday.format(dateOf(index));
+}
+
+/** « 4 » */
+export function dayNumberLabel(index) {
+    return fmtDayNumber.format(dateOf(index));
+}
+
+/** « 4 janv. 2027 » */
+export function dateLabel(index) {
+    return fmtDate.format(dateOf(index));
+}
+
+/** « lun. 4 janv. 2027 matin » */
+export function halfDayLabel(index) {
+    return `${fmtDateWithWeekday.format(dateOf(index))} ${slotOf(index) === 0 ? 'matin' : 'après-midi'}`;
+}
+
+/** Période d'une opération [start, end[ : « du … matin au … après-midi ». */
+export function periodLabel(start, end) {
+    if (end - start === 1) {
+        return halfDayLabel(start);
+    }
+
+    return `du ${halfDayLabel(start)} au ${halfDayLabel(end - 1)}`;
+}
+
+/**
+ * Colonnes (demi-journées) de la fenêtre [start, end[, avec ce qu'il faut
+ * pour l'échelle et le fond : week-end, matin, jour courant (today = index
+ * du matin du jour courant, fourni par le serveur).
+ */
+export function windowColumns(start, end, today) {
+    const columns = [];
+
+    for (let index = start; index < end; index++) {
+        columns.push({
+            index,
+            morning: slotOf(index) === 0,
+            weekend: isWeekend(index),
+            today: today !== null && dayOf(index) === dayOf(today),
+        });
+    }
+
+    return columns;
+}
+
+/** Période de la fenêtre [start, end[ : « du 4 janv. 2027 au 7 févr. 2027 ». */
+export function windowLabel(start, end) {
+    return `du ${dateLabel(start)} au ${dateLabel(end - 1)}`;
+}

@@ -1,9 +1,12 @@
 @import 'tailwindcss';
+/* Frise de planification (lot C). */
+@import './planning.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
+@source '../**/*.vue';
 
 /*
  * Montserrat, police variable embarquée (licence SIL OFL 1.1, voir

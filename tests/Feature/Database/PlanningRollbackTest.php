@@ -1,0 +1,45 @@
+<?php
+
+namespace Tests\Feature\Database;
+
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\RollsBackMigrations;
+use Tests\TestCase;
+
+/**
+ * Les migrations du lot C (OF et opérations) sont réversibles. S'exécute
+ * sur la base de test (phpunit.xml force DB_DATABASE=planification_test) ;
+ * la base est remise dans son état complet à la fin, même en cas d'échec.
+ */
+class PlanningRollbackTest extends TestCase
+{
+    use RollsBackMigrations;
+
+    private const FIRST_MIGRATION = '2026_12_21_120000_create_manufacturing_orders_table';
+
+    public function test_migrations_can_be_rolled_back_and_replayed(): void
+    {
+        $this->assertSame('planification_test', config('database.connections.mysql.database'));
+
+        Artisan::call('migrate');
+
+        try {
+            $this->assertTrue(Schema::hasColumns('manufacturing_orders', ['id', 'number', 'description', 'completed_at', 'position', 'version', 'created_at', 'updated_at']));
+            $this->assertTrue(Schema::hasColumns('operations', ['id', 'manufacturing_order_id', 'operation_type_id', 'start_half_day', 'end_half_day', 'version', 'created_at', 'updated_at']));
+
+            $this->rollBackThrough(self::FIRST_MIGRATION);
+
+            $this->assertFalse(Schema::hasTable('operations'));
+            $this->assertFalse(Schema::hasTable('manufacturing_orders'));
+            $this->assertTrue(Schema::hasTable('operation_types'));
+
+            Artisan::call('migrate');
+
+            $this->assertTrue(Schema::hasTable('manufacturing_orders'));
+            $this->assertTrue(Schema::hasTable('operations'));
+        } finally {
+            Artisan::call('migrate');
+        }
+    }
+}

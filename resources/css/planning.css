@@ -1,0 +1,338 @@
+/*
+ * Frise de planification (spécification 002, lot C ; ADR 0009).
+ * Importé par app.css, pour partager les variables du design system.
+ *
+ * Aucun style en ligne (CSP, ADR 0008) : les positions viennent de variables
+ * CSS (--start, --span, --track, --tracks) posées par Vue via le CSSOM ; les
+ * couleurs des barres viennent des classes couleur-operation-* d'app.css.
+ * Colonne des OF fixe à gauche (position: sticky) pendant le défilement
+ * horizontal de la frise (C-40).
+ */
+
+@layer components {
+    .planning {
+        --planning-label-width: 15rem;
+        --planning-column-width: 1.25rem;
+        --planning-track-height: 1.75rem;
+        --planning-columns: 70;
+        --planning-line: #e5e7eb;
+        --planning-today: color-mix(in srgb, var(--color-marque) 14%, transparent);
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+    }
+
+    /* Barre d'outils */
+    .planning-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem 1.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .planning-toolbar__nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .planning-toolbar__button {
+        padding: 0.5rem 1rem;
+    }
+
+    .planning-toolbar__period {
+        font-weight: 600;
+        color: var(--color-encre);
+    }
+
+    .planning-toolbar__busy {
+        font-weight: 400;
+        color: var(--color-texte-discret);
+    }
+
+    .planning-toolbar__filter {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2.5rem;
+        cursor: pointer;
+    }
+
+    .planning-toolbar__filter input {
+        width: 1.125rem;
+        height: 1.125rem;
+        accent-color: var(--color-marque-fonce);
+    }
+
+    /* Messages */
+    .planning-message {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--color-bordure);
+        border-radius: 2px;
+    }
+
+    .planning-message--error {
+        border-color: var(--color-erreur);
+        color: var(--color-erreur);
+    }
+
+    .planning-empty {
+        position: sticky;
+        left: 0;
+        width: max-content;
+        padding: 1rem;
+        color: var(--color-texte-discret);
+    }
+
+    /* Zone de défilement : en-tête collé en haut, colonne des OF collée à gauche */
+    .planning-scroll {
+        max-height: calc(100vh - 16rem);
+        min-height: 16rem;
+        overflow: auto;
+        border: 1px solid var(--color-bordure);
+        transition: opacity 0.15s;
+    }
+
+    .planning-scroll--busy {
+        opacity: 0.6;
+    }
+
+    .planning-grid {
+        width: calc(var(--planning-label-width) + var(--planning-columns) * var(--planning-column-width));
+    }
+
+    /* Échelle de temps */
+    .planning-scale {
+        display: flex;
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background-color: var(--color-fond);
+        border-bottom: 1px solid var(--color-bordure);
+        font-size: 0.75rem;
+        line-height: 1rem;
+        text-align: center;
+    }
+
+    .planning-scale__corner {
+        position: sticky;
+        left: 0;
+        z-index: 4;
+        flex: none;
+        display: flex;
+        align-items: flex-end;
+        width: var(--planning-label-width);
+        padding: 0.5rem 0.75rem;
+        background-color: var(--color-fond);
+        border-right: 1px solid var(--color-bordure);
+        font-family: var(--font-titre);
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--color-encre);
+        text-align: left;
+    }
+
+    .planning-scale__grid {
+        display: grid;
+        grid-template-columns: repeat(var(--planning-columns), var(--planning-column-width));
+    }
+
+    .planning-scale__week {
+        grid-row: 1;
+        grid-column: span 14;
+        padding: 0.25rem 0;
+        border-left: 1px solid var(--color-bordure);
+        border-bottom: 1px solid var(--color-bordure);
+        font-weight: 600;
+        color: var(--color-encre);
+        white-space: nowrap;
+    }
+
+    .planning-scale__day {
+        grid-row: 2;
+        grid-column: span 2;
+        display: flex;
+        flex-direction: column;
+        padding: 0.125rem 0;
+        border-left: 1px solid var(--color-bordure);
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    .planning-scale__half {
+        grid-row: 3;
+        border-left: 1px solid var(--planning-line);
+        color: var(--color-texte-discret);
+    }
+
+    .planning-scale__half:nth-child(odd) {
+        border-left-color: var(--color-bordure);
+    }
+
+    .planning-scale__day.is-weekend,
+    .planning-scale__half.is-weekend {
+        background-color: var(--color-fond-alt);
+    }
+
+    .planning-scale__day.is-today,
+    .planning-scale__half.is-today {
+        background-color: var(--planning-today);
+        font-weight: 700;
+        color: var(--color-encre);
+    }
+
+    .planning-scale__day.is-today {
+        box-shadow: inset 0 -3px 0 var(--color-marque);
+    }
+
+    /* Corps : fond commun (demi-journées, week-ends, jour courant) */
+    .planning-body {
+        position: relative;
+    }
+
+    .planning-background {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--planning-label-width);
+        display: grid;
+        grid-template-columns: repeat(var(--planning-columns), var(--planning-column-width));
+        pointer-events: none;
+    }
+
+    .planning-background > div {
+        border-left: 1px solid var(--planning-line);
+    }
+
+    .planning-background > .is-morning {
+        border-left-color: var(--color-bordure);
+    }
+
+    .planning-background > .is-weekend {
+        background-color: var(--color-fond-alt);
+    }
+
+    .planning-background > .is-today {
+        background-color: var(--planning-today);
+    }
+
+    .planning-rows {
+        position: relative;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    /* Ligne d'un OF */
+    .planning-row {
+        display: flex;
+        border-bottom: 1px solid var(--color-bordure);
+    }
+
+    .planning-row__label {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: var(--planning-label-width);
+        min-width: 0;
+        padding: 0.25rem 0.75rem;
+        background-color: var(--color-fond);
+        border-right: 1px solid var(--color-bordure);
+    }
+
+    .planning-row__number {
+        overflow: hidden;
+        font-weight: 600;
+        color: var(--color-encre);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .planning-row__description {
+        overflow: hidden;
+        color: var(--color-texte-discret);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .planning-row__completed {
+        align-self: flex-start;
+        padding: 0 0.375rem;
+        border: 1px solid var(--color-texte-discret);
+        border-radius: 2px;
+        font-size: 0.75rem;
+        line-height: 1rem;
+        color: var(--color-texte);
+    }
+
+    .planning-row.is-completed .planning-row__label {
+        background-color: var(--color-fond-alt);
+    }
+
+    .planning-row__track {
+        position: relative;
+        flex: none;
+        width: calc(var(--planning-columns) * var(--planning-column-width));
+        height: calc(var(--tracks, 1) * var(--planning-track-height) + 0.5rem);
+        min-height: 3rem;
+    }
+
+    .planning-row__bars {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    /* Barre d'une opération (lecture seule au lot C) */
+    .planning-bar {
+        position: absolute;
+        top: calc(0.25rem + var(--track) * var(--planning-track-height));
+        left: calc(var(--start) * var(--planning-column-width));
+        width: calc(var(--span) * var(--planning-column-width));
+        height: calc(var(--planning-track-height) - 0.1875rem);
+        display: flex;
+        align-items: center;
+        gap: 0.125rem;
+        padding: 0 0.25rem;
+        overflow: hidden;
+        border: 1px solid rgb(0 0 0 / 0.35);
+        border-radius: 2px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: default;
+    }
+
+    /* Repères de débordement (C-10) : bord pointillé et flèche. */
+    .planning-bar.continues-before {
+        border-left: 2px dashed var(--color-encre);
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+    }
+
+    .planning-bar.continues-after {
+        border-right: 2px dashed var(--color-encre);
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+
+    .planning-bar__name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .planning-bar__marker {
+        flex: none;
+        font-size: 0.625rem;
+    }
+}

@@ -175,6 +175,7 @@ return [
     'attributes' => [
         'code' => 'code de double authentification',
         'color' => 'couleur',
+        'completed' => 'afficher les OF terminés',
         'current_password' => 'mot de passe actuel',
         'description' => 'descriptif',
         'email' => 'adresse e-mail',
@@ -186,6 +187,7 @@ return [
         'recovery_code' => 'code de secours',
         'remember' => 'rester connecté',
         'role' => 'rôle',
+        'start' => 'début de la fenêtre',
         'token' => 'jeton',
     ],
 
