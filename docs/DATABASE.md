@@ -1,6 +1,6 @@
 # Base de données
 
-**Statut : schéma de l'authentification migré le 2026-12-21 (lot 1)** sur `planification_dev` et `planification_test` par les trois migrations `2026_12_21_10000x` (voir « Migrations écrites »). Le schéma de la planification reste à concevoir (phase 4).
+**Statut : schéma de l'authentification migré le 2026-12-21 (lot 1)** sur `planification_dev` et `planification_test` par les trois migrations `2026_12_21_10000x` (voir « Migrations écrites »). **Schéma du lot A de la planification (paramétrage) : prévu, non migré** (section « Planification — lot A (prévu) », conception `specifications/002-lot-a-conception.md`, 2026-12-21). Lots C à F à concevoir.
 
 Source fonctionnelle : `docs/specifications/001-authentification.md` (validée), `docs/decisions/0004-authentification.md` (Fortify), `docs/decisions/0005-configuration-mysql-locale.md` (InnoDB, strict).
 
@@ -191,12 +191,98 @@ Clés étrangères : `actor_id` et `target_user_id` → `users.id`, `ON DELETE R
 
 Purge à 12 mois (C8, critère 21) : tâche planifiée qui supprime **par lots** (`DELETE ... WHERE created_at < :limite ORDER BY id LIMIT 1000`, répété jusqu'à 0 ligne), pour ne pas tenir de verrous longs ni gonfler le journal de transactions sur l'hébergement mutualisé. Elle passe par l'index `created_at`. C'est la seule suppression de données prévue par ce schéma, autorisée par la spécification validée. Le déclenchement sans SSH (tâche planifiée OVH) relève de `devops-ovh`.
 
+## Planification — lot A (prévu)
+
+**Statut : proposé le 2026-12-21, non migré.** Source fonctionnelle : `specifications/002-planification.md` (lot A validé : A1-A9, QA1-QA17, critères A-1 à A-27). Conception : `specifications/002-lot-a-conception.md`.
+
+Vue d'ensemble (relations futures en pointillé, lots D et E) :
+
+```
+operation_types ···< operations.operation_type_id          (lot D, ON DELETE RESTRICT)
+people          ···< affectations personnes.person_id      (lot E, ON DELETE RESTRICT)
+machines        ···< affectations machines.machine_id      (lot E, ON DELETE RESTRICT)
+users ─< audit_logs.actor_id   (auteur des modifications du paramétrage)
+```
+
+Les trois tables : InnoDB, `utf8mb4` / `utf8mb4_unicode_ci` (collation de la connexion, non surchargée par colonne), `id BIGINT UNSIGNED AUTO_INCREMENT`, `created_at` et `updated_at` `TIMESTAMP NULL` (Eloquent). Pas de colonne « créé par » : l'auteur est dans le journal.
+
+### Table `operation_types`
+
+| Colonne | Type MySQL | Null | Défaut | Rôle |
+|---|---|---|---|---|
+| `id` | `BIGINT UNSIGNED` | non | auto | Clé primaire |
+| `name` | `VARCHAR(50)` | non | — | Nom (A6), **unique**, actifs et archivés confondus (A3) |
+| `color` | `VARCHAR(20)` | non | aucun | Clé de palette : `blue`, `green`, `pink`, `sky_blue`, `yellow`, `purple`, `teal`, `gray` (DESIGN_SYSTEM § 7, E16 bis). Énumération PHP `App\Enums\OperationColor` |
+| `archived_at` | `TIMESTAMP` | oui | `NULL` | Date d'archivage (E16). Nulle = actif. Rétablir = remettre à `NULL` (A3) |
+| `created_at`, `updated_at` | `TIMESTAMP` | oui | `NULL` | Horodatages Eloquent |
+
+| Élément | Définition | Justification |
+|---|---|---|
+| `operation_types_name_unique` | `UNIQUE (name)` | A3, A5, QA12 modifiée. Sert aussi le tri par nom (QA10) |
+| `operation_types_color_check` | `CHECK (color IN ('blue','green','pink','sky_blue','yellow','purple','teal','gray'))` | Défense en profondeur, comme `users_role_check` (MySQL ≥ 8.0.16, `DB::statement`, MySQL seulement) |
+
+Pas d'unicité ni d'index sur `color` : couleurs partagées autorisées, pas de limite de types actifs (A7 modifiée). Pas d'index sur `archived_at` : quelques dizaines de lignes.
+
+### Table `people`
+
+| Colonne | Type MySQL | Null | Rôle |
+|---|---|---|---|
+| `id` | `BIGINT UNSIGNED` | non | Clé primaire |
+| `last_name` | `VARCHAR(100)` | non | Nom (E14 ter, A6, QA11) |
+| `first_name` | `VARCHAR(100)` | non | Prénom (E14 ter, A6, QA11) |
+| `created_at`, `updated_at` | `TIMESTAMP` | oui | Horodatages Eloquent |
+
+Aucune contrainte d'unicité : homonymes autorisés (A4). Aucun lien avec `users` (E14 bis). Pas d'index de tri (volume faible). Nom de table `people` : pluriel déduit par Eloquent du modèle `Person`.
+
+### Table `machines`
+
+| Colonne | Type MySQL | Null | Rôle |
+|---|---|---|---|
+| `id` | `BIGINT UNSIGNED` | non | Clé primaire |
+| `name` | `VARCHAR(100)` | non | Nom (A6), **unique** (A4) |
+| `description` | `VARCHAR(255)` | oui | Descriptif libre facultatif (E14 ter, A6). Vide = `NULL` (middleware `ConvertEmptyStringsToNull`) |
+| `created_at`, `updated_at` | `TIMESTAMP` | oui | Horodatages Eloquent |
+
+Index : `machines_name_unique` (`UNIQUE (name)`), qui sert aussi le tri par nom (QA10).
+
+### Unicité insensible à la casse, aux accents et aux espaces
+
+Vérifié en lecture seule sur MySQL 8.3.0 local, collation `utf8mb4_unicode_ci` (`PAD SPACE`) :
+
+- **Couverts par l'index `UNIQUE`** : casse, accents (`Percage` = `Perçage`), formes Unicode composée et décomposée, espaces de fin (y compris insécable).
+- **Non couverts** : espaces de **début**, tabulation de fin. L'application retire les espaces de début et de fin (`Str::trim`, déjà appliqué par le middleware global `TrimStrings`, et répété dans les actions métier) et refuse les caractères de contrôle.
+- **Équivalences surprenantes de la collation** (faux doublons, refus plus stricts que la règle, jamais de doublon accepté) : `ß` = `ss`, `œ` = `oe`, ligatures (`ﬁ` = `fi`), pleine chasse, exposants, espace de largeur nulle ignoré, et **tous les émojis égaux entre eux** (UCA 4.0.0). À l'inverse, `æ`, `ł`, `ø` restent distincts de `ae`, `l`, `o`.
+- Conclusion : fiable pour la règle validée (« comme la collation de la base », QA12 modifiée). Ne pas changer de collation.
+
+### Concurrence du paramétrage (G8, A8, QA9)
+
+- **Dernier enregistrement l'emporte** : aucune colonne de version.
+- Écriture = transaction + relecture de la ligne `FOR UPDATE` (une ligne, durée de quelques millisecondes) + écriture + entrée de journal. Le verrou rend exactes les « anciennes valeurs » journalisées.
+- Ligne absente à la relecture ou à la liaison de route : refus « cet élément n'existe plus » (QA9), pas d'erreur 404 ni 500.
+- Unicité : la contrainte `UNIQUE` tranche la course entre deux créations ou renommages simultanés (erreur 1062) ; l'application traduit `UniqueConstraintViolationException` en message de validation (même schéma que l'e-mail des comptes).
+- Lots D et E : les clés étrangères `RESTRICT` vers ces tables empêcheront, en base, de supprimer un type utilisé ou une ressource affectée, même en cas de course avec une création d'opération ou d'affectation.
+
+### Journal du paramétrage
+
+Aucune modification de `audit_logs`. Codes prévus : `operation_type.created`, `.updated`, `.deleted`, `.restored` (lot A), `operation_type.archived` (lot D) ; `person.created`, `.updated`, `.deleted` ; `machine.created`, `.updated`, `.deleted`. `target_user_id` nul ; `metadata` à plat : `id`, `label`, et pour une modification `<champ>.old` / `<champ>.new` des seuls champs modifiés. Filtre de la page Journal par `event` servi par l'index existant `(event, created_at)`. Purge à 12 mois : la purge existante (`AuditLog::prunable`, sans filtre d'événement) couvre ces entrées.
+
+### Migrations prévues (lot A)
+
+| Ordre | Migration | `down()` |
+|---|---|---|
+| 1 | `create_operation_types_table` (avec la contrainte `CHECK`, MySQL seulement) | Suppression de la table |
+| 2 | `create_people_table` | Suppression de la table |
+| 3 | `create_machines_table` | Suppression de la table |
+
+Créations de tables uniquement : aucune opération destructive sur des données existantes.
+
 ## Données personnelles (RGPD)
 
 | Table | Colonnes concernées | Conservation |
 |---|---|---|
 | `users` | `last_name`, `first_name`, `email` ; indirectement `role`, dates d'activation et de désactivation | Pendant la vie du compte. Comptes désactivés conservés (P9) : **durée non fixée** (Q3) |
-| `audit_logs` | `actor_id`, `target_user_id` (liens vers une personne), `ip_address`, `user_agent`, éventuellement une adresse e-mail saisie (Q5) | **12 mois**, puis purge automatique (C8, validé) |
+| `audit_logs` | `actor_id`, `target_user_id` (liens vers une personne), `ip_address`, `user_agent`, éventuellement une adresse e-mail saisie (Q5) ; à partir du lot A, nom et prénom des personnes du planning dans `metadata` (`label`, `last_name.old/new`, `first_name.old/new`) | **12 mois**, puis purge automatique (C8, validé ; QA15 pour les personnes) |
+| `people` (lot A, prévu) | `last_name`, `first_name` de salariés sans compte (E14 bis) | Jusqu'à la suppression réelle (QA15), elle-même impossible tant que la personne est affectée (G3). Base légale et inscription au registre des traitements : à confirmer par l'utilisateur (QA15) |
 | `sessions` | `user_id`, `ip_address`, `user_agent`, `payload` | Jusqu'à expiration : suppression par le ramasse-miettes de Laravel après la durée d'inactivité ; recréée par le cookie « Rester connecté » au plus 30 jours |
 | `account_activation_tokens`, `password_reset_tokens` | `email` | Jusqu'à usage, nouvel envoi ou purge des jetons expirés (`auth:clear-resets`) |
 | `cache` | Clés de limitation des tentatives de Fortify, construites à partir de l'e-mail et de l'adresse IP | Quelques minutes (durée du blocage, C4) |
@@ -251,6 +337,8 @@ Hypothèses (le nombre d'utilisateurs n'est pas documenté, Q6) : 50 comptes, 10
 | `sessions` | quelques centaines (dont visiteurs et robots, supprimées après la durée d'inactivité) | < 2 Mo |
 | `audit_logs` | environ 125 000 lignes par an, plafonnées à 12 mois | environ 50 à 80 Mo (environ 500 octets par ligne avec quatre index) |
 
+| `operation_types`, `people`, `machines` (lot A, prévu) | quelques dizaines à quelques centaines | négligeable |
+
 Usage normal : moins de 10 % d'une base de 1 Go.
 
 **Risque** : les échecs de connexion sont journalisés. La limitation C4 s'applique par couple e-mail + adresse IP ; une attaque distribuée (adresses et e-mails variés) n'est pas plafonnée. Un million de tentatives représenterait environ 500 Mo, soit la moitié du quota, conservés 12 mois. Pistes, à décider hors de cet agent : limitation globale par adresse IP sur la page de connexion, surveillance de la taille de `audit_logs`, alerte ou purge anticipée des seuls échecs anonymes (ce dernier point touche à la règle des 12 mois et exige une décision de l'utilisateur).
@@ -302,5 +390,5 @@ Ordre proposé :
 
 ## À documenter ici
 
-- Schéma de la planification (phase 4)
+- Schéma de la planification, lots C à F (OF, opérations, affectations, ordre des lignes, verrouillage optimiste des opérations et des OF, G8)
 - Procédure de sauvegarde et de restauration
