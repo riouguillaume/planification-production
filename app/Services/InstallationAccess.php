@@ -10,20 +10,23 @@ use Illuminate\Http\Request;
 /**
  * Accès à la page d'installation (C1, R6, critère 14).
  *
- * La page n'existe (sinon « page introuvable ») que si un jeton est
- * configuré et qu'aucun super administrateur n'existe, quel que soit son
- * état. Le jeton soumis est comparé en temps constant ; les échecs sont
+ * La page n'existe (sinon « page introuvable ») que si un jeton d'au moins
+ * 32 caractères est configuré et qu'aucun super administrateur n'existe,
+ * quel que soit son état. Un jeton trop court, devinable, laisse la page
+ * fermée. Le jeton soumis est comparé en temps constant ; les échecs sont
  * limités par adresse IP.
  */
 class InstallationAccess
 {
+    public const MIN_TOKEN_LENGTH = 32;
+
     private const DECAY_SECONDS = 60;
 
     public function __construct(private readonly RateLimiter $limiter) {}
 
     public function isOpen(): bool
     {
-        return $this->configuredToken() !== ''
+        return strlen($this->configuredToken()) >= self::MIN_TOKEN_LENGTH
             && ! User::query()->where('role', Role::SuperAdmin)->exists();
     }
 

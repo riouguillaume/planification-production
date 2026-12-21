@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Actions\Accounts\DeactivateAccount;
 use App\Models\User;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Cookie;
 use Tests\Concerns\InteractsWithTwoFactor;
@@ -208,6 +210,59 @@ class SessionTest extends TestCase
         );
 
         $user->forceFill(['deactivated_at' => now()])->save();
+
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
+            ->get('/')
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    /**
+     * Session réelle (pilote « database », comme en production) : la
+     * désactivation supprime l'enregistrement de session, le cookie de
+     * session présenté ensuite n'ouvre plus rien (critère 6).
+     */
+    public function test_real_database_session_is_unusable_after_deactivation(): void
+    {
+        config(['session.driver' => 'database']);
+
+        $admin = User::factory()->withTwoFactor()->admin()->create();
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->submitPassword($user);
+        $sessionCookie = $this->sessionCookie(
+            $this->submitTwoFactor(['code' => $this->currentOtp($user)])->headers->getCookies()
+        );
+        $this->assertSame(1, DB::table('sessions')->where('user_id', $user->id)->count());
+
+        // Le cookie de session seul rouvre bien la session.
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($sessionCookie->getName(), $sessionCookie->getValue())
+            ->get('/')
+            ->assertOk();
+        $this->assertAuthenticatedAs($user);
+
+        app(DeactivateAccount::class)($user, $admin);
+        $this->assertSame(0, DB::table('sessions')->where('user_id', $user->id)->count());
+
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($sessionCookie->getName(), $sessionCookie->getValue())
+            ->get('/')
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    /**
+     * D4 : un jeton « Rester connecté » sans date d'émission (donnée
+     * antérieure ou altérée) est refusé.
+     */
+    public function test_remember_cookie_without_issue_date_is_refused(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $cookie = $this->rememberedLogin($user);
+
+        DB::table('users')->where('id', $user->id)->update(['remember_token_issued_at' => null]);
 
         $this->startNewBrowserSession();
         $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())

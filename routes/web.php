@@ -15,6 +15,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InstallationController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Http\Controllers\PasswordController;
 
 // Les routes de connexion, de double authentification et de mot de passe
 // sont déclarées par Laravel Fortify (config/fortify.php).
@@ -46,6 +47,14 @@ Route::middleware('auth')->group(function () {
     // Sécurité de son propre compte (R7, R8). Les actions sensibles exigent
     // le mot de passe actuel ou une confirmation récente (C5).
     Route::get('/user/security', [SecurityController::class, 'show'])->name('account.security');
+
+    // Changement de son mot de passe (R8) : route de Fortify redéclarée à
+    // l'identique (même URI, même nom, même contrôleur), déclarée après
+    // celles de Fortify et donc prioritaire, pour limiter les tentatives
+    // sur le mot de passe actuel (audit F6).
+    Route::put('/user/password', [PasswordController::class, 'update'])
+        ->middleware('throttle:6,1')
+        ->name('user-password.update');
     Route::delete('/user/other-sessions', [OtherSessionsController::class, 'destroy'])
         ->middleware('password.confirm')
         ->name('account.other-sessions.destroy');

@@ -6,6 +6,7 @@ use App\Enums\AuditEvent;
 use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\InstallationAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\InteractsWithTwoFactor;
@@ -40,6 +41,21 @@ class InstallationPageTest extends TestCase
         }
 
         $this->assertSame(0, User::query()->count());
+    }
+
+    public function test_page_is_not_found_with_a_token_shorter_than_32_characters(): void
+    {
+        $this->assertSame(32, InstallationAccess::MIN_TOKEN_LENGTH);
+
+        $short = str_repeat('a', 31);
+        config(['installation.token' => $short]);
+
+        $this->get(route('installation.create'))->assertNotFound();
+        $this->install(['token' => $short])->assertNotFound();
+        $this->assertSame(0, User::query()->count());
+
+        config(['installation.token' => str_repeat('a', 32)]);
+        $this->get(route('installation.create'))->assertOk();
     }
 
     public function test_installation_token_is_empty_in_env_example(): void

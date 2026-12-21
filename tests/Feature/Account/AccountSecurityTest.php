@@ -52,6 +52,32 @@ class AccountSecurityTest extends TestCase
         $this->assertSame(1, AuditLog::query()->where('event', AuditEvent::PasswordChanged)->where('target_user_id', $user->id)->count());
     }
 
+    /**
+     * Audit F6 : les tentatives sur le mot de passe actuel sont limitées
+     * (6 par minute), sans changer la réponse des tentatives autorisées.
+     */
+    public function test_password_change_attempts_are_limited(): void
+    {
+        $user = $this->accountWithRole(Role::User);
+
+        for ($i = 1; $i <= 6; $i++) {
+            $this->actingAs($user)->from(route('account.security'))->put(route('user-password.update'), [
+                'current_password' => 'mauvais-mot-de-passe',
+                'password' => 'un-nouveau-mot-de-passe-solide',
+                'password_confirmation' => 'un-nouveau-mot-de-passe-solide',
+            ])->assertRedirect(route('account.security'))
+                ->assertSessionHasErrorsIn('updatePassword', 'current_password');
+        }
+
+        $this->actingAs($user)->from(route('account.security'))->put(route('user-password.update'), [
+            'current_password' => UserFactory::PASSWORD,
+            'password' => 'un-nouveau-mot-de-passe-solide',
+            'password_confirmation' => 'un-nouveau-mot-de-passe-solide',
+        ])->assertTooManyRequests();
+
+        $this->assertTrue(Hash::check(UserFactory::PASSWORD, $user->fresh()->password));
+    }
+
     public function test_regenerating_recovery_codes_shows_them_once_and_is_journaled(): void
     {
         $user = $this->accountWithRole(Role::User);
