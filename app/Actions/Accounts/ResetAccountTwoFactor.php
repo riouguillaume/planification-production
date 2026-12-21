@@ -43,14 +43,7 @@ class ResetAccountTwoFactor
                 throw AccountActionRefused::notActivated();
             }
 
-            $account->forceFill([
-                'two_factor_secret' => null,
-                'two_factor_recovery_codes' => null,
-                'two_factor_confirmed_at' => null,
-                'password' => null,
-            ])->save();
-
-            $this->closeSessions->terminate($account);
+            $this->clearTwoFactor($account, invalidatePassword: true);
 
             // Remplace tout lien de réinitialisation déjà émis.
             $token = Password::broker('users')->createToken($account);
@@ -62,5 +55,40 @@ class ResetAccountTwoFactor
         });
 
         $this->notifier->send($account, new TwoFactorResetNotification($token));
+    }
+
+    /**
+     * Dernier recours exécuté sur le serveur (P5 bis, commande
+     * app:reset-two-factor), par exemple pour un super administrateur qui a
+     * perdu son téléphone et ses codes de secours : TOTP effacé, sessions
+     * fermées, journalisé sans auteur. Le mot de passe est conservé, R5 ne
+     * visant que la réinitialisation par un administrateur dans l'application.
+     */
+    public function fromServer(User $target): void
+    {
+        DB::transaction(function () use ($target): void {
+            $account = User::query()->lockForUpdate()->findOrFail($target->getKey());
+
+            $this->clearTwoFactor($account, invalidatePassword: false);
+
+            $this->logger->record(AuditEvent::TwoFactorReset, null, $account, ['source' => 'console']);
+        });
+    }
+
+    private function clearTwoFactor(User $account, bool $invalidatePassword): void
+    {
+        $account->forceFill([
+            'two_factor_secret' => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => null,
+        ]);
+
+        if ($invalidatePassword) {
+            $account->forceFill(['password' => null]);
+        }
+
+        $account->save();
+
+        $this->closeSessions->terminate($account);
     }
 }

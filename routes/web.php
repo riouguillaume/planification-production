@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Auth\AccountActivationController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InstallationController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/activate-account', [AccountActivationController::class, 'store'])
         ->middleware('throttle:6,1')
         ->name('account.activation.store');
+
+    // Page d'installation : premier super administrateur (C1, critère 14).
+    // « Page introuvable » sans jeton configuré ou dès qu'un super
+    // administrateur existe ; le jeton est soumis dans le formulaire.
+    Route::get('/installation', [InstallationController::class, 'create'])->name('installation.create');
+    Route::post('/installation', [InstallationController::class, 'store'])->name('installation.store');
 });
 
 Route::middleware('auth')->group(function () {
