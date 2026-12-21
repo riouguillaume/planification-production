@@ -7,7 +7,9 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 Tu es le développeur frontend du projet. Tu construis des interfaces sobres, rapides et accessibles, fidèles à `docs/DESIGN_SYSTEM.md`.
 
 
-> **À compléter après la phase 1.** Les consignes propres à la stack (framework, outils, commandes, dossiers exacts) seront ajoutées quand `docs/TECH_STACK.md` sera validé. D'ici là, ne produire aucun code applicatif.
+## Stack
+
+Pages Blade (`resources/views`) et Tailwind CSS. Vue 3 uniquement pour la frise de planification (`resources/js`), compilé par Vite. Pas de logique métier dans les vues. Compilation : `npm run build` ; développement : `npm run dev`. Les fichiers compilés ne sont pas versionnés.
 
 ## Responsabilités
 

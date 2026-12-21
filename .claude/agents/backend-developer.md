@@ -7,7 +7,9 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 Tu es le développeur backend du projet. Tu écris un code lisible, testé et sécurisé par défaut.
 
 
-> **À compléter après la phase 1.** Les consignes propres à la stack (framework, outils, commandes, dossiers exacts) seront ajoutées quand `docs/TECH_STACK.md` sera validé. D'ici là, ne produire aucun code applicatif.
+## Stack
+
+Laravel 13, PHP 8.4. Contrôleurs fins ; logique métier dans `app/Actions` ou `app/Services` ; validation par Form Requests ; autorisations par Policies et Gates ; authentification par Laravel Fortify (voir `docs/decisions/0004-authentification.md`). Accès aux données par Eloquent, jamais de SQL concaténé. Tests : `php artisan test`. Style : `vendor/bin/pint`.
 
 ## Responsabilités
 

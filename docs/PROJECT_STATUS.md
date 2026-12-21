@@ -1,27 +1,29 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-21 (session 001)
+Dernière mise à jour : 2026-12-21 (session 001, conversation de cadrage)
 
 ## Phase courante
 
-Phase 2 (organisation de Claude) menée en premier à la demande de l'utilisateur. Phases 0 et 1 encore ouvertes.
+Phase 3 (environnement de développement local) à réaliser. Première fonctionnalité choisie par l'utilisateur : authentification avec double authentification, en cours de spécification.
 
 ## Terminé
 
-- Socle documentaire, agents et commandes rédigés (session 001).
+- Phase 0 : audit OVH (offre Perso, PHP 8.0 obsolète, 5 bases disponibles), WampServer 3.3.5 identifié.
+- Phase 1 : **stack validée** le 2026-12-21, Laravel 13, PHP 8.4, MySQL, Blade, Tailwind CSS, Vue 3 pour la frise (ADR 0003).
+- Phase 2 : socle documentaire, agents et commandes en place ; `/debut-session` vérifié dans Claude Code. Agents backend, frontend, base et QA complétés pour Laravel.
+- Dépôt Git initialisé, premier commit `88477d3`.
+- Aperçu du besoin recueilli avec une première maquette.
+- Authentification : trois décisions prises (comptes créés par un administrateur, TOTP, obligatoire pour tous), ADR 0004.
 
 ## En cours
 
-- Phase 0 : audit de l'hébergement OVHcloud (partiel, voir `HOSTING_OVH.md`).
-- Phase 2 : mise en place dans le dépôt et vérification dans Claude Code.
+- Spécification `specifications/001-authentification.md` : propositions P1 à P11 et six questions en attente de validation.
 
 ## Restant
 
-- Phase 0 : compléter l'audit OVH, l'audit du poste Windows.
-- Phase 1 : comparatif d'architectures et validation de la stack.
-- Phase 3 : environnement de développement local.
-- Phase 4 : cahier des charges.
-- Phase 5 : développement.
+- Phase 3 : PHP 8.4 sous WampServer, Composer, Node.js, VirtualHost, création du squelette Laravel (`DEV_ENVIRONMENT.md`).
+- Phase 4 : cahier des charges détaillé de la planification.
+- Phase 5 : développement, en commençant par l'authentification.
 
 ## Fonctionnalités applicatives
 
@@ -29,11 +31,22 @@ Aucune. Aucun code applicatif n'existe.
 
 ## Blocages
 
-- Offre OVH exacte, version de PHP, caractéristiques MySQL et disponibilité du SSH non confirmées.
-- Installation de Claude Code sur le poste Windows non confirmée.
+- Squelette Laravel non créé. Outils prêts : PHP 8.3.6, Composer 2.11.4, Node.js 24, Git.
+- Spécification d'authentification non validée.
+
+## Inconnues non bloquantes
+
+- Offre OVH : rester en Perso ou passer en Pro (à trancher avant la mise en production).
+- Version de MySQL des bases OVH ; domaine cible ; onglet « Mes sites ».
+- Hypothèses H1 à H5 de l'aperçu du besoin non confirmées.
+
+## Point de vigilance
+
+Deux intervenants écrivent dans ce dépôt : la conversation de cadrage et Claude Code sur le poste. Ne pas les faire travailler en même temps sur les mêmes fichiers.
 
 ## Prochaine action recommandée
 
-1. Initialiser le dépôt Git et faire le premier commit.
-2. Vérifier dans Claude Code que les agents et les commandes sont détectés.
-3. Fournir les captures OVH manquantes (Informations générales, Bases de données, Mes sites).
+1. Installer les prérequis de `DEV_ENVIRONMENT.md` et en donner les versions.
+2. Répondre aux questions de `specifications/001-authentification.md` et valider les propositions.
+3. Commiter la documentation.
+4. Dans Claude Code : `/debut-session`, création du squelette Laravel, puis `/fonctionnalite` sur l'authentification.

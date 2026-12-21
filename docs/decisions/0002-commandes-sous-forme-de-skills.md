@@ -1,7 +1,7 @@
 # 0002 — Commandes personnalisées sous forme de skills
 
 - Date : 2026-12-21
-- Statut : Proposée (à valider par l'utilisateur)
+- Statut : Acceptée (validée par l'utilisateur le 2026-12-21, session 002)
 
 ## Contexte
 
@@ -32,3 +32,7 @@ Solution 2. Les commandes s'invoquent de la même façon (`/debut-session`).
 - Les commandes de session portent `disable-model-invocation: true` : elles ne se lancent que sur demande explicite.
 
 Source : https://code.claude.com/docs/en/slash-commands
+
+## Vérification
+
+Session 002 (2026-12-21) : `/debut-session` s'exécute bien comme skill dans Claude Code sur le poste de l'utilisateur.

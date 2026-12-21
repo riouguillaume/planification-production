@@ -2,22 +2,31 @@
 
 ## À faire maintenant
 
-- [ ] Initialiser le dépôt Git et faire le premier commit
-- [ ] Vérifier la détection des agents et des commandes dans Claude Code
-- [ ] OVH : capture « Informations générales » (offre, version PHP, espace disque, options)
-- [ ] OVH : capture « Bases de données » (type, version, taille, nombre restant)
-- [ ] OVH : capture « Mes sites » (sites existants sur l'hébergement)
-- [ ] OVH : activer SFTP à la place du FTP en clair
-- [ ] Confirmer le domaine ou sous-domaine cible de l'application
-- [ ] Estimer le nombre d'utilisateurs simultanés
-- [ ] Poste Windows : relever les outils installés (PHP, Composer, Node.js, WSL2, Docker)
+- [ ] Créer le squelette Laravel 13 dans le dépôt (Claude Code), les bases locales de développement et de test, et le VirtualHost WampServer
+- [ ] WampServer : mettre Apache sur PHP 8.3.6, comme le terminal
+- [ ] Répondre aux six questions de `specifications/001-authentification.md` et valider les propositions P1 à P11
+- [ ] Commiter la documentation produite depuis le premier commit
 
 ## Ensuite
 
-- [ ] Phase 1 : comparatif d'architectures compatibles avec l'hébergement
+- [ ] Avant la mise en production : installer PHP 8.4 en local, relancer les tests, puis relever l'hébergement
+
+- [ ] Développer l'authentification selon la spécification 001
+- [ ] Confirmer ou corriger les hypothèses H1 à H5 de `specifications/000-apercu-du-besoin.md`
+- [ ] Phase 4 : cahier des charges de la planification
+- [ ] Choisir la bibliothèque de frise par un prototype comparatif (ADR à rédiger)
+- [ ] OVH : trancher Perso ou Pro ; relever la version de MySQL ; capture « Mes sites » ; domaine cible
+- [ ] OVH : relever PHP 8.0 vers 8.4 après vérification des sites existants ; activer SFTP
 - [ ] Décider du dépôt distant (GitHub privé ou autre)
-- [ ] Compléter les agents dépendants de la stack (backend, frontend, base, QA, DevOps)
+- [ ] Compléter l'agent `devops-ovh` avec la procédure de déploiement Laravel
 
 ## Terminé
 
-- [x] Rédaction du socle documentaire, des agents et des commandes (session 001)
+- [x] Socle documentaire, agents et commandes
+- [x] Dépôt Git et premier commit `88477d3`
+- [x] Vérification de `/debut-session` dans Claude Code
+- [x] Audit OVH (onglets « Informations générales » et « FTP-SSH »)
+- [x] Première maquette et aperçu du besoin
+- [x] Phase 1 : comparatif et validation de la stack (Laravel 13)
+- [x] Décisions d'authentification : comptes par administrateur, TOTP obligatoire pour tous
+- [x] Agents backend, frontend, base et QA complétés pour Laravel

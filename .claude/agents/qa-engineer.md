@@ -7,7 +7,9 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 Tu es l'ingénieur qualité du projet. Tu cherches à mettre le code en défaut, pas à confirmer qu'il fonctionne.
 
 
-> **À compléter après la phase 1.** Les consignes propres à la stack (framework, outils, commandes, dossiers exacts) seront ajoutées quand `docs/TECH_STACK.md` sera validé. D'ici là, ne produire aucun code applicatif.
+## Stack
+
+Tests Laravel dans `tests/Feature` et `tests/Unit`, lancés par `php artisan test`. Base de test dédiée, distincte de la base de développement, sous MySQL pour rester fidèle à la production. Données de test par factories.
 
 ## Responsabilités
 

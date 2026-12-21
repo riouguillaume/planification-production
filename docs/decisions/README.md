@@ -7,4 +7,6 @@ Une décision n'est jamais modifiée après acceptation : si elle change, un nou
 | N° | Titre | Statut |
 |---|---|---|
 | 0001 | Mémoire documentaire dans le dépôt | Acceptée |
-| 0002 | Commandes personnalisées sous forme de skills | Proposée |
+| 0002 | Commandes personnalisées sous forme de skills | Acceptée |
+| 0003 | Stack technique | Acceptée |
+| 0004 | Authentification et double authentification | Acceptée (moyen technique proposé) |

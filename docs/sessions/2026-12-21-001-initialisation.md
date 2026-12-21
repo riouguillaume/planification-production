@@ -24,10 +24,12 @@ Aucun.
 - ADR 0002 : commandes sous forme de skills plutôt que `.claude/commands/` (proposée, à valider).
 - Ordre des phases modifié par l'utilisateur : phase 2 avant la fin des phases 0 et 1.
 - Emplacement du projet : `C:\Projets\planification-production`.
+- Environnement de développement local : WampServer sur le poste Windows (décision de l'utilisateur).
 
 ## Informations recueillies
 
-- Hébergement : mutualisé OVHcloud, service damsteel.fr.
+- Hébergement : mutualisé OVHcloud, service damsteel.fr, offre Perso, PHP 8.0 (obsolète), 5 bases disponibles, aucune créée.
+- WampServer 3.3.5 installé sur le poste.
 - Abonnement Claude : Max.
 - Git 2.55.0 installé sur le poste Windows.
 
@@ -38,17 +40,19 @@ Aucun.
 
 ## Problèmes rencontrés
 
-- Le dossier cible n'existait pas encore sur le poste : les fichiers ont été préparés hors du poste et livrés en archive.
+- Le dossier cible n'existait pas encore sur le poste : les fichiers ont été préparés hors du poste et livrés en archive, puis extraits par l'utilisateur.
+- En fin de session, l'utilisateur a donné à la conversation un accès direct au dossier du projet : les fichiers sont désormais écrits sans manipulation de sa part.
 
 ## Problèmes non résolus
 
 - Audit OVH incomplet (voir `docs/HOSTING_OVH.md`, section « Inconnu »).
 - Présence de Claude Code sur le poste Windows non confirmée.
-- Dépôt Git non initialisé, aucun commit.
+- Modifications de documentation postérieures au premier commit `88477d3` non commitées.
+- Aperçu du besoin non encore fourni.
 
 ## Prochaine étape
 
-Initialiser le dépôt, faire le premier commit, puis vérifier dans Claude Code que les agents et les commandes sont détectés.
+Recueillir l'aperçu du besoin (captures et réponses courtes), clore la phase 0, puis mener la phase 1.
 
 ## Consignes de reprise
 
@@ -59,5 +63,5 @@ Initialiser le dépôt, faire le premier commit, puis vérifier dans Claude Code
 ## Message de commit proposé
 
 ```
-chore: initialiser le socle documentaire et la configuration Claude Code
+docs: compléter l'audit OVH et préparer le recueil du besoin
 ```

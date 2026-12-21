@@ -6,7 +6,7 @@ Instructions permanentes du projet. Ce fichier reste court : le détail vit dans
 
 Application web professionnelle de planification de production industrielle.
 Hébergement cible : mutualisé OVHcloud, base MySQL (voir `docs/HOSTING_OVH.md`).
-**La stack technique n'est pas figée** tant que `docs/TECH_STACK.md` ne porte pas le statut « Validée ».
+Stack validée : Laravel 13, PHP 8.4, MySQL, pages Blade, Tailwind CSS, composant Vue 3 pour la frise de planification (`docs/TECH_STACK.md`). Développement local sous WampServer (`docs/DEV_ENVIRONMENT.md`).
 Phase et état courants : `docs/PROJECT_STATUS.md`.
 
 ## Communication
@@ -77,6 +77,7 @@ Ne lire que ce qui sert à la tâche en cours.
 | Phases et jalons | `docs/ROADMAP.md` |
 | Contraintes d'hébergement | `docs/HOSTING_OVH.md` |
 | Stack et architecture | `docs/TECH_STACK.md`, `docs/ARCHITECTURE.md` |
+| Environnement local | `docs/DEV_ENVIRONMENT.md` |
 | Données | `docs/DATABASE.md` |
 | Règles métier | `docs/BUSINESS_RULES.md`, `docs/specifications/` |
 | Interface | `docs/DESIGN_SYSTEM.md` |
@@ -92,7 +93,9 @@ Ne lire que ce qui sert à la tâche en cours.
 - Logique métier séparée de l'interface. Configuration et gestion des erreurs centralisées.
 - Simplicité d'abord (KISS, DRY) : pas d'abstraction sans besoin réel.
 - Le code doit rester compréhensible par un développeur qui reprendrait le projet dans plusieurs années.
-- Les conventions propres à la stack seront ajoutées ici après la phase 1.
+- Laravel : contrôleurs fins ; logique métier dans `app/Actions` ou `app/Services` ; validation par Form Requests ; autorisations par Policies ; aucune requête SQL concaténée.
+- Avant de proposer un commit : `php artisan test` et `vendor/bin/pint --test`.
+- Jamais `migrate:fresh`, `migrate:reset`, `migrate:refresh` ni `db:wipe` sans autorisation explicite.
 
 ## Git (résumé)
 

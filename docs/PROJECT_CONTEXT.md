@@ -15,6 +15,7 @@ Moderne, intuitive, performante, sécurisée, maintenable, évolutive, modulaire
 - Solution autonome : aucun service externe payant sans justification et validation.
 - Projet maintenu principalement par une personne, développé avec Claude sur plusieurs mois.
 - Poste de développement sous Windows 11.
+- Développement local sous WampServer (Apache, PHP, MySQL) sur ce poste, décision de l'utilisateur du 2026-12-21. Conséquence : le backend sera en PHP ; la phase 1 compare des architectures PHP. Les versions de PHP et de MySQL de WampServer doivent être alignées sur celles de l'hébergement OVH.
 - Plusieurs utilisateurs peuvent modifier la planification en même temps : la gestion de la concurrence est un sujet de conception à part entière.
 
 ## Périmètre fonctionnel
