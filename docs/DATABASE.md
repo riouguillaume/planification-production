@@ -1,6 +1,6 @@
 # Base de données
 
-**Statut : schéma de l'authentification proposé le 2026-12-21, non migré.** Aucune migration n'est encore écrite pour ce schéma ; la base de développement contient seulement les trois migrations Laravel par défaut. Le schéma de la planification reste à concevoir (phase 4).
+**Statut : schéma de l'authentification migré le 2026-12-21 (lot 1)** sur `planification_dev` et `planification_test` par les trois migrations `2026_12_21_10000x` (voir « Migrations écrites »). Le schéma de la planification reste à concevoir (phase 4).
 
 Source fonctionnelle : `docs/specifications/001-authentification.md` (validée), `docs/decisions/0004-authentification.md` (Fortify), `docs/decisions/0005-configuration-mysql-locale.md` (InnoDB, strict).
 
@@ -66,6 +66,7 @@ users.email ··· account_activation_tokens.email
 | `activated_at` | `TIMESTAMP` | oui | `NULL` | Date à laquelle l'utilisateur a choisi son mot de passe via le lien d'activation |
 | `deactivated_at` | `TIMESTAMP` | oui | `NULL` | Date de désactivation (P9). Nulle = compte non désactivé |
 | `deactivated_by` | `BIGINT UNSIGNED` | oui | `NULL` | Auteur de la désactivation, FK `users.id` |
+| `anonymized_at` | `TIMESTAMP` | oui | `NULL` | Date d'anonymisation du nom, du prénom et de l'e-mail, 12 mois après la désactivation (décision Q3). Nulle = non anonymisé |
 | `two_factor_secret` | `TEXT` | oui | `NULL` | Secret TOTP, chiffré par Fortify (clé `APP_KEY`) |
 | `two_factor_recovery_codes` | `TEXT` | oui | `NULL` | Codes de secours, liste JSON chiffrée par Fortify |
 | `two_factor_confirmed_at` | `TIMESTAMP` | oui | `NULL` | Confirmation du TOTP par un premier code (P4). Nulle = accès limité à l'activation du TOTP (critère 2) |
@@ -170,7 +171,7 @@ Codes d'événement issus de P10 (seuls ceux-là sont exigés par la spécificat
 | `user.deactivated` | Désactivation de compte |
 | `user.role_changed` | Changement de rôle |
 
-D'autres événements seraient utiles (voir Q4) ; ils ne sont pas ajoutés sans décision.
+Codes ajoutés après les décisions Q4, R3, R5, R8 et Q8 (liste complète dans `App\Enums\AuditEvent`) : `user.activated`, `auth.password_reset`, `two_factor.recovery_code_used`, `user.sessions_closed` (R7, à distance ou ses propres autres sessions), `installation.completed`, `user.activation_link_resent`, `user.updated` (R3), `user.password_invalidated` (R5), `auth.password_changed` et `two_factor.recovery_codes_regenerated` (R8), `user.reactivated` (Q8). La reconnexion par « Rester connecté » (R9) utilise `auth.login_succeeded` avec `metadata.remembered = true`.
 
 Interdit dans `metadata`, `user_agent` et tout champ du journal : mot de passe (même erroné), jeton d'activation ou de réinitialisation, secret ou code TOTP, code de secours, contenu de session, `remember_token`.
 
@@ -253,7 +254,17 @@ Usage normal : moins de 10 % d'une base de 1 Go.
 
 **Risque** : les échecs de connexion sont journalisés. La limitation C4 s'applique par couple e-mail + adresse IP ; une attaque distribuée (adresses et e-mails variés) n'est pas plafonnée. Un million de tentatives représenterait environ 500 Mo, soit la moitié du quota, conservés 12 mois. Pistes, à décider hors de cet agent : limitation globale par adresse IP sur la page de connexion, surveillance de la taille de `audit_logs`, alerte ou purge anticipée des seuls échecs anonymes (ce dernier point touche à la règle des 12 mois et exige une décision de l'utilisateur).
 
-## Migrations à prévoir (non écrites)
+## Migrations écrites (lot 1, 2026-12-21)
+
+| Fichier | Contenu |
+|---|---|
+| `2026_12_21_100000_adapt_users_table_for_authentication.php` | Supprime `name` et `email_verified_at` (autorisé par l'utilisateur, table vide) ; ajoute `last_name`, `first_name`, `role`, les trois colonnes TOTP, `activated_at`, `deactivated_at`, `deactivated_by` (FK `RESTRICT`), `anonymized_at` ; `password` rendu nullable ; index `(role, deactivated_at)` ; contrainte `users_role_check` (MySQL seulement). `down()` : inverse, `name` recréée nullable. |
+| `2026_12_21_100001_create_account_activation_tokens_table.php` | Table des jetons d'activation. |
+| `2026_12_21_100002_create_audit_logs_table.php` | Journal d'audit, quatre index et deux FK `RESTRICT`, sans colonne e-mail (Q5). |
+
+La migration des colonnes TOTP de Fortify et celle de la table des passkeys n'ont pas été publiées. Réactivation (Q8) : aucune colonne dédiée, `deactivated_at` et `deactivated_by` sont remis à `NULL` ; l'historique reste dans le journal. Réversibilité vérifiée par le test `tests/Feature/Database/AuthenticationMigrationsTest.php` (base de test).
+
+## Migrations à prévoir (texte d'origine de la conception)
 
 Choix pour la table `users` : **ajouter une migration**, ne pas modifier `0001_01_01_000000_create_users_table`.
 

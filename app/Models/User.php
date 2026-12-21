@@ -2,20 +2,43 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Laravel\Fortify\TwoFactorAuthenticatable;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+/**
+ * Compte utilisateur (spécification 001, docs/DATABASE.md).
+ *
+ * Le rôle et les dates (activation, désactivation, anonymisation, TOTP) ne
+ * sont pas assignables en masse : ils ne changent que par des actions métier.
+ *
+ * @property int $id
+ * @property string $last_name
+ * @property string $first_name
+ * @property string $email
+ * @property Role $role
+ * @property string|null $password
+ * @property Carbon|null $activated_at
+ * @property Carbon|null $deactivated_at
+ * @property int|null $deactivated_by
+ * @property Carbon|null $anonymized_at
+ * @property Carbon|null $two_factor_confirmed_at
+ */
+#[Fillable(['last_name', 'first_name', 'email'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
     /**
      * Get the attributes that should be cast.
@@ -25,8 +48,70 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
+            'role' => Role::class,
             'password' => 'hashed',
+            'activated_at' => 'datetime',
+            'deactivated_at' => 'datetime',
+            'anonymized_at' => 'datetime',
+            'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * L'adresse est enregistrée en minuscules (cohérence avec la clé de
+     * limitation des tentatives de Fortify et l'unicité en base).
+     *
+     * @return Attribute<string, string>
+     */
+    protected function email(): Attribute
+    {
+        return Attribute::make(set: fn (string $value) => Str::lower(trim($value)));
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function deactivatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deactivated_by');
+    }
+
+    public function fullName(): string
+    {
+        return $this->first_name.' '.$this->last_name;
+    }
+
+    /**
+     * Le compte a été activé par son titulaire (mot de passe choisi).
+     */
+    public function isActivated(): bool
+    {
+        return $this->activated_at !== null;
+    }
+
+    /**
+     * Le compte n'est pas désactivé.
+     */
+    public function isActive(): bool
+    {
+        return $this->deactivated_at === null;
+    }
+
+    /**
+     * Le compte peut se connecter : activé, non désactivé, avec un mot de passe.
+     */
+    public function canAuthenticate(): bool
+    {
+        return $this->isActivated() && $this->isActive() && $this->password !== null;
+    }
+
+    public function hasConfirmedTwoFactor(): bool
+    {
+        return $this->two_factor_secret !== null && $this->two_factor_confirmed_at !== null;
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === Role::SuperAdmin;
     }
 }
