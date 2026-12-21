@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Enums\Role;
 use App\Http\Middleware\EnforceTwoFactor;
+use App\Models\Person;
 use App\Models\User;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -81,6 +83,48 @@ class TwoFactorEnforcementTest extends TestCase
 
         $this->getJson(route('two-factor.recovery-codes'))->assertForbidden();
         $this->getJson('/')->assertForbidden();
+    }
+
+    /**
+     * Le contrôle TOTP passe avant la liaison des paramètres de route : un
+     * compte sans TOTP confirmé obtient la même réponse pour un identifiant
+     * existant et un identifiant inexistant (pas d'oracle d'existence), sur
+     * les routes du paramétrage (->missing()) et d'administration (404).
+     */
+    public function test_user_without_totp_cannot_probe_identifiers(): void
+    {
+        $admin = User::factory()->state(['role' => Role::SuperAdmin])->create();
+        $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()]);
+
+        $person = Person::factory()->create();
+        $routes = [
+            ['settings.people.edit', $person->id],
+            ['admin.accounts.show', $admin->id],
+        ];
+
+        foreach ($routes as [$name, $existing]) {
+            foreach ([$existing, 999999] as $id) {
+                $this->get(route($name, $id))->assertRedirect(route('two-factor.setup'));
+                $this->getJson(route($name, $id))->assertForbidden();
+            }
+        }
+
+        $this->assertModelExists($person);
+    }
+
+    /**
+     * Même règle pour un compte qui ne peut plus se connecter : la session
+     * est fermée avant toute recherche de l'identifiant.
+     */
+    public function test_inactive_account_cannot_probe_identifiers(): void
+    {
+        $person = Person::factory()->create();
+
+        foreach ([$person->id, 999999] as $id) {
+            $this->actingAs(User::factory()->withTwoFactor()->deactivated()->create())
+                ->get(route('settings.people.edit', $id))
+                ->assertRedirect(route('login'));
+        }
     }
 
     public function test_user_without_totp_can_log_out(): void
