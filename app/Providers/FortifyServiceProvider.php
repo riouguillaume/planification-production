@@ -2,22 +2,35 @@
 
 namespace App\Providers;
 
+use App\Actions\Auth\AuthenticateUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
+use App\Services\LoginRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\LoginRateLimiter as FortifyLoginRateLimiter;
+use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Configuration de Laravel Fortify pour le projet (spécification 001).
+ */
 class FortifyServiceProvider extends ServiceProvider
 {
+    /**
+     * Nombre de codes TOTP soumis par minute pour un couple compte + IP (C4).
+     */
+    public const TWO_FACTOR_ATTEMPTS_PER_MINUTE = 5;
+
     /**
      * Register any application services.
      */
     public function register(): void
     {
-        //
+        // Ajoute la limite par adresse IP seule (R2) au limiteur natif.
+        $this->app->bind(FortifyLoginRateLimiter::class, LoginRateLimiter::class);
     }
 
     /**
@@ -25,11 +38,47 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Fortify::authenticateUsing(fn (Request $request) => app(AuthenticateUser::class)($request));
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
 
+        $this->configureViews();
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * Vues Blade minimales ; leur habillage relève du lot 8.
+     */
+    private function configureViews(): void
+    {
+        Fortify::loginView(fn () => view('auth.login'));
+        Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));
+        Fortify::requestPasswordResetLinkView(fn () => view('auth.forgot-password'));
+        Fortify::resetPasswordView(fn (Request $request) => view('auth.reset-password', ['request' => $request]));
+        Fortify::confirmPasswordView(fn () => view('auth.confirm-password'));
+    }
+
+    /**
+     * Limitation des codes TOTP (C4, critère 17). Les échecs du mot de passe
+     * sont limités par App\Services\LoginRateLimiter.
+     */
+    private function configureRateLimiting(): void
+    {
         RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
+            return Limit::perMinute(self::TWO_FACTOR_ATTEMPTS_PER_MINUTE)
+                ->by($request->session()->get('login.id').'|'.$request->ip())
+                ->response(function (Request $request, array $headers) {
+                    $message = trans('auth.throttle', [
+                        'seconds' => $headers['Retry-After'] ?? 60,
+                        'minutes' => (int) ceil(($headers['Retry-After'] ?? 60) / 60),
+                    ]);
+
+                    if ($request->expectsJson()) {
+                        return response()->json(['message' => $message], Response::HTTP_TOO_MANY_REQUESTS, $headers);
+                    }
+
+                    return redirect()->route('two-factor.login')->withErrors(['code' => $message]);
+                });
         });
     }
 }

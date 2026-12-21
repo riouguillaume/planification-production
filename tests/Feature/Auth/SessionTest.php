@@ -1,0 +1,210 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Cookie;
+use Tests\Concerns\InteractsWithTwoFactor;
+use Tests\TestCase;
+
+/**
+ * Session et cookies : critères 9 et 11 (P7, P7 bis), contrôle du compte
+ * actif à chaque requête (EnsureAccountIsActive).
+ */
+class SessionTest extends TestCase
+{
+    use InteractsWithTwoFactor, RefreshDatabase;
+
+    public function test_forms_are_protected_against_csrf(): void
+    {
+        $this->enableCsrfProtection();
+        $this->withoutExceptionHandling();
+
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->expectException(TokenMismatchException::class);
+
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'x']);
+    }
+
+    public function test_session_cookie_is_http_only_and_same_site(): void
+    {
+        $cookie = $this->sessionCookie($this->get(route('login'))->headers->getCookies());
+
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertSame('lax', $cookie->getSameSite());
+        $this->assertFalse($cookie->isSecure());
+    }
+
+    public function test_session_cookie_is_secure_when_configured(): void
+    {
+        config(['session.secure' => true]);
+
+        $cookie = $this->sessionCookie($this->get(route('login'))->headers->getCookies());
+
+        $this->assertTrue($cookie->isSecure());
+    }
+
+    public function test_session_identifier_is_regenerated_at_login(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->get(route('login'));
+        $before = session()->getId();
+
+        $this->submitPassword($user);
+        $this->submitTwoFactor(['code' => $this->currentOtp($user)]);
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotSame($before, session()->getId());
+    }
+
+    public function test_inactivity_and_remember_durations_are_configured(): void
+    {
+        $this->assertSame(120, config('session.lifetime'));
+        $this->assertFalse((bool) config('session.expire_on_close'));
+        $this->assertSame(43200, config('auth.guards.web.remember'));
+        $this->assertSame(900, config('auth.password_timeout'));
+    }
+
+    public function test_session_expires_after_two_hours_of_inactivity(): void
+    {
+        $handler = $this->app['session']->driver('database')->getHandler();
+        $handler->write('session-de-test', 'donnees');
+
+        $this->travel(119)->minutes();
+        $this->assertSame('donnees', $handler->read('session-de-test'));
+
+        $this->travel(2)->minutes();
+        $this->assertSame('', $handler->read('session-de-test'));
+    }
+
+    public function test_remember_cookie_is_not_set_when_unchecked(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->submitPassword($user);
+        $response = $this->submitTwoFactor(['code' => $this->currentOtp($user)]);
+
+        $this->assertNull($this->recallerCookie($response->headers->getCookies()));
+    }
+
+    public function test_remember_cookie_lasts_thirty_days_and_survives_the_session(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->submitPassword($user, remember: true);
+        $response = $this->submitTwoFactor(['code' => $this->currentOtp($user)]);
+
+        $cookie = $this->recallerCookie($response->headers->getCookies());
+        $this->assertNotNull($cookie);
+        $this->assertEqualsWithDelta(now()->addDays(30)->getTimestamp(), $cookie->getExpiresTime(), 5);
+        $this->assertTrue($cookie->isHttpOnly());
+
+        // Nouvelle session (navigateur rouvert, session expirée) : le cookie reconnecte.
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
+            ->get('/')
+            ->assertOk();
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_without_remember_cookie_a_new_session_is_a_guest(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->submitPassword($user);
+        $this->submitTwoFactor(['code' => $this->currentOtp($user)]);
+        $this->assertAuthenticatedAs($user);
+
+        $this->startNewBrowserSession();
+        $this->get('/')->assertRedirect(route('login'));
+    }
+
+    public function test_deactivated_account_is_logged_out_at_next_request(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $this->actingAs($user)->get('/')->assertOk();
+
+        $user->forceFill(['deactivated_at' => now()])->save();
+
+        $this->get('/')->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_remember_cookie_of_a_deactivated_account_is_rejected(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->submitPassword($user, remember: true);
+        $cookie = $this->recallerCookie(
+            $this->submitTwoFactor(['code' => $this->currentOtp($user)])->headers->getCookies()
+        );
+
+        $user->forceFill(['deactivated_at' => now()])->save();
+
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())
+            ->get('/')
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    /**
+     * Rend au middleware CSRF son comportement réel (désactivé par défaut en test).
+     */
+    private function enableCsrfProtection(): void
+    {
+        $this->app->bind(PreventRequestForgery::class, fn ($app) => new class($app, $app['encrypter']) extends PreventRequestForgery
+        {
+            protected function runningUnitTests()
+            {
+                return false;
+            }
+        });
+    }
+
+    /**
+     * Oublie l'utilisateur en mémoire et vide la session, comme un nouveau navigateur.
+     */
+    private function startNewBrowserSession(): void
+    {
+        Auth::forgetGuards();
+        $this->app['session']->driver()->flush();
+        $this->flushSession();
+    }
+
+    /**
+     * @param  array<int, Cookie>  $cookies
+     */
+    private function sessionCookie(array $cookies): Cookie
+    {
+        foreach ($cookies as $cookie) {
+            if ($cookie->getName() === config('session.cookie')) {
+                return $cookie;
+            }
+        }
+
+        $this->fail('Cookie de session absent.');
+    }
+
+    /**
+     * @param  array<int, Cookie>  $cookies
+     */
+    private function recallerCookie(array $cookies): ?Cookie
+    {
+        $name = Auth::guard('web')->getRecallerName();
+
+        foreach ($cookies as $cookie) {
+            if ($cookie->getName() === $name) {
+                return $cookie;
+            }
+        }
+
+        return null;
+    }
+}

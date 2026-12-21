@@ -41,6 +41,8 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            // Durée du cookie « Rester connecté », en minutes : 30 jours (P7 bis, critère 11).
+            'remember' => 43200,
         ],
     ],
 
@@ -112,6 +114,7 @@ return [
     |
     */
 
-    'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
+    // 15 minutes (C5, critère 18).
+    'password_timeout' => (int) env('AUTH_PASSWORD_TIMEOUT', 900),
 
 ];
