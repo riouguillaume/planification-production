@@ -42,16 +42,27 @@ class AuditLogPageTest extends TestCase
         AuditLog::factory()->create(['event' => AuditEvent::UserReactivated, 'created_at' => now()]);
         AuditLog::factory()->create(['event' => AuditEvent::UserCreated, 'created_at' => now()->subDays(2)]);
 
-        $this->actingAsConfirmed($admin)
+        $page = $this->actingAsConfirmed($admin)
             ->get(route('admin.audit-log.index'))
             ->assertOk()
-            ->assertSee('Compte réactivé')
-            ->assertDontSee('Compte créé')
             ->assertSee('Page suivante');
 
-        $this->actingAsConfirmed($admin)
+        // Les libellés figurent aussi dans le filtre par type d'événement :
+        // seul le tableau est examiné.
+        $this->assertStringContainsString('Compte réactivé', $this->tableBody($page->getContent()));
+        $this->assertStringNotContainsString('Compte créé', $this->tableBody($page->getContent()));
+
+        $page = $this->actingAsConfirmed($admin)
             ->get(route('admin.audit-log.index', ['page' => 2]))
-            ->assertOk()
-            ->assertSee('Compte créé');
+            ->assertOk();
+
+        $this->assertStringContainsString('Compte créé', $this->tableBody($page->getContent()));
+    }
+
+    private function tableBody(string $html): string
+    {
+        $this->assertSame(1, preg_match('#<tbody>(.*?)</tbody>#s', $html, $matches));
+
+        return $matches[1];
     }
 }

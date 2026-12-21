@@ -1,6 +1,6 @@
 # Base de données
 
-**Statut : schéma de l'authentification migré le 2026-12-21 (lot 1)** sur `planification_dev` et `planification_test` par les trois migrations `2026_12_21_10000x` (voir « Migrations écrites »). **Schéma du lot A de la planification (paramétrage) : prévu, non migré** (section « Planification — lot A (prévu) », conception `specifications/002-lot-a-conception.md`, 2026-12-21). Lots C à F à concevoir.
+**Statut : schéma de l'authentification migré le 2026-12-21 (lot 1)** sur `planification_dev` et `planification_test` par les trois migrations `2026_12_21_10000x` (voir « Migrations écrites »). **Schéma du lot A de la planification (paramétrage) : migré le 2026-12-21** sur `planification_dev` (et recréé par les tests sur `planification_test`) par les trois migrations `2026_12_21_11000x` (section « Planification — lot A », conception `specifications/002-lot-a-conception.md`). Lots C à F à concevoir.
 
 Source fonctionnelle : `docs/specifications/001-authentification.md` (validée), `docs/decisions/0004-authentification.md` (Fortify), `docs/decisions/0005-configuration-mysql-locale.md` (InnoDB, strict).
 
@@ -191,9 +191,9 @@ Clés étrangères : `actor_id` et `target_user_id` → `users.id`, `ON DELETE R
 
 Purge à 12 mois (C8, critère 21) : tâche planifiée qui supprime **par lots** (`DELETE ... WHERE created_at < :limite ORDER BY id LIMIT 1000`, répété jusqu'à 0 ligne), pour ne pas tenir de verrous longs ni gonfler le journal de transactions sur l'hébergement mutualisé. Elle passe par l'index `created_at`. C'est la seule suppression de données prévue par ce schéma, autorisée par la spécification validée. Le déclenchement sans SSH (tâche planifiée OVH) relève de `devops-ovh`.
 
-## Planification — lot A (prévu)
+## Planification — lot A
 
-**Statut : proposé le 2026-12-21, non migré.** Source fonctionnelle : `specifications/002-planification.md` (lot A validé : A1-A9, QA1-QA17, critères A-1 à A-27). Conception : `specifications/002-lot-a-conception.md`.
+**Statut : migré le 2026-12-21** (sous-lots A.1 et A.2, branche `feat/planification-parametrage`) sur `planification_dev` ; schéma conforme à la proposition ci-dessous. Production : non déployé. Source fonctionnelle : `specifications/002-planification.md` (lot A validé : A1-A9, QA1-QA17, critères A-1 à A-27). Conception : `specifications/002-lot-a-conception.md`.
 
 Vue d'ensemble (relations futures en pointillé, lots D et E) :
 
@@ -266,15 +266,17 @@ Vérifié en lecture seule sur MySQL 8.3.0 local, collation `utf8mb4_unicode_ci`
 
 Aucune modification de `audit_logs`. Codes prévus : `operation_type.created`, `.updated`, `.deleted`, `.restored` (lot A), `operation_type.archived` (lot D) ; `person.created`, `.updated`, `.deleted` ; `machine.created`, `.updated`, `.deleted`. `target_user_id` nul ; `metadata` à plat : `id`, `label`, et pour une modification `<champ>.old` / `<champ>.new` des seuls champs modifiés. Filtre de la page Journal par `event` servi par l'index existant `(event, created_at)`. Purge à 12 mois : la purge existante (`AuditLog::prunable`, sans filtre d'événement) couvre ces entrées.
 
-### Migrations prévues (lot A)
+### Migrations écrites (lot A)
 
-| Ordre | Migration | `down()` |
+| Ordre | Fichier | `down()` |
 |---|---|---|
-| 1 | `create_operation_types_table` (avec la contrainte `CHECK`, MySQL seulement) | Suppression de la table |
-| 2 | `create_people_table` | Suppression de la table |
-| 3 | `create_machines_table` | Suppression de la table |
+| 1 | `2026_12_21_110000_create_operation_types_table.php` (index `operation_types_name_unique`, contrainte `operation_types_color_check`, MySQL seulement) | Suppression de la table |
+| 2 | `2026_12_21_110001_create_people_table.php` | Suppression de la table |
+| 3 | `2026_12_21_110002_create_machines_table.php` (index `machines_name_unique`) | Suppression de la table |
 
-Créations de tables uniquement : aucune opération destructive sur des données existantes.
+Créations de tables uniquement : aucune opération destructive sur des données existantes. Réversibilité vérifiée par `tests/Feature/Database/SettingsMigrationsTest.php` (retour arrière et rejeu, base de test). Contraintes vérifiées par les tests : refus d'une couleur hors palette par la base, refus par l'index `UNIQUE` des variantes de casse, d'accents et d'espaces de fin (`OperationTypeTest`, `MachineTest`).
+
+Écarts de mise en œuvre par rapport à la conception : aucun sur le schéma. Côté application, le refus des caractères invisibles de mise en forme (`\p{Cf}`, réponse O4) et du texte non UTF-8 s'ajoute à celui des caractères de contrôle (règle `App\Rules\SingleLinePrintableText`) ; le retrait des espaces est appliqué par les modèles (mutateurs `Str::trim`) en plus du middleware `TrimStrings`.
 
 ## Données personnelles (RGPD)
 
@@ -282,7 +284,7 @@ Créations de tables uniquement : aucune opération destructive sur des données
 |---|---|---|
 | `users` | `last_name`, `first_name`, `email` ; indirectement `role`, dates d'activation et de désactivation | Pendant la vie du compte. Comptes désactivés conservés (P9) : **durée non fixée** (Q3) |
 | `audit_logs` | `actor_id`, `target_user_id` (liens vers une personne), `ip_address`, `user_agent`, éventuellement une adresse e-mail saisie (Q5) ; à partir du lot A, nom et prénom des personnes du planning dans `metadata` (`label`, `last_name.old/new`, `first_name.old/new`) | **12 mois**, puis purge automatique (C8, validé ; QA15 pour les personnes) |
-| `people` (lot A, prévu) | `last_name`, `first_name` de salariés sans compte (E14 bis) | Jusqu'à la suppression réelle (QA15), elle-même impossible tant que la personne est affectée (G3). Base légale et inscription au registre des traitements : à confirmer par l'utilisateur (QA15) |
+| `people` (lot A) | `last_name`, `first_name` de salariés sans compte (E14 bis) | Jusqu'à la suppression réelle (QA15), elle-même impossible tant que la personne est affectée (G3). Base légale et inscription au registre des traitements : à confirmer par l'utilisateur (QA15) |
 | `sessions` | `user_id`, `ip_address`, `user_agent`, `payload` | Jusqu'à expiration : suppression par le ramasse-miettes de Laravel après la durée d'inactivité ; recréée par le cookie « Rester connecté » au plus 30 jours |
 | `account_activation_tokens`, `password_reset_tokens` | `email` | Jusqu'à usage, nouvel envoi ou purge des jetons expirés (`auth:clear-resets`) |
 | `cache` | Clés de limitation des tentatives de Fortify, construites à partir de l'e-mail et de l'adresse IP | Quelques minutes (durée du blocage, C4) |
@@ -337,7 +339,7 @@ Hypothèses (le nombre d'utilisateurs n'est pas documenté, Q6) : 50 comptes, 10
 | `sessions` | quelques centaines (dont visiteurs et robots, supprimées après la durée d'inactivité) | < 2 Mo |
 | `audit_logs` | environ 125 000 lignes par an, plafonnées à 12 mois | environ 50 à 80 Mo (environ 500 octets par ligne avec quatre index) |
 
-| `operation_types`, `people`, `machines` (lot A, prévu) | quelques dizaines à quelques centaines | négligeable |
+| `operation_types`, `people`, `machines` (lot A) | quelques dizaines à quelques centaines | négligeable |
 
 Usage normal : moins de 10 % d'une base de 1 Go.
 

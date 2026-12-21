@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\OperationColor;
+use App\Enums\Role;
+use App\Models\AuditLog;
+
+/**
+ * Présentation en français des métadonnées d'une entrée du journal (page
+ * Journal, A-26) : les clés techniques stockées en anglais (« name.old »,
+ * « color.new », « role »...) ne sont jamais affichées brutes lorsqu'elles
+ * sont connues ; une clé inconnue reste affichée telle quelle plutôt que
+ * d'être masquée.
+ *
+ * Pour une modification du paramétrage, les paires « <champ>.old » et
+ * « <champ>.new » sont réunies sur une ligne « Champ : avant → après ».
+ */
+class AuditMetadataFormatter
+{
+    /**
+     * Libellés des clés de métadonnées simples.
+     */
+    private const KEY_LABELS = [
+        'id' => 'Identifiant',
+        'role' => 'Rôle',
+        'from' => 'Ancien rôle',
+        'to' => 'Nouveau rôle',
+        'reason' => 'Motif',
+        'scope' => 'Portée',
+        'source' => 'Origine',
+        'fields' => 'Champs modifiés',
+        'remembered' => 'Session prolongée',
+    ];
+
+    /**
+     * Libellés des champs du paramétrage (clés « <champ>.old / .new »).
+     */
+    private const FIELD_LABELS = [
+        'name' => 'Nom',
+        'color' => 'Couleur',
+        'last_name' => 'Nom',
+        'first_name' => 'Prénom',
+        'description' => 'Descriptif',
+    ];
+
+    /**
+     * Clés dont la valeur est un rôle.
+     */
+    private const ROLE_KEYS = ['role', 'from', 'to'];
+
+    /**
+     * Élément du paramétrage concerné (metadata.label), affiché dans la
+     * colonne de l'élément concerné à défaut de compte.
+     */
+    public function element(AuditLog $entry): ?string
+    {
+        $label = $entry->metadata['label'] ?? null;
+
+        return is_scalar($label) ? (string) $label : null;
+    }
+
+    /**
+     * Détails lisibles, une chaîne par information (sans le libellé de
+     * l'élément, déjà affiché par element()).
+     *
+     * @return list<string>
+     */
+    public function details(AuditLog $entry): array
+    {
+        $lines = [];
+        $changes = [];
+
+        foreach ($entry->metadata ?? [] as $key => $value) {
+            $key = (string) $key;
+
+            if ($key === 'label') {
+                continue;
+            }
+
+            if (preg_match('/^(.+)\.(old|new)$/', $key, $matches) === 1) {
+                $changes[$matches[1]][$matches[2]] = $value;
+
+                continue;
+            }
+
+            $lines[] = (self::KEY_LABELS[$key] ?? $key).' : '.$this->value($key, $value);
+        }
+
+        foreach ($changes as $field => $change) {
+            $lines[] = (self::FIELD_LABELS[$field] ?? $field).' : '
+                .$this->value($field, $change['old'] ?? null).' → '.$this->value($field, $change['new'] ?? null);
+        }
+
+        return $lines;
+    }
+
+    private function value(string $key, mixed $value): string
+    {
+        if ($value === null || $value === '') {
+            return '(vide)';
+        }
+
+        if (is_bool($value)) {
+            return $value ? 'oui' : 'non';
+        }
+
+        if (! is_scalar($value)) {
+            return (string) json_encode($value, JSON_UNESCAPED_UNICODE);
+        }
+
+        if ($key === 'color') {
+            return OperationColor::tryFrom((string) $value)?->label() ?? (string) $value;
+        }
+
+        if (in_array($key, self::ROLE_KEYS, true)) {
+            return Role::tryFrom((string) $value)?->label() ?? (string) $value;
+        }
+
+        return (string) $value;
+    }
+}
