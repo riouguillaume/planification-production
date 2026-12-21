@@ -3,6 +3,8 @@
 use App\Http\Middleware\EnforceTwoFactor;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\TrackUserActivity;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -38,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // web (ADR 0007).
         $middleware->web(
             append: [
+                TrackUserActivity::class,
                 EnsureAccountIsActive::class,
                 EnforceTwoFactor::class,
             ],
@@ -51,6 +54,19 @@ return Application::configure(basePath: dirname(__DIR__))
         // autres middlewares est inchangé.
         $middleware->prependToPriorityList(SubstituteBindings::class, EnsureAccountIsActive::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, EnforceTwoFactor::class);
+
+        // Délai d'inactivité (spécification 002, C-30 ; conception du lot C,
+        // § 3.4) : le contrôle passe avant l'authentification (middleware
+        // auth des routes), pour que le garde lise l'utilisateur dans une
+        // session déjà invalidée ou reconnecte par le cookie « Rester
+        // connecté ». Il reste après StartSession et après la vérification
+        // CSRF (hors liste de priorité, elle garde sa place dans le groupe
+        // web) : une action envoyée avec un jeton valide n'est pas refusée
+        // en 419 par la seule invalidation. Ordre obtenu, vérifié par
+        // TrackUserActivityTest : StartSession, ShareErrorsFromSession,
+        // PreventRequestForgery, TrackUserActivity, Authenticate, ...,
+        // EnsureAccountIsActive, EnforceTwoFactor, SubstituteBindings.
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, TrackUserActivity::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

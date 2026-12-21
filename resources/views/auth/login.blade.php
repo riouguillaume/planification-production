@@ -3,6 +3,14 @@
 @section('title', 'Connexion')
 
 @section('content')
+    {{--
+        Renvoi par la frise après une session expirée (C-30 ; conception du
+        lot C, § 3.3). Texte fixe : rien de l'adresse n'est réaffiché.
+    --}}
+    @if (request()->query('session') === 'expired')
+        <x-alerte type="alerte" role="status">Votre session a expiré. Reconnectez-vous.</x-alerte>
+    @endif
+
     <form method="POST" action="{{ route('login.store') }}">
         @csrf
 

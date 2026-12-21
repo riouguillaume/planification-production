@@ -80,7 +80,7 @@ Route::middleware('auth')->group(function () {
     // servie en JSON (contrat de la conception du lot C, § 3.2) par deux
     // routes : planning.window pour les actions de l'utilisateur,
     // planning.window.refresh pour l'actualisation automatique, qui ne
-    // comptera pas comme activité (§ 3.4, sous-lot C.5).
+    // compte pas comme activité (§ 3.4, C-30 : TrackUserActivity::PASSIVE_ROUTES).
     Route::prefix('planning')->name('planning.')->group(function () {
         Route::get('/', PlanningController::class)->name('index');
         Route::get('/window', PlanningWindowController::class)->name('window');
