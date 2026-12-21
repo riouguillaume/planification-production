@@ -68,8 +68,10 @@ Route::middleware('auth')->group(function () {
     // Paramétrage de la planification (spécification 002, lot A) : tous les
     // rôles (A9, G1), hors du groupe d'administration, sans confirmation du
     // mot de passe. Un élément supprimé entre-temps renvoie à la liste avec
-    // un message (QA9), au lieu de la page 404.
-    Route::prefix('settings')->name('settings.')->group(function () {
+    // un message (QA9), au lieu de la page 404. Écritures limitées à 60 par
+    // minute et par utilisateur (limiteur « settings-writes »,
+    // AppServiceProvider) ; les lectures ne sont pas limitées.
+    Route::middleware('throttle:settings-writes')->prefix('settings')->name('settings.')->group(function () {
         $missingOperationType = fn (Request $request) => SettingsItemMissing::missingResponse($request, 'settings.operation-types.index');
 
         Route::resource('operation-types', OperationTypeController::class)

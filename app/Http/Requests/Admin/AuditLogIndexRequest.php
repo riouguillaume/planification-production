@@ -13,6 +13,15 @@ use Illuminate\Validation\Rule;
  */
 class AuditLogIndexRequest extends FormRequest
 {
+    /**
+     * Valeur refusée : retour à la page Journal sans filtre, avec le message.
+     * La page précédente (comportement par défaut) peut être l'adresse
+     * refusée elle-même, d'où une boucle de redirections.
+     *
+     * @var string
+     */
+    protected $redirectRoute = 'admin.audit-log.index';
+
     public function authorize(): bool
     {
         return $this->user()->can('viewAny', AuditLog::class);

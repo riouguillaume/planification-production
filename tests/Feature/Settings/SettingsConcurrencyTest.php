@@ -18,6 +18,7 @@ use App\Models\Person;
 use App\Models\User;
 use App\Rules\UniqueMachineName;
 use App\Rules\UniqueOperationTypeName;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\ManagesAccounts;
 use Tests\TestCase;
@@ -138,6 +139,50 @@ class SettingsConcurrencyTest extends TestCase
 
         $this->assertDatabaseCount('operation_types', 0);
         $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    /**
+     * QA9 : l'élément disparaît entre la liaison de la route et l'action
+     * métier (la ligne est supprimée quand le contrôleur obtient l'action,
+     * après la liaison). La réponse HTTP rendue par l'exception est celle de
+     * la liaison : retour à la liste avec le message (404 JSON), et
+     * l'exception n'est pas consignée dans les journaux techniques.
+     */
+    public function test_qa9_action_refusal_is_rendered_as_a_message_and_not_reported(): void
+    {
+        $cases = [
+            [UpdateOperationType::class, OperationType::class, 'PUT', 'settings.operation-types.update', ['name' => 'Fraisage', 'color' => 'blue'], 'settings.operation-types.index'],
+            [DeleteOperationType::class, OperationType::class, 'DELETE', 'settings.operation-types.destroy', [], 'settings.operation-types.index'],
+            [RestoreOperationType::class, OperationType::class, 'POST', 'settings.operation-types.restore', [], 'settings.operation-types.index'],
+            [UpdatePerson::class, Person::class, 'PUT', 'settings.people.update', ['last_name' => 'Durand', 'first_name' => 'Zoé'], 'settings.people.index'],
+            [DeletePerson::class, Person::class, 'DELETE', 'settings.people.destroy', [], 'settings.people.index'],
+            [UpdateMachine::class, Machine::class, 'PUT', 'settings.machines.update', ['name' => 'Scie'], 'settings.machines.index'],
+            [DeleteMachine::class, Machine::class, 'DELETE', 'settings.machines.destroy', [], 'settings.machines.index'],
+        ];
+
+        foreach ($cases as [$action, $model, $method, $route, $data, $index]) {
+            foreach ([false, true] as $json) {
+                $item = $model === OperationType::class
+                    ? OperationType::factory()->archived()->create()
+                    : $model::factory()->create();
+                $this->app->resolving($action, fn () => $model::query()->whereKey($item->getKey())->delete());
+
+                $response = $json
+                    ? $this->actingAs($this->second)->json($method, route($route, $item), $data)
+                    : $this->actingAs($this->second)->call($method, route($route, $item), $data);
+
+                if ($json) {
+                    $response->assertNotFound()->assertExactJson(['message' => SettingsItemMissing::MESSAGE]);
+                } else {
+                    $response->assertRedirect(route($index))->assertSessionHas('error', SettingsItemMissing::MESSAGE);
+                }
+
+                $this->assertModelMissing($item);
+            }
+        }
+
+        $this->assertDatabaseCount('audit_logs', 0);
+        $this->assertFalse(app(ExceptionHandler::class)->shouldReport(new SettingsItemMissing('settings.people.index')));
     }
 
     public function test_a21_last_person_save_wins(): void

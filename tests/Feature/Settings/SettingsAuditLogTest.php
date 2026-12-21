@@ -126,6 +126,34 @@ class SettingsAuditLogTest extends TestCase
     }
 
     /**
+     * A-24 : sans page précédente (pas d'en-tête Referer, adresse saisie
+     * ou rechargée), un code inconnu renvoie à la page Journal sans filtre,
+     * avec le message, et jamais vers l'adresse refusée elle-même (boucle
+     * de redirections).
+     */
+    public function test_a24_unknown_event_without_referer_redirects_to_the_unfiltered_journal(): void
+    {
+        $admin = $this->accountWithRole(Role::Admin);
+        $invalid = route('admin.audit-log.index', ['event' => 'inconnu']);
+
+        // Deux requêtes successives : à la seconde, la session a pu retenir
+        // l'adresse refusée comme « page précédente ».
+        for ($attempt = 1; $attempt <= 2; $attempt++) {
+            $this->actingAsConfirmed($admin)
+                ->get($invalid)
+                ->assertRedirect(route('admin.audit-log.index'))
+                ->assertSessionHasErrors(['event' => "La valeur sélectionnée pour type d'événement est invalide."]);
+        }
+
+        // La redirection aboutit à la page, qui affiche le message.
+        $this->actingAsConfirmed($admin)
+            ->followingRedirects()
+            ->get($invalid)
+            ->assertOk()
+            ->assertSee("La valeur sélectionnée pour type d'événement est invalide.");
+    }
+
+    /**
      * A-24 : un utilisateur n'accède pas à la page Journal, filtre compris.
      */
     public function test_a24_user_cannot_access_the_journal(): void

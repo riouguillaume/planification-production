@@ -19,16 +19,35 @@ use InvalidArgumentException;
  * Interdit dans le journal : mot de passe (même erroné), jeton, secret ou
  * code TOTP, code de secours, remember_token, et l'adresse saisie pour un
  * compte inconnu (Q5). Les clés de métadonnées qui pourraient en contenir
- * sont refusées par précaution.
+ * sont refusées par précaution (voir mayHoldSecret()) ; un champ métier
+ * nommé « code » reste journalisable.
  */
 class AuditLogger
 {
     public const USER_AGENT_MAX_LENGTH = 255;
 
     /**
-     * Fragments de clés refusés dans les métadonnées.
+     * Fragments refusés n'importe où dans une clé de métadonnées (clé
+     * ramenée en minuscules, sans séparateur : « twoFactorSecret » et
+     * « two_factor_secret » deviennent « twofactorsecret »).
      */
-    private const FORBIDDEN_METADATA_KEYS = ['password', 'token', 'secret', 'code'];
+    private const FORBIDDEN_KEY_FRAGMENTS = ['password', 'passwd', 'token', 'secret', 'recovery', 'totp'];
+
+    /**
+     * Clés refusées telles quelles (même normalisation) : code à usage unique
+     * ou code de double authentification nommé sans le mot « code ».
+     */
+    private const FORBIDDEN_KEYS = ['otp', 'pin', 'pincode', 'mfa', '2fa'];
+
+    /**
+     * Une clé contenant « code » est refusée si elle contient aussi l'un de
+     * ces fragments : code TOTP, de secours ou à usage unique. Un champ
+     * métier nommé « code » (ou « operation_code ») reste accepté.
+     */
+    private const SECRET_CODE_QUALIFIERS = [
+        'twofactor', '2fa', 'mfa', 'otpcode', 'authcode', 'authentication', 'authorization',
+        'backup', 'verification', 'security', 'onetime', 'login', 'confirm',
+    ];
 
     /**
      * @param  array<string, scalar|null>  $metadata  détails sans secret
@@ -71,11 +90,22 @@ class AuditLogger
     private function assertNoSecret(array $metadata): void
     {
         foreach (array_keys($metadata) as $key) {
-            foreach (self::FORBIDDEN_METADATA_KEYS as $forbidden) {
-                if (str_contains(Str::lower((string) $key), $forbidden)) {
-                    throw new InvalidArgumentException("Clé de métadonnées interdite dans le journal d'audit : {$key}.");
-                }
+            if ($this->mayHoldSecret((string) $key)) {
+                throw new InvalidArgumentException("Clé de métadonnées interdite dans le journal d'audit : {$key}.");
             }
         }
+    }
+
+    private function mayHoldSecret(string $key): bool
+    {
+        $normalized = preg_replace('/[^a-z0-9]/', '', Str::lower($key));
+
+        if (in_array($normalized, self::FORBIDDEN_KEYS, true)
+            || Str::contains($normalized, self::FORBIDDEN_KEY_FRAGMENTS)) {
+            return true;
+        }
+
+        return str_contains($normalized, 'code')
+            && Str::contains($normalized, self::SECRET_CODE_QUALIFIERS);
     }
 }

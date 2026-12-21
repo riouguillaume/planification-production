@@ -13,6 +13,10 @@ use App\Models\AuditLog;
  * sont connues ; une clé inconnue reste affichée telle quelle plutôt que
  * d'être masquée.
  *
+ * Les valeurs techniques connues (motif, portée, origine, champs d'un
+ * compte) sont traduites par lang/fr/audit.php, sans modifier les valeurs
+ * stockées ; une valeur inconnue est affichée telle quelle.
+ *
  * Pour une modification du paramétrage, les paires « <champ>.old » et
  * « <champ>.new » sont réunies sur une ligne « Champ : avant → après ».
  */
@@ -117,6 +121,25 @@ class AuditMetadataFormatter
             return Role::tryFrom((string) $value)?->label() ?? (string) $value;
         }
 
-        return (string) $value;
+        if ($key === 'fields') {
+            return implode(', ', array_map(
+                fn (string $field) => $this->translated('audit.account_fields', $field),
+                explode(',', (string) $value),
+            ));
+        }
+
+        return $this->translated("audit.values.{$key}", (string) $value);
+    }
+
+    /**
+     * Libellé français d'une valeur technique (lang/fr/audit.php), ou la
+     * valeur telle quelle si elle est inconnue (échappée à l'affichage par
+     * la vue).
+     */
+    private function translated(string $group, string $value): string
+    {
+        $labels = trans($group);
+
+        return is_array($labels) && is_string($labels[$value] ?? null) ? $labels[$value] : $value;
     }
 }
