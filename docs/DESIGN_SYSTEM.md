@@ -1,6 +1,6 @@
 # Design system
 
-- Statut : **proposé, à valider par l'utilisateur**
+- Statut : **validé** par l'utilisateur le 2026-12-21 (y compris les deux oranges et la palette des opérations)
 - Date : 2026-12-21
 - Source de l'identité : site https://damsteel.fr/, relevé le 2026-12-21 (styles calculés par le navigateur). Aucune charte graphique officielle n'a été fournie ; si elle existe, elle prime sur ce document.
 
@@ -77,7 +77,7 @@ Un état n'est jamais signalé par la couleur seule : toujours une icône ou un 
 ## 6. Logo
 
 - Fichier relevé sur le site : `https://damsteel.fr/wp-content/uploads/2026/07/DAMSTEEL-logo-01.png` (1024 × 393 px).
-- À copier dans le projet (`resources/images/`), sans lien direct vers le site.
+- Copié dans le projet le 2026-12-21 : `public/images/damsteel-logo.png` (PNG 1182 × 454 px, 27 Ko ; dimensions réelles du fichier téléchargé). Placé dans `public/` plutôt que `resources/images/` : image statique servie telle quelle, sans passage par Vite. Aucun lien direct vers le site.
 - Une version vectorielle (SVG) et une version pour fond clair sont à demander si elles existent.
 
 ## 7. Couleurs des opérations dans la frise (proposition)

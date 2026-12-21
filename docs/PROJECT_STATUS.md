@@ -1,10 +1,10 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-21 (session 003, Claude Code)
+Dernière mise à jour : 2026-12-21 (session 004, Claude Code)
 
 ## Phase courante
 
-Phase 3 (environnement local) terminée : squelette Laravel dans `main`, VirtualHost `planification.local` sur `public/`, Apache en PHP 8.3.6. Phase 5 : `/fonctionnalite` sur l'authentification à l'étape 4 (critères d'acceptation 14 à 23 en attente de validation) ; cas C1 à C11 et Fortify acceptés le 2026-12-21.
+Phase 3 (environnement local) terminée : squelette Laravel dans `main`, VirtualHost `planification.local` sur `public/`, Apache en PHP 8.3.6. Phase 5 : `/fonctionnalite` sur l'authentification aux étapes 5 et 6 (impacts et conception technique), branche `feat/authentification`. Spécification 001 entièrement validée (critères 1 à 23) le 2026-12-21.
 
 ## Terminé
 
@@ -13,11 +13,12 @@ Phase 3 (environnement local) terminée : squelette Laravel dans `main`, Virtual
 - Phase 2 : socle documentaire, agents et commandes en place et vérifiés dans Claude Code (ADR 0002 acceptée).
 - Aperçu du besoin recueilli avec une première maquette.
 - Authentification : trois décisions prises (comptes créés par un administrateur, TOTP, obligatoire pour tous), ADR 0004. Spécification 001 marquée « validée pour développement » par la conversation de cadrage.
-- Squelette Laravel 13.48.0 : commit `81273a5`, fusionné dans `main` (avance rapide). Bases `planification_dev` et `planification_test`, compte MySQL dédié, InnoDB imposé (ADR 0005, acceptée), français et Europe/Paris. Migrations, tests (2/2), Pint et build front réussis le 2026-12-21. Détail : `DEV_ENVIRONMENT.md`.
+- Design system aux couleurs de Damsteel (commit `2bfd046`), validé par l'utilisateur le 2026-12-21.
+- Squelette Laravel 13.48.0 : commit `81273a5`, fusionné dans `main` (avance rapide). Bases `planification_dev` et `planification_test`, compte MySQL dédié, InnoDB imposé (ADR 0005, acceptée), français ; fuseau UTC en stockage, affichage Europe/Paris (décision du 2026-12-21, session 004). Migrations, tests (2/2), Pint et build front réussis le 2026-12-21. Détail : `DEV_ENVIRONMENT.md`.
 
 ## En cours
 
-- Authentification (`/fonctionnalite`, spécification 001) : cas C1 à C11 tranchés (section 4 ter), Fortify confirmé (ADR 0004 acceptée). Étape 4 : critères d'acceptation 14 à 23 soumis à validation. Paramètres SMTP de `contact@damsteel.fr` non fournis (non bloquant en développement : e-mails écrits dans le journal).
+- Authentification (`/fonctionnalite`, spécification 001) : cas C1 à C11 tranchés (section 4 ter), Fortify confirmé (ADR 0004 acceptée). Critères 1 à 23 validés. Étapes 5 et 6 en cours : conception technique (`specifications/001-authentification-conception.md`) et schéma (`DATABASE.md`). Paramètres SMTP de `contact@damsteel.fr` non fournis (non bloquant en développement : e-mails écrits dans le journal).
 
 ## Restant
 
@@ -31,7 +32,7 @@ Aucune. Le squelette ne contient que la page d'accueil par défaut de Laravel et
 
 ## Blocages
 
-- Développement de l'authentification : validation des critères d'acceptation 14 à 23 (étape 4 de `/fonctionnalite`).
+- Développement de l'authentification : validation de la conception technique et des ADR associés (étape 7 de `/fonctionnalite`).
 
 ## Inconnues non bloquantes
 
@@ -47,6 +48,6 @@ Aucune. Le squelette ne contient que la page d'accueil par défaut de Laravel et
 
 ## Prochaine action recommandée
 
-1. Valider les critères d'acceptation 14 à 23 de la spécification 001, puis poursuivre `/fonctionnalite` (étapes 5 à 7).
-2. Afficher `http://planification.local` dans le navigateur (le serveur répond déjà, vérifié par `curl`).
-3. Vérifier le pare-feu Windows sur les ports 3306 et 3307 (AN-001).
+1. Valider la conception technique et les ADR de l'authentification (étape 7), puis développer sur `feat/authentification`.
+3. Afficher `http://planification.local` dans le navigateur (le serveur répond déjà, vérifié par `curl`).
+4. Vérifier le pare-feu Windows sur les ports 3306 et 3307 (AN-001).

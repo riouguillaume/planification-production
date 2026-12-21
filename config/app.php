@@ -65,7 +65,14 @@ return [
     |
     */
 
-    'timezone' => env('APP_TIMEZONE', 'Europe/Paris'),
+    'timezone' => env('APP_TIMEZONE', 'UTC'),
+
+    /*
+    | Fuseau d'affichage : les dates sont stockées et calculées en UTC
+    | (`timezone` ci-dessus) et converties dans ce fuseau à l'affichage.
+    */
+
+    'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'Europe/Paris'),
 
     /*
     |--------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 # 001 — Authentification et double authentification
 
-- Statut : **validée pour développement** le 2026-12-21. L'utilisateur a répondu « ok » à la demande de validation des propositions P2 à P12, P5 bis et P7 bis ; Claude a compris cette réponse comme un accord global. Toute proposition peut encore être corrigée par l'utilisateur avant ou pendant le développement. Cas particuliers C1 à C11 acceptés explicitement le 2026-12-21 (section 4 ter) ; critères d'acceptation 14 à 23 en attente de validation.
+- Statut : **validée pour développement** le 2026-12-21. L'utilisateur a répondu « ok » à la demande de validation des propositions P2 à P12, P5 bis et P7 bis ; Claude a compris cette réponse comme un accord global. Toute proposition peut encore être corrigée par l'utilisateur avant ou pendant le développement. Cas particuliers C1 à C11 acceptés explicitement le 2026-12-21 (section 4 ter) ; critères d'acceptation 1 à 23 validés explicitement le 2026-12-21 (session 004).
 - Date : 2026-12-21
 - Décision associée : `docs/decisions/0004-authentification.md`
 
@@ -95,6 +95,42 @@ Propositions de Claude acceptées explicitement et en bloc par l'utilisateur («
 | C10 | Contrôle des mots de passe compromis (Have I Been Pwned) | Non activé : service externe. |
 | C11 | Langue | Pages, messages et e-mails en français ; traductions écrites dans le projet, sans dépendance. |
 
+## 4 quater. Décisions de l'utilisateur sur la conception (2026-12-21, session 004)
+
+Réponses aux questions Q1 à Q9 posées lors de la conception du schéma (`docs/DATABASE.md`), et ajouts de l'utilisateur.
+
+| # | Décision |
+|---|---|
+| Q1 | Un super administrateur ne compte comme actif pour la règle des deux (C7, critère 20) que s'il est activé **et** a confirmé son TOTP. |
+| Q2 | « Mot de passe oublié » est refusé pour un compte non activé ou désactivé, avec une réponse affichée identique à celle d'un compte valide. |
+| Q3 | Nom, prénom et e-mail d'un compte désactivé sont anonymisés 12 mois après la désactivation ; l'identifiant est conservé. |
+| Q4 | Sont aussi journalisés : activation du compte, réinitialisation du mot de passe, usage d'un code de secours, fermeture de sessions à distance, usage de la page d'installation, renvoi d'un lien d'activation. |
+| Q5 | L'adresse saisie lors d'un échec sur un compte inconnu n'est pas enregistrée. |
+| Q6 | Nombre d'utilisateurs : **non renseigné** (réponse laissée vide). |
+| Q7 | Une déconnexion invalide « Rester connecté » sur tous les appareils du compte : accepté. |
+| Q8 | Réactivation d'un compte possible, par les mêmes rôles que la désactivation, journalisée. |
+| Q9 | Version MySQL d'OVH inconnue : ne pas bloquer dessus. |
+| A1 | Limiter aussi les tentatives de connexion par adresse IP seule, pour qu'une attaque distribuée ne remplisse pas le journal. Seuil : **à fixer**. |
+| A2 | Dates stockées et calculées en UTC, affichées en Europe/Paris. |
+
+### Décisions complémentaires (2026-12-21, session 004)
+
+Recommandations R1 à R11 acceptées explicitement par l'utilisateur.
+
+| # | Décision |
+|---|---|
+| R1 | Environ **30 utilisateurs** (remplace la réponse vide à Q6). |
+| R2 | Limitation par adresse IP seule (A1) : **20 échecs de connexion par minute et par IP**, tous comptes confondus. |
+| R3 | Nom, prénom et e-mail d'un compte modifiables, avec les mêmes droits que la désactivation (P12), journalisé. |
+| R4 | Se désactiver soi-même ou changer son propre rôle : interdit. |
+| R5 | Après une réinitialisation du TOTP par un administrateur, un nouveau mot de passe est imposé : le mot de passe actuel est invalidé et un lien est envoyé. |
+| R6 | Page d'installation : le premier super administrateur saisit directement son mot de passe ; le jeton est transmis par un champ de formulaire, jamais dans l'URL. |
+| R7 | Fermeture des sessions d'un compte à distance : mêmes droits que la désactivation. Chacun peut fermer ses propres autres sessions. |
+| R8 | Un utilisateur connecté peut changer son mot de passe et régénérer ses codes de secours, après confirmation de son mot de passe. Les deux actions sont journalisées. |
+| R9 | La reconnexion par « Rester connecté » est journalisée comme connexion réussie, avec la mention « session prolongée ». |
+| R10 | Un administrateur voit tout le journal, y compris les événements des super administrateurs. |
+| R11 | Ajout de `laravel/fortify:^1.45` et de ses dépendances transitives (22 paquets, dont `laravel/passkeys`, non utilisé) : accepté. |
+
 ## 5. Critères d'acceptation
 
 1. La page d'inscription n'existe pas ; aucune requête ne permet de créer un compte sans être administrateur connecté.
@@ -111,7 +147,7 @@ Propositions de Claude acceptées explicitement et en bloc par l'utilisateur («
 12. Une action de gestion des comptes redemande le mot de passe si la dernière confirmation est ancienne.
 13. Chaque critère est couvert par un test automatisé réellement exécuté.
 
-Critères ajoutés après les cas particuliers C1 à C11 (proposés le 2026-12-21, en attente de validation) :
+Critères ajoutés après les cas particuliers C1 à C11 (validés par l'utilisateur le 2026-12-21) :
 
 14. (C1) La commande d'administration crée un super administrateur. La page d'installation ne répond que si aucun super administrateur n'existe **et** si le jeton fourni correspond à celui de `.env` ; sinon elle répond « page introuvable ». Sans jeton configuré, elle est inaccessible.
 15. (C2) Un lien d'activation fonctionne pendant 72 heures et une seule fois ; passé ce délai, il est refusé. Un administrateur peut en envoyer un nouveau, ce qui invalide le précédent.

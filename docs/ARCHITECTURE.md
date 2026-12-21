@@ -36,7 +36,7 @@ Stack et justification : `TECH_STACK.md` et ADR 0003.
 | Sujet | Valeur | Où |
 |---|---|---|
 | Langue | `fr` (repli `en`, Faker `fr_FR`) | `config/app.php`, `.env` |
-| Fuseau horaire | `Europe/Paris`, variable `APP_TIMEZONE` | `config/app.php` |
+| Fuseau horaire | Stockage et calculs en **UTC** (`APP_TIMEZONE`), affichage en `Europe/Paris` (`APP_DISPLAY_TIMEZONE`, clé `app.display_timezone`). Décision de l'utilisateur du 2026-12-21 | `config/app.php` |
 | Base | MySQL, `utf8mb4_unicode_ci`, mode strict | `config/database.php` |
 | Moteur de stockage | **InnoDB imposé** dans la connexion `mysql` | `config/database.php` |
 | Sessions, cache, files d'attente | Pilote `database` (défaut Laravel, compatible mutualisé) | `.env` |
