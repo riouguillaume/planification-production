@@ -14,3 +14,4 @@ Une décision n'est jamais modifiée après acceptation : si elle change, un nou
 | 0006 | Traitements différés et planifiés sans processus persistant | Acceptée |
 | 0007 | Modèle d'autorisation | Acceptée |
 | 0008 | En-têtes de sécurité HTTP et CSP stricte | Acceptée |
+| 0009 | Frise de planification en Vue 3, sans bibliothèque spécialisée | Acceptée |
