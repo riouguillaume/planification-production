@@ -24,8 +24,8 @@ L'application reprend l'**identité** du site (orange, noir, Montserrat, angles 
 | Nom | Code | Usage |
 |---|---|---|
 | `marque` | `#EC6608` | Logo, filets, élément actif du menu, icônes d'accent, texte sur fond sombre |
-| `marque-fonce` | `#C55305` | Fond des boutons principaux, liens sur fond clair |
-| `marque-survol` | `#A94704` | Survol et appui des boutons principaux |
+| `marque-fonce` | `#C55305` | Liens sur fond clair, bordure et texte des boutons secondaires |
+| `marque-survol` | `#D45A06` | Survol et appui des boutons principaux (texte `encre` : 4,73 pour 1) |
 | `encre` | `#111111` | Barre de navigation, en-tête, page de connexion |
 | `texte` | `#333333` | Texte courant |
 | `texte-discret` | `#6B7280` | Libellés secondaires, aides |
@@ -34,6 +34,8 @@ L'application reprend l'**identité** du site (orange, noir, Montserrat, angles 
 | `fond-alt` | `#F3F4F6` | Lignes alternées, zones inactives, week-ends de la frise |
 
 **Pourquoi deux oranges.** Le texte blanc sur `#EC6608` n'atteint qu'un contraste de 3,25 pour 1, sous le seuil de 4,5 exigé pour du texte de taille normale. `#C55305` atteint 4,55 pour 1 en restant visuellement dans la marque. L'orange d'origine reste utilisé là où il est lisible : sur fond sombre (5,82 pour 1 sur `#111111`) et pour les éléments non textuels.
+
+**Modification du 2026-12-21 (décision de l'utilisateur, session 004)** : le bouton principal passe en fond `#EC6608` avec texte `#111111` (5,82 pour 1), survol `#D45A06` (4,73 pour 1), à la place de `#C55305` avec texte blanc. `#C55305` reste réservé aux liens sur fond blanc.
 
 ### Couleurs d'état
 
@@ -60,7 +62,7 @@ Un état n'est jamais signalé par la couleur seule : toujours une icône ou un 
 ## 4. Formes et composants
 
 - **Angles** : droits, rayon de 2 px au plus. Pas d'ombres portées marquées.
-- **Bouton principal** : fond `marque-fonce`, texte blanc, capitales, graisse 500, marge intérieure 12 px par 24 px. Un seul par écran.
+- **Bouton principal** : fond `marque` (`#EC6608`), texte `encre` (`#111111`, contraste 5,82 pour 1), survol `marque-survol`, capitales, graisse 500, marge intérieure 12 px par 24 px. Un seul par écran.
 - **Bouton secondaire** : fond transparent, bordure de 1 px et texte `marque-fonce` (repris des boutons de menu du site).
 - **Bouton destructif** : fond `#B91C1C`, toujours précédé d'une confirmation.
 - **Champs** : bordure `bordure`, libellé toujours visible au-dessus du champ, message d'erreur sous le champ en `#B91C1C` avec icône.
@@ -71,7 +73,7 @@ Un état n'est jamais signalé par la couleur seule : toujours une icône ou un 
 
 - **Navigation** : barre sur fond `encre`, logo à gauche, entrée active soulignée en `marque`.
 - **Contenu** : fond blanc, largeur pleine pour la frise, largeur limitée pour les formulaires.
-- **Page de connexion** : fond `encre`, carte blanche centrée, logo au-dessus, un champ par ligne, bouton principal sur toute la largeur de la carte.
+- **Page de connexion** : fond `encre`, bloc logo + carte centré verticalement avec une marge au-dessus du logo, mention « Planification de production » sous le logo, carte blanche, un champ par ligne, bouton principal sur toute la largeur de la carte. Le titre de l'onglet du navigateur contient « Planification de production ».
 - **Adaptation** : formulaires et listes utilisables sur tablette et téléphone ; la frise de planification est conçue d'abord pour un écran large.
 
 ## 6. Logo

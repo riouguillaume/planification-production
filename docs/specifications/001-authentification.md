@@ -141,6 +141,18 @@ Recommandations R1 à R11 acceptées explicitement par l'utilisateur.
 | D4 | Expiration de « Rester connecté » contrôlée **côté serveur** : un cookie de plus de 30 jours est refusé, même si le navigateur le présente encore. |
 | D5 | La route `storage/{path}` fournie par défaut par Laravel est désactivée. |
 
+### Décisions après revue et audit (2026-12-21, session 004)
+
+| # | Décision |
+|---|---|
+| M1 | Chaque connexion avec « Rester connecté » coché recrée le jeton : les 30 jours partent de cette connexion. Effet accepté : « Rester connecté » est annulé sur les autres appareils du compte. |
+| M2 | Changer ou réinitialiser son mot de passe ferme toutes les autres sessions du compte et annule « Rester connecté ». |
+| M3 | La règle des deux super administrateurs actifs (C7, Q1) s'applique aussi à la réinitialisation du TOTP d'un super administrateur par un autre. Exception : la commande serveur de dernier recours `app:reset-two-factor` (P5 bis). |
+| M4 | La commande serveur `app:reset-two-factor` impose aussi un nouveau mot de passe (alignement sur R5). |
+| M5 | Limites techniques consignées (hors règles métier) : « mot de passe oublié » 5 demandes par minute et par IP ; activation 6 par minute ; installation 5 échecs par minute et par IP ; changement de mot de passe 6 par minute. |
+
+Décisions M1 à M5 acceptées par l'utilisateur le 2026-12-21 (session 004), après la revue de code et l'audit de sécurité.
+
 Critères ajoutés, rédigés par Claude à partir des décisions D3 et D4 de l'utilisateur :
 
 - **24** (D3) — Après 10 codes TOTP erronés en 15 minutes sur un même compte, quelle que soit l'adresse IP, les nouvelles tentatives sont refusées temporairement et l'événement est journalisé.
