@@ -5,29 +5,26 @@ namespace App\Providers;
 use App\Actions\Auth\AuthenticateUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
-use App\Enums\AuditEvent;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\TwoFactorAuthenticatedSessionController;
+use App\Http\Responses\FailedPasswordResetResponse;
 use App\Http\Responses\LoginResponse;
 use App\Http\Responses\PasswordResetLinkRequestedResponse;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\LoginRateLimiter;
-use App\Services\TwoFactorAccountRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\FailedPasswordResetResponse as FailedPasswordResetResponseContract;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
-use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Controllers\PasswordResetLinkController as FortifyPasswordResetLinkController;
 use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticatedSessionController as FortifyTwoFactorAuthenticatedSessionController;
 use Laravel\Fortify\LoginRateLimiter as FortifyLoginRateLimiter;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Configuration de Laravel Fortify pour le projet (spécification 001).
@@ -56,6 +53,10 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->bind(FortifyPasswordResetLinkController::class, PasswordResetLinkController::class);
         $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, PasswordResetLinkRequestedResponse::class);
         $this->app->bind(FailedPasswordResetLinkRequestResponse::class, PasswordResetLinkRequestedResponse::class);
+
+        // Nouveau mot de passe : même message pour une adresse inconnue et
+        // pour un jeton invalide (critère 7), indépendamment des traductions.
+        $this->app->bind(FailedPasswordResetResponseContract::class, FailedPasswordResetResponse::class);
 
         // Étape TOTP : limite des échecs par compte seul (D3, critère 24).
         $this->app->bind(FortifyTwoFactorAuthenticatedSessionController::class, TwoFactorAuthenticatedSessionController::class);
@@ -92,37 +93,27 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
-        // D3 : chaque code refusé compte pour la limite par compte seul,
-        // vérifiée par App\Http\Controllers\Auth\TwoFactorAuthenticatedSessionController.
-        Event::listen(TwoFactorAuthenticationFailed::class, function (TwoFactorAuthenticationFailed $event): void {
-            if ($event->user instanceof User) {
-                app(TwoFactorAccountRateLimiter::class)->recordFailure($event->user);
-            }
-        });
-
+        // Les échecs comptés pour la limite par compte seul (D3) le sont dans
+        // App\Listeners\RecordAuthenticationEvents::onTwoFactorFailed.
         RateLimiter::for('two-factor', function (Request $request) {
+            $key = $request->session()->get('login.id').'|'.$request->ip();
+
             return Limit::perMinute(self::TWO_FACTOR_ATTEMPTS_PER_MINUTE)
-                ->by($request->session()->get('login.id').'|'.$request->ip())
-                ->response(function (Request $request, array $headers) {
+                ->by($key)
+                ->response(function (Request $request, array $headers) use ($key) {
+                    $seconds = (int) ($headers['Retry-After'] ?? 60);
+
                     // Blocage sur le code TOTP : journalisé ici, le middleware
-                    // « throttle » n'émettant pas d'événement Lockout.
-                    app(AuditLogger::class)->record(
-                        AuditEvent::Lockout,
-                        null,
+                    // « throttle » n'émettant pas d'événement Lockout ; une
+                    // seule entrée par fenêtre de blocage (A1).
+                    app(AuditLogger::class)->recordLockout(
+                        'two-factor|'.$key,
+                        $seconds,
                         User::find($request->session()->get('login.id')),
-                        ['reason' => 'two_factor'],
+                        'two_factor',
                     );
 
-                    $message = trans('auth.throttle', [
-                        'seconds' => $headers['Retry-After'] ?? 60,
-                        'minutes' => (int) ceil(($headers['Retry-After'] ?? 60) / 60),
-                    ]);
-
-                    if ($request->expectsJson()) {
-                        return response()->json(['message' => $message], Response::HTTP_TOO_MANY_REQUESTS, $headers);
-                    }
-
-                    return redirect()->route('two-factor.login')->withErrors(['code' => $message]);
+                    return TwoFactorAuthenticatedSessionController::lockedResponse($request, $seconds, $headers);
                 });
         });
     }

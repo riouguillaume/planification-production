@@ -196,7 +196,7 @@ class User extends Authenticatable
         return $this->isSuperAdmin()
             && $this->isActivated()
             && $this->isActive()
-            && $this->two_factor_confirmed_at !== null;
+            && $this->hasConfirmedTwoFactor();
     }
 
     /**

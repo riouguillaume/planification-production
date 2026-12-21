@@ -3,6 +3,7 @@
 namespace App\Actions\Accounts;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\DB;
  * users.deactivated_by. L'adresse de remplacement reste unique et utilise
  * le domaine réservé « .invalid » (RFC 2606), qui ne reçoit jamais d'e-mail.
  *
+ * Chaque compte est relu sous verrou avant d'être anonymisé : un compte
+ * réactivé (Q8) entre la sélection et l'écriture n'est pas anonymisé.
  * Idempotent : un compte déjà anonymisé n'est plus sélectionné.
  */
 class AnonymizeDeactivatedAccounts
@@ -23,41 +26,56 @@ class AnonymizeDeactivatedAccounts
 
     public const FIRST_NAME = 'Compte';
 
+    public function __construct(private readonly DeleteAccountTokens $deleteTokens) {}
+
     /**
      * @return int nombre de comptes anonymisés
      */
     public function __invoke(): int
     {
         $count = 0;
+        $deadline = now()->subMonths(self::DELAY_MONTHS);
 
         User::query()
             ->whereNotNull('deactivated_at')
-            ->where('deactivated_at', '<', now()->subMonths(self::DELAY_MONTHS))
+            ->where('deactivated_at', '<', $deadline)
             ->whereNull('anonymized_at')
-            ->chunkById(100, function ($users) use (&$count): void {
+            ->chunkById(100, function ($users) use (&$count, $deadline): void {
                 foreach ($users as $user) {
-                    DB::transaction(fn () => $this->anonymize($user));
-                    $count++;
+                    if (DB::transaction(fn () => $this->anonymize($user->getKey(), $deadline))) {
+                        $count++;
+                    }
                 }
             });
 
         return $count;
     }
 
-    private function anonymize(User $user): void
+    /**
+     * @return bool vrai si le compte a été anonymisé
+     */
+    private function anonymize(int $id, CarbonInterface $deadline): bool
     {
-        // Jetons éventuellement restants, rattachés à l'ancienne adresse
-        // (une table par broker déclaré dans config/auth.php).
-        foreach (config('auth.passwords') as $broker) {
-            DB::table($broker['table'])->where('email', $user->email)->delete();
+        $account = User::query()->lockForUpdate()->find($id);
+
+        if ($account === null
+            || $account->deactivated_at === null
+            || ! $account->deactivated_at->lt($deadline)
+            || $account->isAnonymized()) {
+            return false;
         }
 
-        $user->forceFill([
+        // Jetons éventuellement restants, rattachés à l'ancienne adresse.
+        ($this->deleteTokens)($account->email);
+
+        $account->forceFill([
             'last_name' => self::LAST_NAME,
             'first_name' => self::FIRST_NAME,
-            'email' => self::anonymizedEmail($user),
+            'email' => self::anonymizedEmail($account),
             'anonymized_at' => now(),
         ])->save();
+
+        return true;
     }
 
     public static function anonymizedEmail(User $user): string

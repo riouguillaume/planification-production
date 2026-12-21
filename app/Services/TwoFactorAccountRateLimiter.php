@@ -38,7 +38,7 @@ class TwoFactorAccountRateLimiter
         return $this->limiter->availableIn($this->key($user));
     }
 
-    private function key(User $user): string
+    public function key(User $user): string
     {
         return 'two-factor-account|'.$user->getKey();
     }

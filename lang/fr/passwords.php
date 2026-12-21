@@ -4,10 +4,10 @@
 // Le formulaire « mot de passe oublié » n'affiche pas « sent » ni « user » :
 // il répond par un message unique (critère 7, PasswordResetLinkRequestedResponse).
 //
-// « user » est volontairement identique à « token » : le formulaire de
-// nouveau mot de passe affiche ce message quand l'adresse saisie ne
-// correspond à aucun compte ; un texte distinct révélerait l'existence du
-// compte (P8, critère 7). Voir PasswordResetTest.
+// Le formulaire de nouveau mot de passe affiche toujours « token » quand
+// l'adresse saisie ne correspond à aucun compte (statut « user » remplacé
+// par App\Http\Responses\FailedPasswordResetResponse, P8, critère 7).
+// « user » reste identique à « token » par précaution. Voir PasswordResetTest.
 
 return [
 

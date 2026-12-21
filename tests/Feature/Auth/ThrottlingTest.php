@@ -236,4 +236,80 @@ class ThrottlingTest extends TestCase
         $this->submitTwoFactor(['code' => $this->currentOtp($other)])->assertRedirect('/');
         $this->assertAuthenticatedAs($other);
     }
+
+    /*
+     * Journal : un blocage ne produit qu'une entrée par limiteur et par
+     * fenêtre de blocage, quel que soit le nombre de requêtes refusées (A1).
+     */
+
+    public function test_repeated_refused_logins_record_a_single_lockout_per_window(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        for ($i = 1; $i <= 5; $i++) {
+            $this->submitPassword($user, 'mauvais-mot-de-passe');
+        }
+
+        for ($i = 1; $i <= 10; $i++) {
+            $this->submitPassword($user, 'mauvais-mot-de-passe');
+            $this->assertStringStartsWith('Trop de tentatives.', $this->sessionError('email'));
+        }
+
+        $this->assertSame(1, $this->lockoutCount());
+
+        // Nouvelle fenêtre de blocage : nouvelle entrée.
+        $this->travel(61)->seconds();
+        for ($i = 1; $i <= 8; $i++) {
+            $this->submitPassword($user, 'mauvais-mot-de-passe');
+        }
+
+        $this->assertSame(2, $this->lockoutCount());
+    }
+
+    public function test_repeated_refused_logins_from_a_locked_ip_record_a_single_lockout(): void
+    {
+        for ($i = 1; $i <= 30; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.9'])
+                ->from(route('login'))
+                ->post(route('login.store'), [
+                    'email' => "inconnu{$i}@example.com",
+                    'password' => 'mauvais-mot-de-passe',
+                ]);
+        }
+
+        $this->assertStringStartsWith('Trop de tentatives.', $this->sessionError('email'));
+        $this->assertSame(1, $this->lockoutCount());
+    }
+
+    public function test_repeated_refused_totp_codes_record_a_single_lockout(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $this->submitPassword($user);
+
+        for ($i = 1; $i <= 9; $i++) {
+            $this->submitTwoFactor(['code' => '000000']);
+        }
+
+        $this->assertStringStartsWith('Trop de tentatives.', $this->sessionError('code'));
+        $this->assertSame(1, $this->lockoutCount());
+    }
+
+    public function test_repeated_refused_totp_codes_on_a_locked_account_record_a_single_lockout(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $this->submitPassword($user);
+
+        for ($i = 1; $i <= 15; $i++) {
+            $this->submitTwoFactor(['code' => '000000'], ip: "10.0.1.{$i}");
+        }
+
+        $this->assertStringStartsWith('Trop de tentatives.', $this->sessionError('code'));
+        $this->assertSame(1, $this->lockoutCount());
+        $this->assertSame(['reason' => 'two_factor_account'], AuditLog::query()->where('event', AuditEvent::Lockout)->sole()->metadata);
+    }
+
+    private function lockoutCount(): int
+    {
+        return AuditLog::query()->where('event', AuditEvent::Lockout)->count();
+    }
 }

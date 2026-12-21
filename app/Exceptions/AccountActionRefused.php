@@ -30,6 +30,11 @@ class AccountActionRefused extends RuntimeException
         return new self('Ce compte a été anonymisé et ne peut pas être réactivé. Créez un nouveau compte.');
     }
 
+    public static function anonymizedNotEditable(): self
+    {
+        return new self('Ce compte a été anonymisé : ses données ne peuvent plus être modifiées. Créez un nouveau compte si nécessaire.');
+    }
+
     public static function alreadyDeactivated(): self
     {
         return new self('Ce compte est déjà désactivé.');

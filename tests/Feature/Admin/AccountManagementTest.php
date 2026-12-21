@@ -257,6 +257,30 @@ class AccountManagementTest extends TestCase
         $this->assertSame(0, AuditLog::query()->where('event', AuditEvent::UserReactivated)->count());
     }
 
+    public function test_anonymized_account_cannot_be_edited(): void
+    {
+        $account = User::factory()->withTwoFactor()->deactivated()->create([
+            'last_name' => 'Anonymisé',
+            'first_name' => 'Compte',
+            'anonymized_at' => now(),
+        ]);
+        $anonymizedEmail = $account->email;
+
+        $this->actingAsConfirmed($this->admin)
+            ->from(route('admin.accounts.edit', $account))
+            ->put(route('admin.accounts.update', $account), [
+                'last_name' => 'Dupont',
+                'first_name' => 'Jean',
+                'email' => 'jean.dupont@example.com',
+            ])
+            ->assertSessionHasErrors(['account' => 'Ce compte a été anonymisé : ses données ne peuvent plus être modifiées. Créez un nouveau compte si nécessaire.']);
+
+        $account->refresh();
+        $this->assertSame('Anonymisé', $account->last_name);
+        $this->assertSame($anonymizedEmail, $account->email);
+        $this->assertSame(0, AuditLog::query()->where('event', AuditEvent::UserUpdated)->count());
+    }
+
     public function test_two_factor_reset_invalidates_password_closes_sessions_and_sends_a_link(): void
     {
         $account = $this->accountWithRole(Role::User);

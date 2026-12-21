@@ -6,6 +6,7 @@ use App\Enums\AuditEvent;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -47,6 +48,21 @@ class AuditLogger
             'user_agent' => $userAgent === null ? null : Str::substr($userAgent, 0, self::USER_AGENT_MAX_LENGTH),
             'metadata' => $metadata === [] ? null : $metadata,
         ]);
+    }
+
+    /**
+     * Blocage temporaire (C4, R2, D3) : une seule entrée par clé de limiteur
+     * et par fenêtre de blocage. Les limiteurs signalent le blocage à chaque
+     * requête refusée ; sans ce filtre, une attaque remplirait le journal (A1).
+     *
+     * @param  string  $limiterKey  clé du limiteur qui bloque (hachée avant usage)
+     * @param  int  $seconds  durée restante du blocage
+     */
+    public function recordLockout(string $limiterKey, int $seconds, ?User $target, string $reason): void
+    {
+        if (Cache::add('audit-lockout|'.hash('sha256', $limiterKey), true, max(1, $seconds))) {
+            $this->record(AuditEvent::Lockout, null, $target, ['reason' => $reason]);
+        }
     }
 
     /**

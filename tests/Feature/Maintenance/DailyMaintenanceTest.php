@@ -86,6 +86,29 @@ class DailyMaintenanceTest extends TestCase
         $this->assertEquals($anonymizedAt, $user->fresh()->anonymized_at);
     }
 
+    /**
+     * Compte réactivé (Q8) entre la sélection et l'anonymisation : relu sous
+     * verrou, il n'est pas anonymisé.
+     */
+    public function test_account_reactivated_after_selection_is_not_anonymized(): void
+    {
+        $user = User::factory()->create(['last_name' => 'Dupont', 'deactivated_at' => now()->subYears(2)]);
+
+        $reactivated = false;
+        User::retrieved(function (User $retrieved) use ($user, &$reactivated): void {
+            if (! $reactivated && $retrieved->is($user)) {
+                $reactivated = true;
+                DB::table('users')->where('id', $user->id)->update(['deactivated_at' => null]);
+            }
+        });
+
+        $this->assertSame(0, app(AnonymizeDeactivatedAccounts::class)());
+
+        $user->refresh();
+        $this->assertSame('Dupont', $user->last_name);
+        $this->assertNull($user->anonymized_at);
+    }
+
     public function test_expired_password_reset_tokens_are_deleted(): void
     {
         DB::table('password_reset_tokens')->insert([

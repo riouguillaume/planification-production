@@ -5,6 +5,8 @@ namespace App\Listeners;
 use App\Enums\AuditEvent;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\LoginRateLimiter;
+use App\Services\TwoFactorAccountRateLimiter;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
@@ -21,6 +23,8 @@ use Laravel\Fortify\Fortify;
 
 /**
  * Journalise les événements d'authentification (P10, Q4, R8, R9, critère 8).
+ * Compte aussi chaque code TOTP refusé pour la limite par compte seul (D3,
+ * critère 24), à partir du même événement.
  *
  * Abonné déclaré dans AppServiceProvider. Les méthodes ne commencent pas
  * par « handle » pour ne pas être enregistrées une seconde fois par la
@@ -36,7 +40,11 @@ use Laravel\Fortify\Fortify;
  */
 class RecordAuthenticationEvents
 {
-    public function __construct(private readonly AuditLogger $logger) {}
+    public function __construct(
+        private readonly AuditLogger $logger,
+        private readonly LoginRateLimiter $loginLimiter,
+        private readonly TwoFactorAccountRateLimiter $twoFactorLimiter,
+    ) {}
 
     /**
      * @return array<class-string, string>
@@ -98,26 +106,38 @@ class RecordAuthenticationEvents
     }
 
     /**
-     * Blocage temporaire sur le formulaire de connexion (C4, R2).
+     * Blocage temporaire sur le formulaire de connexion (C4, R2). Fortify
+     * émet cet événement à chaque requête refusée : une seule entrée est
+     * écrite par limiteur et par fenêtre de blocage (A1).
      * Le blocage sur le code TOTP est journalisé par le limiteur
      * « two-factor » (FortifyServiceProvider), qui n'émet pas cet événement.
      */
     public function onLockout(Lockout $event): void
     {
-        $this->logger->record(
-            AuditEvent::Lockout,
-            null,
+        [$key, $seconds] = $this->loginLimiter->lockout($event->request);
+
+        $this->logger->recordLockout(
+            'login|'.$key,
+            $seconds,
             $this->accountFor($event->request->input(Fortify::username())),
-            ['reason' => 'password'],
+            'password',
         );
     }
 
     /**
-     * Code TOTP ou code de secours refusé.
+     * Code TOTP ou code de secours refusé : journalisé, et compté pour la
+     * limite par compte seul (D3), vérifiée par
+     * App\Http\Controllers\Auth\TwoFactorAuthenticatedSessionController.
      */
     public function onTwoFactorFailed(TwoFactorAuthenticationFailed $event): void
     {
-        $this->logger->record(AuditEvent::LoginFailed, null, $this->user($event->user), ['reason' => 'two_factor']);
+        $user = $this->user($event->user);
+
+        if ($user !== null) {
+            $this->twoFactorLimiter->recordFailure($user);
+        }
+
+        $this->logger->record(AuditEvent::LoginFailed, null, $user, ['reason' => 'two_factor']);
     }
 
     public function onTwoFactorConfirmed(TwoFactorAuthenticationConfirmed $event): void

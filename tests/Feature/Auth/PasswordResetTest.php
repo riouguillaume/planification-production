@@ -238,6 +238,24 @@ class PasswordResetTest extends TestCase
      */
     public function test_new_password_form_does_not_reveal_whether_the_account_exists(): void
     {
+        $this->assertNewPasswordFormDoesNotRevealAccounts();
+    }
+
+    /**
+     * Même contrôle avec la langue anglaise, dont les messages « user » et
+     * « token » diffèrent : le critère 7 ne dépend pas des traductions.
+     */
+    public function test_new_password_form_does_not_reveal_whether_the_account_exists_whatever_the_locale(): void
+    {
+        $this->assertNotSame(trans('passwords.user', [], 'en'), trans('passwords.token', [], 'en'));
+
+        app()->setLocale('en');
+
+        $this->assertNewPasswordFormDoesNotRevealAccounts();
+    }
+
+    private function assertNewPasswordFormDoesNotRevealAccounts(): void
+    {
         $known = User::factory()->withTwoFactor()->create();
         $deactivated = User::factory()->withTwoFactor()->deactivated()->create();
         $deactivatedToken = Password::broker('users')->createToken($deactivated);

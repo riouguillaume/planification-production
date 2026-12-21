@@ -85,6 +85,21 @@ class UserTest extends TestCase
         $this->assertTrue($enrolled->hasConfirmedTwoFactor());
         $this->assertTrue($enrolled->isSuperAdmin());
         $this->assertCount(8, $enrolled->recoveryCodes());
+        $this->assertTrue($enrolled->isActiveSuperAdmin());
+    }
+
+    /**
+     * Q1 : la règle des deux super administrateurs utilise la même définition
+     * du TOTP confirmé que le reste de l'application (secret et date).
+     */
+    public function test_super_admin_without_two_factor_secret_is_not_counted_as_active(): void
+    {
+        $user = User::factory()->superAdmin()->withTwoFactor()->create();
+        $user->forceFill(['two_factor_secret' => null])->save();
+
+        $this->assertNotNull($user->two_factor_confirmed_at);
+        $this->assertFalse($user->hasConfirmedTwoFactor());
+        $this->assertFalse($user->isActiveSuperAdmin());
     }
 
     public function test_an_account_without_password_cannot_be_validated(): void

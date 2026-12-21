@@ -22,6 +22,7 @@ class DeactivateAccount
     public function __construct(
         private readonly EnsureSuperAdminQuorum $ensureQuorum,
         private readonly CloseAccountSessions $closeSessions,
+        private readonly DeleteAccountTokens $deleteTokens,
         private readonly AuditLogger $logger,
     ) {}
 
@@ -41,9 +42,7 @@ class DeactivateAccount
                 'deactivated_by' => $actor->getKey(),
             ])->save();
 
-            foreach (config('auth.passwords') as $broker) {
-                DB::table($broker['table'])->where('email', $account->email)->delete();
-            }
+            ($this->deleteTokens)($account->email);
 
             $this->closeSessions->terminate($account);
 

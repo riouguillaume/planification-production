@@ -3,6 +3,7 @@
 namespace App\Actions\Accounts;
 
 use App\Enums\AuditEvent;
+use App\Exceptions\AccountActionRefused;
 use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -15,11 +16,16 @@ use Illuminate\Validation\ValidationException;
  *
  * Les jetons en cours sont rattachés à l'adresse : un changement d'adresse
  * les supprime (un lien d'activation est alors à renvoyer).
+ * Un compte anonymisé (Q3) n'est plus modifiable : ses données d'origine
+ * ne doivent pas pouvoir être ressaisies.
  * Les droits sont ceux de la désactivation (UserPolicy::update).
  */
 class UpdateAccount
 {
-    public function __construct(private readonly AuditLogger $logger) {}
+    public function __construct(
+        private readonly DeleteAccountTokens $deleteTokens,
+        private readonly AuditLogger $logger,
+    ) {}
 
     /**
      * @param  array{last_name: string, first_name: string, email: string}  $data
@@ -29,6 +35,11 @@ class UpdateAccount
         try {
             DB::transaction(function () use ($target, $data, $actor): void {
                 $account = User::query()->lockForUpdate()->findOrFail($target->getKey());
+
+                if ($account->isAnonymized()) {
+                    throw AccountActionRefused::anonymizedNotEditable();
+                }
+
                 $previousEmail = $account->email;
 
                 $account->fill([
@@ -44,9 +55,7 @@ class UpdateAccount
                 }
 
                 if ($account->isDirty('email')) {
-                    foreach (config('auth.passwords') as $broker) {
-                        DB::table($broker['table'])->where('email', $previousEmail)->delete();
-                    }
+                    ($this->deleteTokens)($previousEmail);
                 }
 
                 $account->save();

@@ -46,6 +46,20 @@ class LoginRateLimiter extends FortifyLoginRateLimiter
         return $seconds;
     }
 
+    /**
+     * Clé du limiteur qui bloque la requête (couple e-mail + IP en priorité,
+     * sinon IP seule) et durée restante du blocage, pour ne journaliser
+     * qu'une fois chaque blocage.
+     *
+     * @return array{0: string, 1: int}
+     */
+    public function lockout(Request $request): array
+    {
+        $key = parent::tooManyAttempts($request) ? $this->throttleKey($request) : $this->ipKey($request);
+
+        return [$key, $this->limiter->availableIn($key)];
+    }
+
     private function ipIsLocked(Request $request): bool
     {
         return $this->limiter->tooManyAttempts($this->ipKey($request), self::MAX_FAILURES_PER_IP);
