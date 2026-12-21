@@ -1,28 +1,32 @@
-{{-- Gabarit minimal sans mise en forme : habillé au lot 8 (DESIGN_SYSTEM.md). --}}
+{{--
+    Gabarit des pages hors session applicative (connexion, double
+    authentification, mot de passe, activation, installation).
+    DESIGN_SYSTEM.md, « Page de connexion » : fond encre, logo au-dessus,
+    carte blanche centrée. Largeur de carte ajustable par @section('card_width').
+--}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') — {{ config('app.name') }}</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
-    <main>
-        <h1>@yield('title')</h1>
+<body class="min-h-screen bg-encre font-sans text-texte antialiased">
+    <div class="flex min-h-screen flex-col items-center justify-center px-4 py-10 sm:py-16">
+        <img src="{{ asset('images/damsteel-logo.png') }}" alt="Damsteel" width="1182" height="454" class="mb-8 h-auto w-48 sm:w-56">
 
-        @if (session('status'))
-            <p role="status">{{ session('status') }}</p>
-        @endif
+        <main class="w-full @yield('card_width', 'max-w-md') rounded-xs bg-fond p-6 sm:p-8">
+            <h1 class="titre-page">@yield('title')</h1>
 
-        @if ($errors->any())
-            <ul role="alert">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        @endif
+            @if (session('status'))
+                <x-alerte type="succes" role="status">{{ session('status') }}</x-alerte>
+            @endif
 
-        @yield('content')
-    </main>
+            <x-form-errors />
+
+            @yield('content')
+        </main>
+    </div>
 </body>
 </html>

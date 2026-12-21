@@ -6,16 +6,10 @@
     <form method="POST" action="{{ route('two-factor.login.store') }}">
         @csrf
 
-        <p>
-            <label for="code">Code à 6 chiffres de votre application d'authentification</label>
-            <input id="code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" autofocus>
-        </p>
+        <x-form.field name="code" label="Code à 6 chiffres de votre application d'authentification" inputmode="numeric" autocomplete="one-time-code" autofocus class="font-mono tracking-widest" />
 
-        <p>
-            <label for="recovery_code">Ou un code de secours</label>
-            <input id="recovery_code" type="text" name="recovery_code" autocomplete="off">
-        </p>
+        <x-form.field name="recovery_code" label="Ou un code de secours" autocomplete="off" class="font-mono" />
 
-        <button type="submit">Valider</button>
+        <button type="submit" class="bouton bouton-principal w-full">Valider</button>
     </form>
 @endsection

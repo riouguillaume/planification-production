@@ -3,16 +3,13 @@
 @section('title', 'Confirmation du mot de passe')
 
 @section('content')
-    <p>Cette action nécessite de confirmer votre mot de passe.</p>
+    <p class="mb-5">Cette action nécessite de confirmer votre mot de passe.</p>
 
     <form method="POST" action="{{ route('password.confirm.store') }}">
         @csrf
 
-        <p>
-            <label for="password">Mot de passe</label>
-            <input id="password" type="password" name="password" required autofocus autocomplete="current-password">
-        </p>
+        <x-form.field name="password" type="password" label="Mot de passe" required autofocus autocomplete="current-password" />
 
-        <button type="submit">Confirmer</button>
+        <button type="submit" class="bouton bouton-principal w-full">Confirmer</button>
     </form>
 @endsection

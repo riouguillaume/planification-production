@@ -6,13 +6,10 @@
     <form method="POST" action="{{ route('password.email') }}">
         @csrf
 
-        <p>
-            <label for="email">Adresse e-mail</label>
-            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username">
-        </p>
+        <x-form.field name="email" type="email" label="Adresse e-mail" :value="old('email')" required autofocus autocomplete="username" />
 
-        <button type="submit">Recevoir un lien de réinitialisation</button>
+        <button type="submit" class="bouton bouton-principal w-full">Recevoir un lien de réinitialisation</button>
     </form>
 
-    <p><a href="{{ route('login') }}">Retour à la connexion</a></p>
+    <p class="mt-6 text-center"><a href="{{ route('login') }}" class="lien">Retour à la connexion</a></p>
 @endsection

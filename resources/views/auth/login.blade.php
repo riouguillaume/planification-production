@@ -6,24 +6,18 @@
     <form method="POST" action="{{ route('login.store') }}">
         @csrf
 
-        <p>
-            <label for="email">Adresse e-mail</label>
-            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username">
-        </p>
+        <x-form.field name="email" type="email" label="Adresse e-mail" :value="old('email')" required autofocus autocomplete="username" />
 
-        <p>
-            <label for="password">Mot de passe</label>
-            <input id="password" type="password" name="password" required autocomplete="current-password">
-        </p>
+        <x-form.field name="password" type="password" label="Mot de passe" required autocomplete="current-password" />
 
-        <p>
-            {{-- Décochée par défaut (P7 bis, critère 11). --}}
-            <input id="remember" type="checkbox" name="remember" value="1">
+        {{-- Décochée par défaut (P7 bis, critère 11). --}}
+        <div class="mb-6 flex items-start gap-3">
+            <input id="remember" type="checkbox" name="remember" value="1" class="mt-0.5 size-5 shrink-0 accent-marque-fonce">
             <label for="remember">Rester connecté sur cet appareil (30 jours)</label>
-        </p>
+        </div>
 
-        <button type="submit">Se connecter</button>
+        <button type="submit" class="bouton bouton-principal w-full">Se connecter</button>
     </form>
 
-    <p><a href="{{ route('password.request') }}">Mot de passe oublié ?</a></p>
+    <p class="mt-6 text-center"><a href="{{ route('password.request') }}" class="lien">Mot de passe oublié ?</a></p>
 @endsection

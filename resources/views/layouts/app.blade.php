@@ -1,46 +1,58 @@
-{{-- Gabarit minimal sans mise en forme : habillé au lot 8 (DESIGN_SYSTEM.md). --}}
+{{--
+    Gabarit de l'application connectée. DESIGN_SYSTEM.md, « Structure des
+    écrans » : barre de navigation sur fond encre, logo à gauche, entrée
+    active soulignée en marque ; contenu sur fond blanc.
+    L'affichage des entrées suit les autorisations serveur (@can) : il ne les
+    remplace pas, chaque route reste protégée côté serveur.
+--}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') — {{ config('app.name') }}</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
-    <header>
-        <p>{{ auth()->user()?->fullName() }}</p>
-        <nav aria-label="Navigation principale">
-            <ul>
-                <li><a href="{{ route('dashboard') }}">Accueil</a></li>
-                @can('viewAny', App\Models\User::class)
-                    <li><a href="{{ route('admin.accounts.index') }}">Comptes</a></li>
-                @endcan
-                @can('viewAny', App\Models\AuditLog::class)
-                    <li><a href="{{ route('admin.audit-log.index') }}">Journal</a></li>
-                @endcan
-                <li><a href="{{ route('account.security') }}">Sécurité du compte</a></li>
-            </ul>
-        </nav>
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit">Se déconnecter</button>
-        </form>
+<body class="min-h-screen bg-fond font-sans text-texte antialiased">
+    <a href="#contenu" class="sr-only bg-fond px-4 py-2 text-marque-fonce focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10">Aller au contenu</a>
+
+    <header class="bg-encre text-fond">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2">
+            <a href="{{ route('dashboard') }}" class="shrink-0 py-1">
+                <img src="{{ asset('images/damsteel-logo.png') }}" alt="Damsteel — accueil" width="1182" height="454" class="h-8 w-auto sm:h-9">
+            </a>
+
+            <nav aria-label="Navigation principale" class="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-1 md:order-none md:mx-0 md:w-auto md:flex-1 md:px-0">
+                <ul class="flex">
+                    <li><x-nav.lien :href="route('dashboard')" :actif="request()->routeIs('dashboard')">Accueil</x-nav.lien></li>
+                    @can('viewAny', App\Models\User::class)
+                        <li><x-nav.lien :href="route('admin.accounts.index')" :actif="request()->routeIs('admin.accounts.*')">Comptes</x-nav.lien></li>
+                    @endcan
+                    @can('viewAny', App\Models\AuditLog::class)
+                        <li><x-nav.lien :href="route('admin.audit-log.index')" :actif="request()->routeIs('admin.audit-log.*')">Journal</x-nav.lien></li>
+                    @endcan
+                    <li><x-nav.lien :href="route('account.security')" :actif="request()->routeIs('account.security')">Sécurité du compte</x-nav.lien></li>
+                </ul>
+            </nav>
+
+            <div class="ml-auto flex items-center gap-3 md:ml-0">
+                <p class="hidden text-sm sm:block">{{ auth()->user()?->fullName() }}</p>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="nav-lien">Se déconnecter</button>
+                </form>
+            </div>
+        </div>
     </header>
 
-    <main>
-        <h1>@yield('title')</h1>
+    <main id="contenu" class="mx-auto max-w-6xl px-4 py-8">
+        <h1 class="titre-page">@yield('title')</h1>
 
         @if (session('status'))
-            <p role="status">{{ session('status') }}</p>
+            <x-alerte type="succes" role="status">{{ session('status') }}</x-alerte>
         @endif
 
-        @if ($errors->any())
-            <ul role="alert">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        @endif
+        <x-form-errors />
 
         @yield('content')
     </main>

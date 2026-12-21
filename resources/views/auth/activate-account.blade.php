@@ -3,28 +3,22 @@
 @section('title', 'Activation de votre compte')
 
 @section('content')
-    <p>Choisissez le mot de passe de votre compte : 12 caractères minimum.</p>
-    <p><strong>Choisissez un mot de passe différent de celui de votre compte Microsoft 365.</strong></p>
+    <p class="mb-4">Choisissez le mot de passe de votre compte : 12 caractères minimum.</p>
+
+    <x-alerte type="alerte">
+        <p><strong>Choisissez un mot de passe différent de celui de votre compte Microsoft 365.</strong></p>
+    </x-alerte>
 
     <form method="POST" action="{{ route('account.activation.store') }}">
         @csrf
         <input type="hidden" name="token" value="{{ $token }}">
 
-        <p>
-            <label for="email">Adresse e-mail</label>
-            <input id="email" type="email" name="email" value="{{ old('email', $email) }}" required autocomplete="username">
-        </p>
+        <x-form.field name="email" type="email" label="Adresse e-mail" :value="old('email', $email)" required autocomplete="username" />
 
-        <p>
-            <label for="password">Mot de passe (12 caractères minimum)</label>
-            <input id="password" type="password" name="password" required minlength="12" autocomplete="new-password">
-        </p>
+        <x-form.field name="password" type="password" label="Mot de passe (12 caractères minimum)" required minlength="12" autocomplete="new-password" />
 
-        <p>
-            <label for="password_confirmation">Confirmation du mot de passe</label>
-            <input id="password_confirmation" type="password" name="password_confirmation" required minlength="12" autocomplete="new-password">
-        </p>
+        <x-form.field name="password_confirmation" type="password" label="Confirmation du mot de passe" required minlength="12" autocomplete="new-password" />
 
-        <button type="submit">Activer mon compte</button>
+        <button type="submit" class="bouton bouton-principal w-full">Activer mon compte</button>
     </form>
 @endsection

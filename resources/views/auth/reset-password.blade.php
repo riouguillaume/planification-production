@@ -7,21 +7,12 @@
         @csrf
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
 
-        <p>
-            <label for="email">Adresse e-mail</label>
-            <input id="email" type="email" name="email" value="{{ old('email', $request->email) }}" required autocomplete="username">
-        </p>
+        <x-form.field name="email" type="email" label="Adresse e-mail" :value="old('email', $request->email)" required autocomplete="username" />
 
-        <p>
-            <label for="password">Nouveau mot de passe (12 caractères minimum)</label>
-            <input id="password" type="password" name="password" required autocomplete="new-password">
-        </p>
+        <x-form.field name="password" type="password" label="Nouveau mot de passe (12 caractères minimum)" required autocomplete="new-password" />
 
-        <p>
-            <label for="password_confirmation">Confirmation du mot de passe</label>
-            <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password">
-        </p>
+        <x-form.field name="password_confirmation" type="password" label="Confirmation du mot de passe" required autocomplete="new-password" />
 
-        <button type="submit">Enregistrer le mot de passe</button>
+        <button type="submit" class="bouton bouton-principal w-full">Enregistrer le mot de passe</button>
     </form>
 @endsection

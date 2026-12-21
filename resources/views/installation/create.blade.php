@@ -2,29 +2,22 @@
 
 @section('title', 'Installation')
 
+@section('card_width', 'max-w-lg')
+
 @section('content')
-    <p>Création du premier super administrateur. Cette page disparaît dès qu'un super administrateur existe.</p>
+    <p class="mb-6">Création du premier super administrateur. Cette page disparaît dès qu'un super administrateur existe.</p>
 
     <form method="POST" action="{{ route('installation.store') }}">
         @csrf
 
-        <p>
-            <label for="token">Jeton d'installation</label>
-            <input id="token" type="password" name="token" required autocomplete="off">
-        </p>
+        <x-form.field name="token" type="password" label="Jeton d'installation" required autocomplete="off" />
 
         @include('admin.accounts.partials.fields', ['account' => null])
 
-        <p>
-            <label for="password">Mot de passe (12 caractères minimum, différent de celui de Microsoft 365)</label>
-            <input id="password" type="password" name="password" required minlength="12" autocomplete="new-password">
-        </p>
+        <x-form.field name="password" type="password" label="Mot de passe (12 caractères minimum, différent de celui de Microsoft 365)" required minlength="12" autocomplete="new-password" />
 
-        <p>
-            <label for="password_confirmation">Confirmation du mot de passe</label>
-            <input id="password_confirmation" type="password" name="password_confirmation" required minlength="12" autocomplete="new-password">
-        </p>
+        <x-form.field name="password_confirmation" type="password" label="Confirmation du mot de passe" required minlength="12" autocomplete="new-password" />
 
-        <button type="submit">Créer le super administrateur</button>
+        <button type="submit" class="bouton bouton-principal w-full">Créer le super administrateur</button>
     </form>
 @endsection
