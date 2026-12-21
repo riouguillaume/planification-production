@@ -10,3 +10,4 @@ Une décision n'est jamais modifiée après acceptation : si elle change, un nou
 | 0002 | Commandes personnalisées sous forme de skills | Acceptée |
 | 0003 | Stack technique | Acceptée |
 | 0004 | Authentification et double authentification | Acceptée (moyen technique proposé) |
+| 0005 | Configuration MySQL : InnoDB imposé, compte dédié, tests sur MySQL | Proposée |
