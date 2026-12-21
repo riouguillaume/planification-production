@@ -10,6 +10,7 @@
  * aria-expanded, liste de boutons) pour tenir dans la colonne à 1024 px.
  * Au choix d'une action, le menu se ferme et le focus revient sur le bouton
  * du menu avant l'émission : le parent le retrouve comme élément d'origine.
+ * Comportement du menu (clavier, clic extérieur) : useDisclosureMenu.js.
  *
  * Ordre manuel (C.3, LC4, C-21, C-22) : poignée de glisser (Pointer Events,
  * souris et stylet ; le glisser lui-même est piloté par PlanningApp, qui
@@ -19,8 +20,9 @@
  * aria-disabled, pour que le focus ne soit pas perdu et que l'explication
  * reste lisible au clavier ; le parent ignore alors l'action.
  */
-import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue';
+import { computed } from 'vue';
 import OperationBar from './OperationBar.vue';
+import { useDisclosureMenu } from './useDisclosureMenu.js';
 import { REORDER_DISABLED_HINT } from './ordering.js';
 
 const props = defineProps({
@@ -75,89 +77,12 @@ const label = computed(() => {
     return parts.join(', ');
 });
 
-const menuId = useId();
-const open = ref(false);
-const wrapper = ref(null);
-const toggle = ref(null);
-const menu = ref(null);
-
-function items() {
-    return menu.value ? [...menu.value.querySelectorAll('button')] : [];
-}
-
-function onDocumentPointerDown(event) {
-    if (wrapper.value && !wrapper.value.contains(event.target)) {
-        closeMenu(false);
-    }
-}
-
-async function openMenu() {
-    open.value = true;
-    document.addEventListener('pointerdown', onDocumentPointerDown);
-    await nextTick();
-    items()[0]?.focus();
-}
-
-function closeMenu(returnFocus) {
-    if (!open.value) {
-        return;
-    }
-
-    open.value = false;
-    document.removeEventListener('pointerdown', onDocumentPointerDown);
-
-    if (returnFocus) {
-        toggle.value?.focus();
-    }
-}
-
-function onToggle() {
-    if (open.value) {
-        closeMenu(true);
-    } else {
-        openMenu();
-    }
-}
-
-function onMenuKeydown(event) {
-    const list = items();
-    const index = list.indexOf(document.activeElement);
-
-    if (event.key === 'Escape') {
-        event.preventDefault();
-        closeMenu(true);
-    } else if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        list[(index + 1) % list.length]?.focus();
-    } else if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        list[(index - 1 + list.length) % list.length]?.focus();
-    } else if (event.key === 'Home') {
-        event.preventDefault();
-        list[0]?.focus();
-    } else if (event.key === 'End') {
-        event.preventDefault();
-        list[list.length - 1]?.focus();
-    }
-}
-
-// Tab qui sort du menu : il se ferme. relatedTarget est nul lors d'un clic
-// sur un bouton dans certains navigateurs : le clic extérieur est traité par
-// pointerdown.
-function onFocusOut(event) {
-    if (event.relatedTarget && wrapper.value && !wrapper.value.contains(event.relatedTarget)) {
-        closeMenu(false);
-    }
-}
+const { menuId, open, wrapper, toggle, menu, closeMenu, onToggle, onMenuKeydown, onFocusOut } = useDisclosureMenu();
 
 function choose(action) {
     closeMenu(true);
     emit(action, props.order);
 }
-
-onBeforeUnmount(() => {
-    document.removeEventListener('pointerdown', onDocumentPointerDown);
-});
 </script>
 
 <template>

@@ -114,7 +114,7 @@ describe('Création d’un OF (C-13, C-14)', () => {
         expect(api.createOrder).toHaveBeenCalledWith(ORDERS_URL, { number: 'OF-50', description: 'Neuf' });
         expect(dialog()).toBeNull();
         expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10', 'OF-50']);
-        expect(root.querySelector('.planning-message--success').textContent).toContain('OF OF-50 créé.');
+        expect(root.querySelector('.planning-toast--success').textContent).toContain('OF OF-50 créé.');
         expect(root.querySelector('[aria-live="polite"]').textContent).toBe('OF OF-50 créé.');
         expect(document.activeElement).toBe(opener);
         // Rechargement de la fenêtre pour les opérations, sans changer de période.
@@ -263,7 +263,7 @@ describe('Terminer, rouvrir, supprimer (C-17, C-18, LC8)', () => {
         expect(api.completeOrder).toHaveBeenCalledWith(ORDERS_URL, fixture.manufacturing_orders[1]);
         expect(dialog()).toBeNull();
         expect(numbers()).toEqual(['OF-2', 'OF-10']);
-        expect(root.querySelector('.planning-message--success').textContent).toContain('OF of-3 marqué terminé.');
+        expect(root.querySelector('.planning-toast--success').textContent).toContain('OF of-3 marqué terminé.');
         // La ligne a disparu : le focus revient au conteneur de la frise.
         expect(document.activeElement).toBe(root.querySelector('.planning'));
     });
@@ -320,7 +320,7 @@ describe('Terminer, rouvrir, supprimer (C-17, C-18, LC8)', () => {
         expect(api.deleteOrder).toHaveBeenCalledWith(ORDERS_URL, fixture.manufacturing_orders[0]);
         expect(dialog()).toBeNull();
         expect(numbers()).toEqual(['of-3', 'OF-10']);
-        expect(root.querySelector('.planning-message--success').textContent).toContain(
+        expect(root.querySelector('.planning-toast--success').textContent).toContain(
             'OF OF-2 supprimé avec 4 opérations.',
         );
     });

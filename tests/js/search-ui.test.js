@@ -107,7 +107,7 @@ describe('Barre de recherche (C-44)', () => {
         await mount();
         await search('   ');
         expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10']);
-        expect(root.querySelector('.planning-search__hint')).toBeNull();
+        expect(root.querySelector('.planning-strip__hint')).toBeNull();
     });
 
     it('ordre des lignes inchangé (C-46)', async () => {
@@ -127,7 +127,7 @@ describe('Combinaison avec le filtre des OF terminés (C-45) et aucun résultat 
         expect(numbers()).toEqual([]);
         const empty = root.querySelector('.planning-empty');
         expect(empty.textContent).toContain('Aucun OF ne correspond à la recherche');
-        expect(empty.textContent).toContain('Un OF terminé correspond : cochez « Afficher les OF terminés » pour le voir.');
+        expect(empty.textContent).toContain('Un OF terminé correspond : cochez « OF terminés » pour le voir.');
         expect(announcement()).toContain('Aucun OF ne correspond à la recherche.');
 
         const checkbox = root.querySelector('.planning-toolbar__filter input');
@@ -163,7 +163,7 @@ describe('Réordonnancement désactivé pendant une recherche (C-47) et effaceme
         await mount();
         await search('of');
 
-        const hint = root.querySelector('.planning-search__hint');
+        const hint = root.querySelector('.planning-strip__hint');
         expect(hint.textContent).toContain(HINT);
 
         const down = row('OF-2').querySelector('[data-move="down"]');
@@ -206,7 +206,7 @@ describe('Réordonnancement désactivé pendant une recherche (C-47) et effaceme
         expect(document.activeElement).toBe(searchInput());
         expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10']);
         expect(button(root, 'Effacer la recherche')).toBeUndefined();
-        expect(root.querySelector('.planning-search__hint')).toBeNull();
+        expect(root.querySelector('.planning-strip__hint')).toBeNull();
         expect(row('OF-2').querySelector('[data-move="down"]').getAttribute('aria-disabled')).toBeNull();
         expect(button(root, 'Rétablir le tri par numéro').getAttribute('aria-disabled')).toBeNull();
     });
@@ -266,7 +266,7 @@ describe('OF créé ou modifié masqué par la recherche (C-51, QC41)', () => {
 
         expect(searchInput().value).toBe('inox');
         expect(numbers()).toEqual(['OF-2']);
-        const message = root.querySelector('.planning-message--success');
+        const message = root.querySelector('.planning-toast--success');
         expect(message.textContent).toContain('OF OF-20 créé. Il est masqué par la recherche en cours.');
 
         button(message, 'Effacer la recherche').click();
@@ -274,7 +274,7 @@ describe('OF créé ou modifié masqué par la recherche (C-51, QC41)', () => {
 
         expect(searchInput().value).toBe('');
         expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10', 'OF-20']);
-        expect(root.querySelector('.planning-message--success')).toBeNull();
+        expect(root.querySelector('.planning-toast--success')).toBeNull();
     });
 
     it('OF créé qui correspond : message habituel, ligne affichée', async () => {
@@ -286,8 +286,8 @@ describe('OF créé ou modifié masqué par la recherche (C-51, QC41)', () => {
 
         await createOf('OF-20');
 
-        const message = root.querySelector('.planning-message--success');
-        expect(message.textContent.trim()).toBe('OF OF-20 créé.');
+        const message = root.querySelector('.planning-toast--success');
+        expect(message.querySelector('.planning-toast__text').textContent).toBe('OF OF-20 créé.');
         expect(button(message, 'Effacer la recherche')).toBeUndefined();
         expect(numbers()).toContain('OF-20');
     });

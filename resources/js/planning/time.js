@@ -128,3 +128,22 @@ export function windowColumns(start, end, today) {
 export function windowLabel(start, end) {
     return `du ${dateLabel(start)} au ${dateLabel(end - 1)}`;
 }
+
+const fmtDayMonth = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+
+/**
+ * Période de la fenêtre [start, end[ en texte court, pour la barre d'outils
+ * (LD14) : « 4 janv. – 7 févr. 2027 ». L'année n'est écrite qu'une fois si
+ * les deux bornes sont dans la même année, sinon aux deux bornes :
+ * « 28 déc. 2026 – 31 janv. 2027 ».
+ */
+export function shortWindowLabel(start, end) {
+    const first = dateOf(start);
+    const last = dateOf(end - 1);
+
+    if (first.getUTCFullYear() === last.getUTCFullYear()) {
+        return `${fmtDayMonth.format(first)} – ${fmtDate.format(last)}`;
+    }
+
+    return `${fmtDate.format(first)} – ${fmtDate.format(last)}`;
+}

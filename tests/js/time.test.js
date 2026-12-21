@@ -10,6 +10,7 @@ import {
     isoWeekOf,
     mondayOf,
     periodLabel,
+    shortWindowLabel,
     slotOf,
     weekdayLabel,
     weekdayOf,
@@ -83,6 +84,14 @@ describe('libellés', () => {
     it('écrit la période de la fenêtre en toutes lettres (C-7)', () => {
         expect(windowLabel(MONDAY_2027_01_04, MONDAY_2027_01_04 + WINDOW_LENGTH)).toBe('du 4 janv. 2027 au 7 févr. 2027');
         expect(dateLabel(MONDAY_2027_01_04)).toBe('4 janv. 2027');
+    });
+
+    it('écrit la période de la fenêtre en texte court, année une seule fois si identique (LD14)', () => {
+        expect(shortWindowLabel(MONDAY_2027_01_04, MONDAY_2027_01_04 + WINDOW_LENGTH)).toBe('4 janv. – 7 févr. 2027');
+        const december = indexOf(2026, 12, 28);
+        expect(shortWindowLabel(december, december + WINDOW_LENGTH)).toBe('28 déc. 2026 – 31 janv. 2027');
+        const twentyFirst = indexOf(2026, 12, 21);
+        expect(shortWindowLabel(twentyFirst, twentyFirst + WINDOW_LENGTH)).toBe('21 déc. 2026 – 24 janv. 2027');
     });
 
     it("écrit la période réelle d'une opération (fin exclusive)", () => {

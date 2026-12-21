@@ -52,3 +52,8 @@ desktop.ini
 *.swp
 Homestead.json
 Homestead.yaml
+
+# Tests en navigateur (ADR 0011) : rapports, traces, session de connexion
+/test-results/
+/playwright-report/
+/tests/e2e/.auth/

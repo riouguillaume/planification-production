@@ -1,22 +1,26 @@
 <script setup>
 /*
- * Barre de recherche au-dessus de la frise (sous-lot C.4 ; LC7, C-44 à C-50).
- * Filtrage au fil de la saisie, sans validation : le parent filtre les
- * lignes à chaque modification de la valeur. Libellé visible (design
- * system : libellé au-dessus du champ). Bouton d'effacement (C-48), qui
- * rend le focus au champ ; Échap dans le champ efface aussi.
- * Pendant une recherche active, l'explication du réordonnancement
- * désactivé (C-47, QC40) est affichée sous le champ ; son identifiant est
- * repris par aria-describedby sur les boutons d'ordre.
+ * Recherche d'OF, dans la barre d'outils (sous-lot C.4 ; LC7, C-44 à C-50 ;
+ * mise en page LD14). Filtrage au fil de la saisie, sans validation : le
+ * parent filtre les lignes à chaque modification de la valeur.
+ *
+ * Compacte (LD14) : loupe et indication « Rechercher un OF… » dans le
+ * champ ; le libellé « Rechercher un OF » reste dans le code, visuellement
+ * masqué, pour les lecteurs d'écran ; le texte d'aide est en info-bulle
+ * (title) et reste relié au champ par aria-describedby. Bouton d'effacement
+ * à icône dans le champ (C-48), qui rend le focus au champ ; Échap dans le
+ * champ efface aussi.
+ *
+ * L'explication du réordonnancement désactivé pendant une recherche (C-47,
+ * QC40) n'est plus affichée ici : elle est dans la bande sous la barre
+ * d'outils (PlanningApp), pour garder la barre sur une ligne.
  * La recherche n'est jamais mémorisée (C-50) : l'état vit dans le parent.
  */
 import { ref, useId } from 'vue';
-import { REORDER_DISABLED_HINT } from './ordering.js';
+import { SEARCH_HELP } from './search.js';
 
 defineProps({
     modelValue: { type: String, required: true },
-    reorderDisabled: { type: Boolean, default: false },
-    reorderHintId: { type: String, default: null },
 });
 
 const emit = defineEmits(['update:modelValue']);
@@ -42,16 +46,23 @@ defineExpose({ focus: () => input.value?.focus() });
 
 <template>
     <div class="planning-search" role="search" aria-label="Recherche d'OF">
-        <label :for="inputId" class="libelle">Rechercher un OF</label>
-        <p :id="helpId" class="aide">Numéro ou description, sans tenir compte des majuscules, accents ni tirets.</p>
+        <label :for="inputId" class="sr-only">Rechercher un OF</label>
+        <p :id="helpId" class="sr-only">{{ SEARCH_HELP }}</p>
         <div class="planning-search__field">
+            <svg class="planning-icon planning-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" aria-hidden="true" focusable="false">
+                <circle cx="10.5" cy="10.5" r="6" />
+                <path d="M15 15l5 5" />
+            </svg>
             <input
                 :id="inputId"
                 ref="input"
                 type="search"
                 class="champ planning-search__input"
+                placeholder="Rechercher un OF…"
                 autocomplete="off"
                 spellcheck="false"
+                :title="SEARCH_HELP"
                 :value="modelValue"
                 :aria-describedby="helpId"
                 @input="emit('update:modelValue', $event.target.value)"
@@ -60,14 +71,16 @@ defineExpose({ focus: () => input.value?.focus() });
             <button
                 v-if="modelValue !== ''"
                 type="button"
-                class="bouton bouton-secondaire planning-search__clear"
+                class="planning-search__clear"
+                title="Effacer la recherche"
                 @click="clear"
             >
-                Effacer la recherche
+                <span class="sr-only">Effacer la recherche</span>
+                <svg class="planning-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    aria-hidden="true" focusable="false">
+                    <path d="M7 7l10 10M17 7L7 17" />
+                </svg>
             </button>
         </div>
-        <p v-if="reorderDisabled" :id="reorderHintId" class="aide planning-search__hint">
-            {{ REORDER_DISABLED_HINT }}.
-        </p>
     </div>
 </template>

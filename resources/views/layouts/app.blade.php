@@ -11,15 +11,20 @@
     <title>@yield('title') — {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-fond font-sans text-texte antialiased">
+{{-- body-class, main-spacing et hide-page-title : sections facultatives,
+     utilisées par la frise (pleine hauteur sans défilement de page, titre
+     dans sa barre d'outils ; DESIGN_SYSTEM.md, LD14). --}}
+<body class="min-h-screen bg-fond font-sans text-texte antialiased @yield('body-class')">
     <a href="#contenu" class="sr-only bg-fond px-4 py-2 text-marque-fonce focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10">Aller au contenu</a>
 
     @include('layouts.partials.navigation')
 
     {{-- Largeur du contenu : max-w-6xl par défaut ; une page peut l'élargir
          par la section main-width (frise de planification). --}}
-    <main id="contenu" class="mx-auto @yield('main-width', 'max-w-6xl') px-4 py-8">
-        <h1 class="titre-page">@yield('title')</h1>
+    <main id="contenu" class="mx-auto @yield('main-width', 'max-w-6xl') @yield('main-spacing', 'px-4 py-8')">
+        @sectionMissing('hide-page-title')
+            <h1 class="titre-page">@yield('title')</h1>
+        @endif
 
         {{-- Les codes de statut de Fortify (password-updated...) sont traduits par lang/fr.json. --}}
         @if (session('status'))
