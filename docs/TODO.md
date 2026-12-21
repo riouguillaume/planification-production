@@ -11,9 +11,10 @@
 
 ## Ensuite
 
-- [ ] Planification, lots D, E, F (vérification tablette au lot D) ; découper `PlanningApp.vue` en début de lot D (DT-007, à valider)
+- [ ] **Recette utilisateur du lot D** et validation de ses choix par défaut (section 14 de `002-planification.md`, marqués [défaut]), dont un essai sur tablette réelle
+- [ ] Planification, lot E en cours ; lot F à instruire
+- [ ] Confirmer l'ADR 0011 (Playwright)
 - [ ] Refaire la mesure C-43 par HTTP réel (connexion et TOTP), puis sur OVH avant la mise en production (`TESTING.md`)
-- [ ] Décider d'un outil de test en navigateur (Playwright ou Laravel Dusk) pour automatiser les mesures de mise en page (DT-006)
 - [ ] OVH : redirection 301 vers l'hôte canonique (constat I5)
 - [ ] Inscrire au registre des traitements RGPD les ressources humaines (nom, prénom) et la limite du droit à l'effacement (`SECURITY.md`, AS2) — utilisateur
 - [ ] Décider du sort de la branche `spike/frise` après le lot C (jetable, non fusionnée)
@@ -28,6 +29,8 @@
 - [ ] Dette technique : voir `TECHNICAL_DEBT.md`
 
 ## Terminé
+
+- [x] Planification, lot D : spécification (choix par défaut à valider), conception, D.0 à D.2, Playwright (ADR 0011), revue et contrôle de sécurité, corrections (session 007 ; 665 PHP, 213 Vitest, 22 Playwright)
 
 - [x] Planification, lot C : fusion dans `main` autorisée sans attendre la recette (session 007, 2026-12-21)
 

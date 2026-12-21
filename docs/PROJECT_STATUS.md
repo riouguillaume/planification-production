@@ -33,10 +33,19 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
   - mesure C-43 (volume maximal, poste local) : **les trois seuils sont respectés** (ouverture environ 0,75 s pour 2 s ; navigation et actualisation 0,39 à 0,79 s pour 1 s ; recherche 33 ms en médiane, 150 ms au maximum par caractère pour 0,2 s), marges faibles sur la recherche et le filtre des OF terminés ; à refaire par HTTP réel puis sur OVH (`TESTING.md`) ;
   - menu mesuré dans Chrome sans interface à 1024, 1023 et 360 px (conforme), sans test automatisé.
 
+- **Planification, lot D (édition sur la frise)** (session 007), développé, **recette utilisateur en attente**, branche `feat/planification-edition` poussée en fin de lot, non fusionnée :
+  - spécification section 14 de `002-planification.md` (LD1 à LD14, critères D-1 à D-18), rédigée sur consigne de l'utilisateur avec des **choix par défaut à valider** ; conception `specifications/002-lots-d-e-conception.md` ;
+  - D.0 refonte de la partie haute (barre d'outils d'une ligne, page sans défilement, notifications, bouton compact, bande de palette ; découpage de `PlanningApp.vue`) ; D.1 et D.2 palette, création par dépôt, étirement, déplacement, fenêtre « Opération », suppression confirmée, ajout au clavier ;
+  - **Playwright** retenu pour les tests en navigateur (ADR 0011, proposée) ; base locale dédiée `planification_e2e` ;
+  - barre « Traitement » de OF-2 : **défaut non reproduit** (fond violet et texte blanc relevés dans Chrome, test permanent ajouté) ; capture demandée si le défaut persiste ;
+  - revue de code et contrôle de sécurité (une passe) : aucun bloquant, aucune vulnérabilité critique, élevée ou moyenne ; corrections commitées (`9dba657`) ;
+  - vérifié au commit `9dba657` : `php artisan test` **665 tests réussis (8657 assertions)**, Pint réussi, **213 tests Vitest**, **22 tests Playwright** (bureau et tablette tactile), `npm run build` réussi, `npm audit` et `composer audit` sans vulnérabilité.
+
 ## En cours
 
 - **Lot C** : recette utilisateur (reportée) (procédure : `sessions/2026-12-21-006-planification-consultation.md`) et validation des **24 choix par défaut** listés dans ce compte rendu.
-- Spécification 002 : lots D à F à instruire (découpage validé).
+- Lot E (affectations, tableau des ressources) : backend développé, frontend à faire ; spécification section 15.
+- Lot F à instruire.
 
 ## Restant
 
