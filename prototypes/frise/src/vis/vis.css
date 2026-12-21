@@ -1,0 +1,92 @@
+/* Surcharges de la CSS de vis-timeline pour le prototype P1. */
+
+.frise-vis {
+    font-family: var(--police);
+    font-size: 14px;
+}
+
+.frise-vis .vis-timeline {
+    border-color: var(--bordure);
+}
+
+.frise-vis .vis-time-axis .vis-text {
+    color: var(--texte);
+    font-size: 12px;
+}
+
+.frise-vis .vis-time-axis .vis-grid.vis-minor {
+    border-color: #eceef1;
+}
+
+.frise-vis .vis-time-axis .vis-grid.vis-major {
+    border-color: var(--bordure);
+}
+
+.frise-vis .vis-item.week-end {
+    background-color: var(--fond-alt);
+}
+
+.frise-vis .vis-labelset .vis-label {
+    color: var(--texte);
+    border-color: var(--bordure);
+}
+
+.libelle-of {
+    display: flex;
+    flex-direction: column;
+    padding: 2px 8px;
+    width: 200px;
+    font-size: 13px;
+}
+
+.libelle-of span {
+    color: var(--texte-discret);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Barres : les couleurs viennent des classes « couleur-* » de base.css. */
+.frise-vis .vis-item.vis-range {
+    border: 1px solid rgb(0 0 0 / 0.35);
+    border-radius: 2px;
+    font-size: 13px;
+}
+
+.frise-vis .vis-item.vis-range.vis-selected {
+    border: 2px solid var(--encre);
+    z-index: 2;
+}
+
+.frise-vis .vis-item.vis-range.double {
+    border: 2px dashed var(--erreur);
+}
+
+.frise-vis .vis-item .vis-item-content {
+    padding: 2px 4px;
+    display: block;
+    overflow: hidden;
+}
+
+/* Les couleurs des classes couleur-* écrasent le fond par défaut de vis (spécificité). */
+.frise-vis .vis-item.couleur-bleu { background-color: #0072b2; color: #ffffff; }
+.frise-vis .vis-item.couleur-vert { background-color: #009e73; color: #000000; }
+.frise-vis .vis-item.couleur-rose { background-color: #cc79a7; color: #000000; }
+.frise-vis .vis-item.couleur-bleu-ciel { background-color: #56b4e9; color: #000000; }
+.frise-vis .vis-item.couleur-jaune { background-color: #f0e442; color: #000000; }
+.frise-vis .vis-item.couleur-violet { background-color: #6a4c93; color: #ffffff; }
+.frise-vis .vis-item.couleur-turquoise { background-color: #00798c; color: #ffffff; }
+.frise-vis .vis-item.couleur-gris { background-color: #6b7280; color: #ffffff; }
+
+.contenu-op {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.contenu-op:focus-visible {
+    outline: 2px solid var(--marque);
+    outline-offset: 1px;
+}

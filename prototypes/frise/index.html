@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Comparaison des prototypes de frise · Planification de production</title>
+        <script type="module" src="/src/index.js"></script>
+    </head>
+    <body>
+        <header class="entete">
+            <h1>Prototypes de frise (lot B) — comparaison</h1>
+        </header>
+        <main class="index">
+            <p>
+                Deux prototypes <strong>jetables</strong>, mêmes données de démonstration (20 OF, 8 types, 30 ressources,
+                300 opérations sur 5 semaines, chevauchements et doubles affectations). Pas de serveur ni de
+                persistance : tout est en mémoire et repart à zéro au rechargement de la page.
+            </p>
+            <ul>
+                <li><a href="./vis.html">P1 — frise vis-timeline</a> (bibliothèque vis-timeline 8.6.3, build « peer »)</li>
+                <li><a href="./maison.html">P2 — frise maison</a> (Vue 3 et CSS, sans bibliothèque de frise)</li>
+            </ul>
+
+            <h2>Avant de commencer</h2>
+            <ol>
+                <li>Ouvrir la page servie par <code>npm run preview</code> (build + CSP de l'application), pas <code>npm run dev</code>.</li>
+                <li>Ouvrir les outils de développement du navigateur (F12), onglet Console, et le garder ouvert pendant tout le scénario.</li>
+            </ol>
+
+            <h2>Scénario de comparaison (à dérouler sur chaque prototype)</h2>
+            <table>
+                <thead>
+                    <tr><th>#</th><th>Point à vérifier</th><th>Comment</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>1</td><td>Aucune violation CSP</td><td>Console : aucun message « Content Security Policy » / « Refused to… » pendant tout le scénario.</td></tr>
+                    <tr><td>2</td><td>Création par glisser depuis la palette externe</td><td>Glisser « Soudure » sur la ligne d'un OF : une barre d'une demi-journée apparaît là où on lâche.</td></tr>
+                    <tr><td>3</td><td>Allonger, raccourcir, déplacer, aimanté à la demi-journée</td><td>Tirer le bord droit, le bord gauche, puis le corps d'une barre ; vérifier qu'elle tombe toujours sur une limite matin/après-midi.</td></tr>
+                    <tr><td>4</td><td>Empilement des chevauchements</td><td>Déplacer une barre sur une autre de la même ligne : elles s'empilent, la ligne s'agrandit.</td></tr>
+                    <tr><td>5</td><td>Réordonner les lignes d'OF</td><td>Glisser le libellé d'un OF vers le haut ou le bas ; « Rétablir le tri par numéro » remet l'ordre initial.</td></tr>
+                    <tr><td>6</td><td>Couleur par type, nom dans la barre, repère de double affectation</td><td>Barres colorées, nom lisible ; les doubles affectations ont une bordure rouge en tirets et une pastille « ! ».</td></tr>
+                    <tr><td>7</td><td>Fenêtre de détail</td><td>Clic sur une barre (sans la déplacer) : OF, type, dates, ressources. Échap ou « Fermer ».</td></tr>
+                    <tr><td>8</td><td>Cinq semaines, navigation, tableau des ressources synchronisé</td><td>« Semaine suivante / précédente » ; le tableau des ressources suit la même période.</td></tr>
+                    <tr><td>9</td><td>Actualisation toutes les 60 s</td><td>Faire défiler la frise, attendre (ou « Actualiser maintenant ») : le défilement est conservé. Commencer un glisser et le tenir pendant l'actualisation : il n'est pas interrompu, l'actualisation est appliquée au relâchement.</td></tr>
+                    <tr><td>10</td><td>Fluidité avec 300 opérations</td><td>Glisser une barre rapidement, changer de semaine, faire défiler : pas de saccade perceptible.</td></tr>
+                    <tr><td>11</td><td>Usage minimal au clavier</td><td>Tab jusqu'à une barre, Entrée = détail, flèches = déplacer, Maj + flèches = durée. P2 : Alt + flèches haut/bas sur un libellé d'OF, création par Entrée sur un type puis Entrée sur un libellé d'OF.</td></tr>
+                    <tr><td>12</td><td>Dates en français</td><td>Échelle (jours, matin/après-midi) et fenêtre de détail (« lundi 22 déc. matin »).</td></tr>
+                </tbody>
+            </table>
+
+            <h2>Points d'attention</h2>
+            <ul>
+                <li>Une « autre personne » décale une opération au hasard à chaque actualisation : c'est voulu.</li>
+                <li>Les noms des types d'opérations sont fictifs (liste non encore définie).</li>
+                <li>Le clavier de P1 n'est pas fourni par vis-timeline : il a été ajouté par-dessus pour le prototype.</li>
+            </ul>
+        </main>
+    </body>
+</html>

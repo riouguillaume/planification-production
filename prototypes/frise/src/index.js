@@ -1,0 +1,1 @@
+import './commun/base.css';
