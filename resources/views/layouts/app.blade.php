@@ -48,8 +48,9 @@
     <main id="contenu" class="mx-auto max-w-6xl px-4 py-8">
         <h1 class="titre-page">@yield('title')</h1>
 
+        {{-- Les codes de statut de Fortify (password-updated...) sont traduits par lang/fr.json. --}}
         @if (session('status'))
-            <x-alerte type="succes" role="status">{{ session('status') }}</x-alerte>
+            <x-alerte type="succes" role="status">{{ __(session('status')) }}</x-alerte>
         @endif
 
         <x-form-errors />

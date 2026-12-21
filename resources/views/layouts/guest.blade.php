@@ -19,8 +19,9 @@
         <main class="w-full @yield('card_width', 'max-w-md') rounded-xs bg-fond p-6 sm:p-8">
             <h1 class="titre-page">@yield('title')</h1>
 
+            {{-- Les codes de statut de Fortify (password-updated...) sont traduits par lang/fr.json. --}}
             @if (session('status'))
-                <x-alerte type="succes" role="status">{{ session('status') }}</x-alerte>
+                <x-alerte type="succes" role="status">{{ __(session('status')) }}</x-alerte>
             @endif
 
             <x-form-errors />

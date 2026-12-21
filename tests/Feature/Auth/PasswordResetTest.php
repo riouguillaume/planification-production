@@ -229,6 +229,53 @@ class PasswordResetTest extends TestCase
         $this->assertFalse(Hash::check(self::NEW_PASSWORD, $user->fresh()->password));
     }
 
+    /**
+     * Critère 7 et P8 sur la seconde étape (formulaire du nouveau mot de
+     * passe) : sans jeton valide, la réponse ne doit pas révéler si
+     * l'adresse saisie correspond à un compte. Défaut révélé au lot 9 : le
+     * courtier renvoie « passwords.user » pour une adresse inconnue et
+     * « passwords.token » pour un compte existant.
+     */
+    public function test_new_password_form_does_not_reveal_whether_the_account_exists(): void
+    {
+        $known = User::factory()->withTwoFactor()->create();
+        $deactivated = User::factory()->withTwoFactor()->deactivated()->create();
+        $deactivatedToken = Password::broker('users')->createToken($deactivated);
+
+        $cases = [
+            'compte existant, jeton invalide' => [$known->email, 'jeton-invalide'],
+            'compte inconnu' => ['inconnu@example.com', 'jeton-invalide'],
+            'compte désactivé, jeton valide' => [$deactivated->email, $deactivatedToken],
+        ];
+
+        $observed = [];
+
+        foreach ($cases as $label => [$email, $token]) {
+            $response = $this->from(route('password.reset', ['token' => $token]))
+                ->post(route('password.update'), [
+                    'token' => $token,
+                    'email' => $email,
+                    'password' => self::NEW_PASSWORD,
+                    'password_confirmation' => self::NEW_PASSWORD,
+                ]);
+
+            $observed[$label] = [
+                'status' => $response->getStatusCode(),
+                'errors' => $this->sessionErrors(),
+            ];
+
+            $this->flushSession();
+        }
+
+        $reference = $observed['compte existant, jeton invalide'];
+        $this->assertSame(302, $reference['status']);
+        $this->assertSame(['email' => [trans('passwords.token')]], $reference['errors']);
+
+        foreach ($observed as $label => $result) {
+            $this->assertSame($reference, $result, "Réponse différente pour : {$label}");
+        }
+    }
+
     public function test_requests_are_limited_per_ip_with_the_same_response(): void
     {
         Notification::fake();

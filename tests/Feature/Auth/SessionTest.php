@@ -3,10 +3,12 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Cookie;
 use Tests\Concerns\InteractsWithTwoFactor;
 use Tests\TestCase;
@@ -29,6 +31,66 @@ class SessionTest extends TestCase
         $this->expectException(TokenMismatchException::class);
 
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'x']);
+    }
+
+    /**
+     * Critère 9, « tous les formulaires » : toute route qui modifie l'état
+     * (POST, PUT, PATCH, DELETE) passe par la protection CSRF, sans
+     * exception déclarée.
+     */
+    public function test_every_state_changing_route_is_protected_against_csrf(): void
+    {
+        // Le noyau HTTP enregistre les groupes (web...) auprès du routeur.
+        $this->app->make(HttpKernel::class);
+        $router = app('router');
+        $checked = [];
+
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            if (array_diff($route->methods(), ['GET', 'HEAD', 'OPTIONS']) === []) {
+                continue;
+            }
+
+            $this->assertContains(
+                PreventRequestForgery::class,
+                $router->gatherRouteMiddleware($route),
+                "Route sans protection CSRF : {$route->uri()}",
+            );
+            $checked[] = $route->uri();
+        }
+
+        $this->assertContains('login', $checked);
+        $this->assertContains('admin/accounts', $checked);
+        $this->assertGreaterThanOrEqual(15, count($checked));
+        $this->assertSame([], app(PreventRequestForgery::class)->getExcludedPaths());
+    }
+
+    public function test_csrf_failure_on_an_administration_form_changes_nothing(): void
+    {
+        $this->enableCsrfProtection();
+
+        $admin = User::factory()->withTwoFactor()->admin()->create();
+        $target = User::factory()->withTwoFactor()->create();
+
+        $this->actingAs($admin)
+            ->withSession(['auth.password_confirmed_at' => now()->unix()])
+            ->post(route('admin.accounts.deactivate', $target))
+            ->assertStatus(419);
+
+        $this->assertTrue($target->fresh()->isActive());
+    }
+
+    public function test_remember_cookie_has_the_same_attributes_as_the_session_cookie(): void
+    {
+        config(['session.secure' => true]);
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->submitPassword($user, remember: true);
+        $cookie = $this->recallerCookie($this->submitTwoFactor(['code' => $this->currentOtp($user)])->headers->getCookies());
+
+        $this->assertNotNull($cookie);
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertTrue($cookie->isSecure());
+        $this->assertSame('lax', $cookie->getSameSite());
     }
 
     public function test_session_cookie_is_http_only_and_same_site(): void

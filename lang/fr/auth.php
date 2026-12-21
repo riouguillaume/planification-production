@@ -1,7 +1,6 @@
 <?php
 
 // Messages d'authentification (P11 : message générique, C11 : français).
-// Le reste des traductions françaises relève du lot 9.
 
 return [
 

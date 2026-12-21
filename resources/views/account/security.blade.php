@@ -7,10 +7,6 @@
         <section aria-labelledby="password-title">
             <h2 id="password-title" class="titre-section">Changer de mot de passe</h2>
 
-            @if (session('status') === 'password-updated')
-                <x-alerte type="succes" role="status">Votre mot de passe a été modifié.</x-alerte>
-            @endif
-
             <x-form-errors bag="updatePassword" />
 
             <form method="POST" action="{{ route('user-password.update') }}">

@@ -40,6 +40,28 @@ class LoginTest extends TestCase
         $this->get('/')->assertRedirect(route('login'));
     }
 
+    /**
+     * Critère 3 : après le seul mot de passe, aucune page ni donnée n'est
+     * accessible, y compris le secret TOTP et les codes de secours.
+     */
+    public function test_password_step_alone_gives_access_to_no_data(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->submitPassword($user)->assertRedirect(route('two-factor.login'));
+
+        foreach (['dashboard', 'account.security', 'admin.accounts.index', 'admin.audit-log.index', 'two-factor.setup'] as $page) {
+            $this->get(route($page))->assertRedirect(route('login'));
+        }
+
+        foreach (['two-factor.qr-code', 'two-factor.secret-key', 'two-factor.recovery-codes'] as $data) {
+            $this->getJson(route($data))->assertUnauthorized();
+        }
+
+        $this->postJson(route('two-factor.regenerate-recovery-codes'))->assertUnauthorized();
+        $this->assertGuest();
+    }
+
     public function test_email_is_case_insensitive(): void
     {
         $user = User::factory()->withTwoFactor()->create(['email' => 'jean.dupont@damsteel.fr']);
