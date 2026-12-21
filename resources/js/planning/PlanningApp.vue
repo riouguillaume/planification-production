@@ -7,9 +7,8 @@
  * - useNotifications.js : région aria-live et notifications (LD14) ;
  * - useOrderActions.js : fenêtres et actions sur les OF (C.2) ;
  * - useRowOrdering.js : ordre manuel des lignes et glisser de ligne (C.3) ;
- * - useOperationEditing.js (lot D, à venir) : gestes et fenêtres
- *   d'opération ; il se branchera comme useRowOrdering (voir « Point
- *   d'accroche du lot D » plus bas).
+ * - useOperationEditing.js (lot D) : palette, gestes sur les barres et
+ *   fenêtres d'opération (LD1 à LD13).
  *
  * État gardé ici : fenêtre affichée, filtre des OF terminés, chargement,
  * erreur de chargement, recherche, actualisation. Position de navigation et
@@ -24,7 +23,8 @@
  *
  * Actualisation (sous-lot C.5, § 3.4 et § 3.5) : toutes les 60 s, lecture
  * passive (data-refresh-url, qui ne compte pas comme activité, C-30),
- * différée pendant une fenêtre, un glisser ou une autre requête (C-29, LC9).
+ * différée pendant une fenêtre, un glisser, un geste sur une opération ou
+ * son enregistrement, ou une autre requête (C-29, LC9, LD11).
  * Fenêtre de temps, filtre, recherche, défilement et focus sont conservés.
  * Un échec est signalé discrètement, le dernier affichage reste (C-38).
  * « Actualiser maintenant » est une action de l'utilisateur (data-window-url).
@@ -39,10 +39,11 @@ import { REORDER_DISABLED_HINT } from './ordering.js';
 import { createRefreshScheduler, refreshTimeLabel } from './refresh.js';
 import { matchesSearch, searchTerms } from './search.js';
 import { groupByOrder, stackRow } from './stacking.js';
-import { HALF_DAYS_PER_WEEK, windowColumns, windowLabel } from './time.js';
+import { HALF_DAYS_PER_WEEK, periodLabel, windowColumns, windowLabel } from './time.js';
 import { TOAST_DURATION, useNotifications } from './useNotifications.js';
 import { useOrderActions } from './useOrderActions.js';
 import { useRowOrdering } from './useRowOrdering.js';
+import { useOperationEditing } from './useOperationEditing.js';
 import PlanningToolbar from './PlanningToolbar.vue';
 import PlanningSearch from './PlanningSearch.vue';
 import PlanningToast from './PlanningToast.vue';
@@ -51,6 +52,8 @@ import TimeScale from './TimeScale.vue';
 import OrderRow from './OrderRow.vue';
 import OrderDialog from './OrderDialog.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
+import OperationDialog from './OperationDialog.vue';
+import AddOperationDialog from './AddOperationDialog.vue';
 
 const props = defineProps({
     windowUrl: { type: String, required: true },
@@ -61,6 +64,8 @@ const props = defineProps({
     // Actualisation automatique passive (C-28). Absente : pas d'actualisation
     // automatique (le bouton « Actualiser maintenant » reste disponible).
     refreshUrl: { type: String, default: '' },
+    // Actions sur les opérations (lot D) : data-operations-url. Absente : frise en lecture seule.
+    operationsUrl: { type: String, default: '' },
 });
 
 const data = ref(null);
@@ -369,12 +374,42 @@ const {
     orderActions,
 });
 
-/*
- * Point d'accroche du lot D : useOperationEditing({ props, data, scroller,
- * reload, markMutated, notifications, orderActions }) fournira les gestes
- * sur les barres et la palette, et un indicateur « geste en cours » à
- * ajouter à refreshDeferred ci-dessous (C-29).
- */
+/* ---------- Édition des opérations (lot D) ---------- */
+
+const editing = useOperationEditing({ props, data, root, scroller, reload, markMutated, notifications, orderActions });
+const { editable, paletteTypes, gesture, gesturing, savingIds, tip, previewFor, dropTargetFor } = editing;
+
+const activeTypes = paletteTypes;
+
+// Début proposé par « Ajouter une opération… » : aujourd'hui s'il est affiché, sinon le début de la période.
+const defaultOperationStart = computed(() => {
+    const window = data.value?.window;
+
+    if (!window) {
+        return 0;
+    }
+
+    return window.today !== null && window.today >= window.start && window.today < window.end
+        ? window.today
+        : window.start;
+});
+
+const tipPosition = computed(() => (tip.value ? { '--x': `${tip.value.x}px`, '--y': `${tip.value.y}px` } : null));
+const tipColorClass = computed(() =>
+    tip.value?.color ? `couleur-operation-${tip.value.color.replace(/_/g, '-')}` : null,
+);
+
+const operationDeleteSummary = computed(() => {
+    const current = dialog.value;
+
+    if (current?.kind !== 'operation-delete') {
+        return '';
+    }
+
+    const type = typesById.value.get(current.operation.operation_type_id)?.name ?? 'Type inconnu';
+
+    return `L'opération ${type} de l'OF ${current.order.number}, ${periodLabel(current.operation.start, current.operation.end)}, sera supprimée.`;
+});
 
 /* ---------- Notifications (LD14) ---------- */
 
@@ -416,7 +451,14 @@ function retryFromToast() {
 // Report pendant une saisie (fenêtre ouverte, y compris la saisie conservée
 // après un refus, LC9), un glisser, ou une autre requête en cours (C-29).
 const refreshDeferred = computed(
-    () => dialog.value !== null || dragging.value || loading.value || acting.value || ordering.value,
+    () =>
+        dialog.value !== null ||
+        dragging.value ||
+        gesturing.value ||
+        editing.saving.value ||
+        loading.value ||
+        acting.value ||
+        ordering.value,
 );
 
 const scheduler = props.refreshUrl
@@ -443,7 +485,12 @@ onMounted(() => {
 </script>
 
 <template>
-    <div ref="root" class="planning" :class="{ 'is-dragging-row': dragging }" tabindex="-1">
+    <div
+        ref="root"
+        class="planning"
+        :class="[{ 'is-dragging-row': dragging, 'is-gesturing': gesturing }, gesture ? `is-gesturing-${gesture.kind}` : null]"
+        tabindex="-1"
+    >
         <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
 
         <PlanningToolbar
@@ -480,7 +527,7 @@ onMounted(() => {
             réordonnancement désactivé pendant une recherche (C-47, QC40).
         -->
         <div v-if="data" class="planning-strip">
-            <OperationPalette />
+            <OperationPalette v-if="editable" :types="paletteTypes" @start="editing.startCreate" />
             <p v-if="reorderDisabled" :id="reorderHintId" class="planning-strip__hint">
                 {{ REORDER_DISABLED_HINT }}.
             </p>
@@ -553,6 +600,11 @@ onMounted(() => {
                                 :reorder-hint-id="reorderHintId"
                                 :dragging="drag?.order.id === row.order.id"
                                 :drop-placement="dropPlacementFor(row.order.id)"
+                                :window-end="data.window.end"
+                                :editable="editable"
+                                :preview-for="previewFor"
+                                :saving-ids="savingIds"
+                                :drop-target="dropTargetFor(row.order.id)"
                                 @move-up="moveUp"
                                 @move-down="moveDown"
                                 @drag-start="startDrag"
@@ -560,6 +612,10 @@ onMounted(() => {
                                 @complete="changeCompletion($event, true)"
                                 @reopen="changeCompletion($event, false)"
                                 @delete="openDelete"
+                                @add-operation="editing.openAddOperation"
+                                @operation-gesture="editing.startBarGesture"
+                                @operation-open="editing.openOperation"
+                                @operation-remove="editing.openOperationDelete"
                             />
                         </ul>
                     </div>
@@ -603,6 +659,57 @@ onMounted(() => {
             <p>{{ deleteSummary }}</p>
             <p>Cette suppression est définitive.</p>
         </ConfirmDialog>
+
+        <OperationDialog
+            v-if="dialog && dialog.kind === 'operation'"
+            :operation="dialog.operation"
+            :type="typesById.get(dialog.operation.operation_type_id)"
+            :order="dialog.order"
+            :saving="dialog.saving"
+            :errors="dialog.errors"
+            :message="dialog.message"
+            :conflict="dialog.conflict"
+            @submit="editing.submitOperation"
+            @delete="editing.requestDeleteFromDialog"
+            @close="closeDialog"
+        />
+
+        <ConfirmDialog
+            v-if="dialog && dialog.kind === 'operation-delete'"
+            title="Supprimer l'opération ?"
+            confirm-label="Supprimer"
+            destructive
+            :busy="dialog.saving"
+            :message="dialog.message"
+            @confirm="editing.confirmOperationDelete"
+            @close="closeDialog"
+        >
+            <p>{{ operationDeleteSummary }}</p>
+            <p>Cette suppression est définitive.</p>
+        </ConfirmDialog>
+
+        <AddOperationDialog
+            v-if="dialog && dialog.kind === 'operation-add'"
+            :order="dialog.order"
+            :types="activeTypes"
+            :default-start="defaultOperationStart"
+            :saving="dialog.saving"
+            :errors="dialog.errors"
+            :message="dialog.message"
+            @submit="editing.submitAddOperation"
+            @close="closeDialog"
+        />
+
+        <!-- Info-bulle d'un geste en cours (LD13) : suit le pointeur, ignorée par le pointeur. -->
+        <div
+            v-if="tip"
+            class="planning-gesture-tip"
+            :class="tipColorClass"
+            :style="tipPosition"
+            aria-hidden="true"
+        >
+            {{ tip.text }}
+        </div>
 
         <ConfirmDialog
             v-if="dialog && dialog.kind === 'reset'"

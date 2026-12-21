@@ -241,8 +241,8 @@ describe('Menu « ⋮ » (D-16, C-24, C-47)', () => {
 });
 
 describe('Bande de la palette (LD14)', () => {
-    it('réservée entre la barre d’outils et la frise, vide avant le sous-lot D.1', async () => {
-        await mount();
+    it('réservée entre la barre d’outils et la frise, palette des types actifs (D-1)', async () => {
+        await mount({ operationsUrl: '/planning/operations' });
         const strip = root.querySelector('.planning-strip');
         expect(toolbar().compareDocumentPosition(strip)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
         expect(strip.compareDocumentPosition(root.querySelector('.planning-scroll'))).toBe(
@@ -250,8 +250,14 @@ describe('Bande de la palette (LD14)', () => {
         );
         const palette = strip.querySelector('ul.planning-palette');
         expect(palette.getAttribute('aria-label')).toBe("Types d'opération");
-        expect(palette.children).toHaveLength(0);
+        expect([...palette.children].map((item) => item.textContent.trim())).toEqual(['Soudure', 'Usinage']);
         expect(strip.querySelector('.planning-strip__hint')).toBeNull();
+    });
+
+    it('sans data-operations-url : pas de palette, frise en lecture seule', async () => {
+        await mount();
+        expect(root.querySelector('.planning-palette')).toBeNull();
+        expect(root.querySelector('.planning-bar').getAttribute('tabindex')).toBeNull();
     });
 });
 

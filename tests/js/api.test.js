@@ -158,3 +158,52 @@ describe('api.js — ordre des lignes (sous-lot C.3)', () => {
         );
     });
 });
+
+describe('api.js — actions sur les opérations (lot D, § 3)', () => {
+    const OPERATIONS = 'http://localhost/planning/operations';
+    const operation = { id: 7, manufacturing_order_id: 12, operation_type_id: 2, start: 10, end: 12, version: 4 };
+
+    it('crée une opération par POST sur data-operations-url', async () => {
+        client.post.mockResolvedValue({ data: { operation: { ...operation, version: 1 } } });
+        const created = await api.createOperation(OPERATIONS, { manufacturingOrderId: 12, operationTypeId: 2, start: 10 });
+        expect(client.post).toHaveBeenCalledWith(OPERATIONS, { manufacturing_order_id: 12, operation_type_id: 2, start: 10 });
+        expect(created.version).toBe(1);
+    });
+
+    it('modifie la période par PUT avec la version (LD8)', async () => {
+        client.put.mockResolvedValue({ data: { operation: { ...operation, end: 14, version: 5 } } });
+        const saved = await api.updateOperation(OPERATIONS, operation, { start: 10, end: 14 });
+        expect(client.put).toHaveBeenCalledWith(`${OPERATIONS}/7`, { start: 10, end: 14, version: 4 });
+        expect(saved.version).toBe(5);
+    });
+
+    it('supprime par DELETE avec la version', async () => {
+        client.delete.mockResolvedValue({ data: { deleted: true } });
+        expect(await api.deleteOperation(OPERATIONS, operation)).toBe(true);
+        expect(client.delete).toHaveBeenCalledWith(`${OPERATIONS}/7`, { data: { version: 4 } });
+    });
+
+    it('traduit le refus pour modification concurrente avec l’opération à jour (409 stale)', async () => {
+        const current = { ...operation, start: 20, end: 22, version: 6 };
+        client.put.mockRejectedValue(
+            reject(409, { message: 'Cette opération a été modifiée par un autre utilisateur.', code: 'stale', operation: current }),
+        );
+        const error = await caught(api.updateOperation(OPERATIONS, operation, { start: 10, end: 14 }));
+        expect(error.kind).toBe('conflict');
+        expect(error.code).toBe('stale');
+        expect(error.operation).toEqual(current);
+        expect(error.message).toBe('Cette opération a été modifiée par un autre utilisateur.');
+    });
+
+    it('traduit une opération disparue (404 missing) et une saisie refusée (422)', async () => {
+        client.delete.mockRejectedValue(reject(404, { message: "Cette opération n'existe plus.", code: 'missing' }));
+        const missing = await caught(api.deleteOperation(OPERATIONS, operation));
+        expect(missing.kind).toBe('missing');
+        expect(missing.message).toBe("Cette opération n'existe plus.");
+
+        client.put.mockRejectedValue(reject(422, { message: 'x', errors: { end: ['La fin doit être après le début.'] } }));
+        const invalid = await caught(api.updateOperation(OPERATIONS, operation, { start: 10, end: 9 }));
+        expect(invalid.kind).toBe('validation');
+        expect(invalid.errors).toEqual({ end: 'La fin doit être après le début.' });
+    });
+});

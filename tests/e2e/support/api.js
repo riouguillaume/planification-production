@@ -43,3 +43,16 @@ export async function createOperation(page, orderId, typeId, start) {
 export async function updateOperation(page, operation, start, end) {
     return (await send(page, 'PUT', `/planning/operations/${operation.id}`, { start, end, version: operation.version })).operation;
 }
+
+export async function deleteOperation(page, operation) {
+    return send(page, 'DELETE', `/planning/operations/${operation.id}`, { version: operation.version });
+}
+
+/** Opérations d'un OF dans la fenêtre par défaut, triées par début. */
+export async function operationsOf(page, orderId) {
+    const win = await readWindow(page);
+
+    return win.operations
+        .filter((operation) => operation.manufacturing_order_id === orderId)
+        .sort((a, b) => a.start - b.start);
+}

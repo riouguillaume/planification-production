@@ -29,6 +29,7 @@
          data-refresh-url="{{ route('planning.window.refresh') }}"
          data-orders-url="{{ route('planning.orders.store') }}"
          data-order-reset-url="{{ route('planning.order.reset') }}"
+         data-operations-url="{{ route('planning.operations.store') }}"
          data-login-url="{{ route('login') }}">
         <h1 class="titre-page">Planification</h1>
         <p class="text-sm">Chargement de la frise…</p>

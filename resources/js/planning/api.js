@@ -19,15 +19,22 @@ export class ApiError extends Error {
      * @param {'session'|'network'|'server'|'client'|'validation'|'conflict'|'order_changed'|'missing'|'throttled'} kind
      * @param {string} message
      * @param {number|null} status
-     * @param {object} details  errors (422), code et manufacturingOrder (409, 404)
+     * @param {object} details  errors (422), code, manufacturingOrder ou operation (409, 404)
      */
-    constructor(kind, message, status = null, { errors = {}, code = null, manufacturingOrder = null } = {}) {
+    constructor(
+        kind,
+        message,
+        status = null,
+        { errors = {}, code = null, manufacturingOrder = null, operation = null } = {},
+    ) {
         super(message);
         this.kind = kind;
         this.status = status;
         this.errors = errors;
         this.code = code;
         this.manufacturingOrder = manufacturingOrder;
+        // Opération à jour renvoyée avec un refus pour modification concurrente (LD8).
+        this.operation = operation;
     }
 }
 
@@ -83,7 +90,7 @@ export function toApiError(error) {
             'conflict',
             serverMessage || 'Cet OF a été modifié entre-temps par un autre utilisateur.',
             status,
-            { code, manufacturingOrder: body.manufacturing_order ?? null },
+            { code, manufacturingOrder: body.manufacturing_order ?? null, operation: body.operation ?? null },
         );
     }
 
@@ -192,6 +199,43 @@ export async function resetOrder(resetUrl) {
     const data = await send(() => client.post(resetUrl, {}));
 
     return data.manufacturing_orders ?? [];
+}
+
+/*
+ * Actions sur les opérations (lot D ; conception des lots D et E, § 3),
+ * construites à partir de data-operations-url (route
+ * planning.operations.store). Opération : { id, manufacturing_order_id,
+ * operation_type_id, start, end, version }.
+ */
+export const operationUrl = (operationsUrl, id) => `${operationsUrl}/${encodeURIComponent(id)}`;
+
+/** Création d'une opération d'une demi-journée (LD2, LD7) : 201 { operation }, fin = début + 1. */
+export async function createOperation(operationsUrl, { manufacturingOrderId, operationTypeId, start }) {
+    const data = await send(() =>
+        client.post(operationsUrl, {
+            manufacturing_order_id: manufacturingOrderId,
+            operation_type_id: operationTypeId,
+            start,
+        }),
+    );
+
+    return data.operation;
+}
+
+/** Nouvelle période d'une opération (LD3 à LD5), avec sa version (LD8). */
+export async function updateOperation(operationsUrl, operation, { start, end }) {
+    const data = await send(() =>
+        client.put(operationUrl(operationsUrl, operation.id), { start, end, version: operation.version }),
+    );
+
+    return data.operation;
+}
+
+/** Suppression d'une opération (LD6), avec sa version (LD8). */
+export async function deleteOperation(operationsUrl, operation) {
+    await send(() => client.delete(operationUrl(operationsUrl, operation.id), { data: { version: operation.version } }));
+
+    return true;
 }
 
 /** Adresse de la page de connexion avec le motif « session expirée ». */

@@ -30,6 +30,7 @@ class PlanningPageTest extends TestCase
             ->assertSee('data-login-url="'.route('login').'"', false)
             ->assertSee('data-orders-url="'.route('planning.orders.store').'"', false)
             ->assertSee('data-order-reset-url="'.route('planning.order.reset').'"', false)
+            ->assertSee('data-operations-url="'.route('planning.operations.store').'"', false)
             ->assertSee('aria-current="page"', false)
             ->assertSee('class="mx-auto max-w-none page-frise__contenu"', false)
             ->assertSee('class="min-h-screen bg-fond font-sans text-texte antialiased page-frise"', false);

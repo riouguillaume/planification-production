@@ -5,7 +5,9 @@ import {
     dateOf,
     dayNumberLabel,
     halfDayLabel,
+    indexFromIsoDate,
     indexOf,
+    isoDateOf,
     isWeekend,
     isoWeekOf,
     mondayOf,
@@ -118,5 +120,26 @@ describe('colonnes de la fenêtre', () => {
             10, 11, 12, 13,
         ]);
         expect(columns.filter((column) => column.today).map((column) => column.index - MONDAY_2027_01_04)).toEqual([6, 7]);
+    });
+});
+
+describe('time.js — champs date des fenêtres d’opération (LD5, LD7)', () => {
+    it('convertit une demi-journée en date « AAAA-MM-JJ » et inversement', () => {
+        const monday = indexOf(2027, 1, 4, 0);
+        expect(isoDateOf(monday)).toBe('2027-01-04');
+        expect(isoDateOf(monday + 1)).toBe('2027-01-04');
+        expect(isoDateOf(monday + 2)).toBe('2027-01-05');
+        expect(indexFromIsoDate('2027-01-04', 0)).toBe(monday);
+        expect(indexFromIsoDate('2027-01-04', 1)).toBe(monday + 1);
+        // Avant l'origine (index négatifs) et passage à l'heure d'été (C-6).
+        expect(indexFromIsoDate(isoDateOf(-7), 1)).toBe(-7);
+        expect(indexFromIsoDate('2027-03-29', 0) - indexFromIsoDate('2027-03-27', 0)).toBe(4);
+    });
+
+    it('renvoie null pour une date vide ou invalide', () => {
+        expect(indexFromIsoDate('', 0)).toBeNull();
+        expect(indexFromIsoDate(null, 0)).toBeNull();
+        expect(indexFromIsoDate('2027-02-30', 0)).toBeNull();
+        expect(indexFromIsoDate('04/01/2027', 0)).toBeNull();
     });
 });

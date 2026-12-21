@@ -1,15 +1,29 @@
 <script setup>
 /*
- * Barre d'une opération, en lecture seule au lot C (C-8, C-11) : ni clic,
- * ni focus, ni touche Entrée. Nom et couleur actuels du type ; le texte
- * accessible et l'info-bulle donnent le type, le numéro d'OF et la période
- * réelle ; repère au bord si l'opération continue hors de la fenêtre (C-10).
+ * Barre d'une opération (C-8, C-11 ; édition au lot D). Nom et couleur
+ * actuels du type ; le texte accessible et l'info-bulle donnent le type, le
+ * numéro d'OF et la période réelle ; repère au bord si l'opération continue
+ * hors de la fenêtre (C-10).
+ *
+ * Édition (lot D, si `editable`) : la barre est un bouton focalisable.
+ * - pointeur sur le corps : déplacement (LD4) ou clic (LD5), selon le
+ *   déplacement du pointeur (décidé par useOperationEditing) ;
+ * - pointeur sur une poignée de bord : étirement (LD3). Un bord situé hors
+ *   de la période affichée n'a pas de poignée ;
+ * - Entrée (ou Espace) : fenêtre « Opération » (LD5) ; Suppr : confirmation
+ *   de suppression (LD6).
+ * `touch-action: none` sur la barre et les poignées (LD12, planning.css) :
+ * le doigt pilote le geste au lieu de faire défiler la frise.
+ * `busy` : opération en cours d'enregistrement, aucun geste possible.
+ *
+ * `preview` : période affichée pendant un geste (LD13), à la place de la
+ * période enregistrée.
  *
  * Position : variables CSS posées par :style en objet, que Vue applique par
  * le CSSOM (style.setProperty) et non par un attribut style : compatible
  * avec la CSP style-src 'self' (ADR 0008, 0009).
  */
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { periodLabel } from './time.js';
 
 const props = defineProps({
@@ -17,12 +31,36 @@ const props = defineProps({
     type: { type: Object, default: null },
     orderNumber: { type: String, required: true },
     windowStart: { type: Number, required: true },
+    windowEnd: { type: Number, default: null },
+    editable: { type: Boolean, default: false },
+    busy: { type: Boolean, default: false },
+    preview: { type: Object, default: null },
 });
+
+const emit = defineEmits(['gesture', 'open', 'remove']);
+
+const element = ref(null);
 
 const name = computed(() => props.type?.name ?? 'Type inconnu');
 
 // Clé de palette du lot A (sky_blue) → classe couleur-operation-sky-blue.
 const colorClass = computed(() => `couleur-operation-${(props.type?.color ?? 'gray').replace(/_/g, '-')}`);
+
+// Période dessinée : celle du geste en cours, tronquée à la fenêtre, ou celle de l'empilement.
+const shown = computed(() => {
+    const { preview, bar, windowStart, windowEnd } = props;
+
+    if (!preview || windowEnd === null) {
+        return bar;
+    }
+
+    return {
+        start: Math.max(preview.start, windowStart),
+        end: Math.min(preview.end, windowEnd),
+        continuesBefore: preview.start < windowStart,
+        continuesAfter: preview.end > windowEnd,
+    };
+});
 
 const description = computed(() => {
     const { operation, continuesBefore, continuesAfter } = props.bar;
@@ -40,25 +78,80 @@ const description = computed(() => {
 });
 
 const position = computed(() => ({
-    '--start': props.bar.start - props.windowStart,
-    '--span': props.bar.end - props.bar.start,
+    '--start': shown.value.start - props.windowStart,
+    '--span': Math.max(0, shown.value.end - shown.value.start),
     '--track': props.bar.track,
 }));
+
+const handles = computed(() => props.editable && !props.busy);
+
+function onPointerDown(kind, event) {
+    if (props.editable && !props.busy) {
+        emit('gesture', kind, event, element.value);
+    }
+}
+
+function onKeydown(event) {
+    if (!props.editable || event.target !== element.value) {
+        return;
+    }
+
+    if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+
+        if (!props.busy) {
+            emit('open', element.value);
+        }
+    } else if (event.key === 'Delete') {
+        event.preventDefault();
+
+        if (!props.busy) {
+            emit('remove', element.value);
+        }
+    }
+}
 </script>
 
 <template>
-    <li
+    <div
+        ref="element"
         class="planning-bar"
         :class="[
             colorClass,
-            { 'continues-before': bar.continuesBefore, 'continues-after': bar.continuesAfter },
+            {
+                'continues-before': shown.continuesBefore,
+                'continues-after': shown.continuesAfter,
+                'is-editable': editable,
+                'is-busy': busy,
+                'is-previewing': preview !== null,
+                'is-out-of-view': shown.end <= shown.start,
+            },
         ]"
         :style="position"
         :title="description"
+        :role="editable ? 'button' : null"
+        :tabindex="editable ? 0 : null"
+        :aria-disabled="editable && busy ? 'true' : null"
+        :aria-keyshortcuts="editable ? 'Enter Delete' : null"
+        :data-operation-id="bar.operation.id"
+        @pointerdown="onPointerDown('move', $event)"
+        @keydown="onKeydown"
     >
-        <span v-if="bar.continuesBefore" class="planning-bar__marker" aria-hidden="true">◀</span>
+        <span
+            v-if="handles && !shown.continuesBefore"
+            class="planning-bar__handle planning-bar__handle--start"
+            aria-hidden="true"
+            @pointerdown.stop="onPointerDown('resize-start', $event)"
+        ></span>
+        <span v-if="shown.continuesBefore" class="planning-bar__marker" aria-hidden="true">◀</span>
         <span class="planning-bar__name" aria-hidden="true">{{ name }}</span>
         <span class="sr-only">{{ description }}</span>
-        <span v-if="bar.continuesAfter" class="planning-bar__marker" aria-hidden="true">▶</span>
-    </li>
+        <span v-if="shown.continuesAfter" class="planning-bar__marker" aria-hidden="true">▶</span>
+        <span
+            v-if="handles && !shown.continuesAfter"
+            class="planning-bar__handle planning-bar__handle--end"
+            aria-hidden="true"
+            @pointerdown.stop="onPointerDown('resize-end', $event)"
+        ></span>
+    </div>
 </template>
