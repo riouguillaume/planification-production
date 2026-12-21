@@ -10,9 +10,22 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 - Agents spécialisés Claude Code (`.claude/agents/`).
 - Commandes de session, de fonctionnalité et d'ADR (`.claude/skills/`).
 - Squelette Laravel 13.48.0 (PHP ^8.3, Vite 7, Tailwind CSS 4), sans kit de démarrage.
-- Configuration : langue française, fuseau Europe/Paris, MySQL avec InnoDB imposé, tests sur la base MySQL `planification_test`.
+- Configuration : langue française, MySQL avec InnoDB imposé, tests sur la base MySQL `planification_test`.
+- Authentification (branche `feat/authentification`, non fusionnée) : Laravel Fortify 1.45 ; connexion par e-mail et mot de passe (12 caractères minimum, 72 octets maximum) ; double authentification TOTP obligatoire avec codes de secours ; « Rester connecté » 30 jours contrôlé côté serveur ; expiration après 2 h d'inactivité ; mot de passe oublié à réponse unique ; limitation des tentatives (e-mail + IP, IP seule, TOTP par compte + IP et par compte).
+- Gestion des comptes : trois rôles, création par un administrateur avec lien d'activation de 72 h, modification, désactivation, réactivation, changement de rôle, réinitialisation du TOTP (nouveau mot de passe imposé), fermeture des sessions à distance, règle des deux super administrateurs actifs.
+- Journal d'audit consultable, purge à 12 mois, anonymisation des comptes désactivés depuis 12 mois, tâche quotidienne `cron/daily.php`.
+- Installation : commande `app:create-super-admin`, page `/installation` protégée par jeton, commande de secours `app:reset-two-factor`.
+- Interface aux couleurs de Damsteel (design system), police Montserrat embarquée, logo ; textes, e-mails et pages d'erreur en français.
+- En-têtes HTTP de sécurité (CSP stricte, X-Frame-Options, nosniff, Referrer-Policy, HSTS en HTTPS) sur toutes les réponses ; cookie de session `Secure` par défaut en production ; hôtes de confiance.
 
 ### Modifié
 
 - `.gitignore` et `.gitattributes` fusionnés avec ceux de Laravel.
 - `.env.example` remplacé par celui de Laravel, adapté au projet.
+- Fuseau : stockage et calculs en UTC, affichage en Europe/Paris (`APP_DISPLAY_TIMEZONE`).
+- Table `users` : `name` et `email_verified_at` remplacés par nom, prénom, rôle, dates d'activation, de désactivation et d'anonymisation.
+
+### Supprimé
+
+- Page d'accueil par défaut de Laravel (`welcome.blade.php`) et tests d'exemple.
+- Route `storage/{path}` fournie par défaut par Laravel.

@@ -59,7 +59,19 @@ npm run build
 
 Désactiver Xdebug pour ces commandes accélère nettement Composer et les tests : définir `XDEBUG_MODE=off` dans la session de terminal.
 
+## Commandes du projet
+
+| Besoin | Commande |
+|---|---|
+| Créer un super administrateur (saisie interactive, mot de passe masqué) | `php artisan app:create-super-admin` |
+| Réinitialiser le TOTP d'un compte en dernier recours (nouveau mot de passe imposé) | `php artisan app:reset-two-factor <email>` |
+| Maintenance quotidienne (purge du journal, anonymisation, jetons expirés) | `php cron/daily.php` ou `php artisan app:daily-maintenance` |
+
+En local, les e-mails (`MAIL_MAILER=log`) sont écrits dans `storage/logs/laravel.log`.
+
 ## Points d'attention
+
+- **Ne jamais lancer une commande de base avec `--env=testing`** (`migrate:fresh`, `db:wipe`…) : il n'existe pas de `.env.testing`, la commande viserait `planification_dev`. Les tests utilisent la base de test uniquement via `phpunit.xml`.
 
 - Le PHP du terminal et celui d'Apache peuvent différer sous WampServer : les deux doivent être sur la même version (8.3.6 actuellement).
 - Utiliser MySQL (port 3306) et non MariaDB (port 3307).

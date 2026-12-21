@@ -37,6 +37,8 @@ L'application reprend l'**identité** du site (orange, noir, Montserrat, angles 
 
 **Modification du 2026-12-21 (décision de l'utilisateur, session 004)** : le bouton principal passe en fond `#EC6608` avec texte `#111111` (5,82 pour 1), survol `#D45A06` (4,73 pour 1), à la place de `#C55305` avec texte blanc. `#C55305` reste réservé aux liens sur fond blanc.
 
+**Écart d'implémentation accepté par l'utilisateur le 2026-12-21** : au survol, les liens et les boutons secondaires restent en `marque-fonce` (`#C55305`), avec un soulignement de 2 px pour les liens et un fond `fond-alt` pour les boutons secondaires. `marque-survol` (`#D45A06`) n'atteindrait que 4 pour 1 en texte sur fond blanc. Quatre couleurs d'état ont aussi été nommées dans `resources/css/app.css` (`erreur`, `succes`, `alerte`, `info`) sans figurer dans ce document : à reporter ici après validation.
+
 ### Couleurs d'état
 
 | État | Code | Contraste avec du blanc |

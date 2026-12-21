@@ -158,6 +158,10 @@ Critères ajoutés, rédigés par Claude à partir des décisions D3 et D4 de l'
 - **24** (D3) — Après 10 codes TOTP erronés en 15 minutes sur un même compte, quelle que soit l'adresse IP, les nouvelles tentatives sont refusées temporairement et l'événement est journalisé.
 - **25** (D4) — Un cookie « Rester connecté » émis il y a plus de 30 jours ne rouvre pas de session, même s'il est encore présenté par le navigateur (complète le critère 11).
 
+### Recette (2026-12-21, session 004)
+
+Recette validée par l'utilisateur le 2026-12-21 (étape 14 de `/fonctionnalite`). Écarts acceptés : la commande `app:reset-two-factor` refuse un compte désactivé ou non activé (comme la réinitialisation par un administrateur, M4) ; au survol, liens et boutons secondaires restent en `#C55305` (contraste).
+
 ## 5. Critères d'acceptation
 
 1. La page d'inscription n'existe pas ; aucune requête ne permet de créer un compte sans être administrateur connecté.
