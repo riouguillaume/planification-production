@@ -33,7 +33,9 @@ class ResetUserPassword implements ResetsUserPasswords
         // Q2 : un compte non activé ou désactivé ne peut pas réinitialiser
         // son mot de passe, même avec un jeton émis avant sa désactivation.
         // Le message est celui d'un lien invalide, sans révéler l'état du compte.
-        if (! $user->canAuthenticate()) {
+        // Un mot de passe invalidé par une réinitialisation du TOTP (R5) se
+        // remplace par ce même lien.
+        if (! $user->isEligibleForPasswordReset()) {
             throw ValidationException::withMessages([
                 Fortify::email() => [trans('passwords.token')],
             ]);

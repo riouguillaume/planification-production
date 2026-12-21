@@ -176,4 +176,45 @@ class User extends Authenticatable
     {
         return $this->role === Role::SuperAdmin;
     }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === Role::Admin;
+    }
+
+    public function isAnonymized(): bool
+    {
+        return $this->anonymized_at !== null;
+    }
+
+    /**
+     * Super administrateur compté dans la règle des deux (C7, critère 20) :
+     * activé, double authentification confirmée et non désactivé (Q1).
+     */
+    public function isActiveSuperAdmin(): bool
+    {
+        return $this->isSuperAdmin()
+            && $this->isActivated()
+            && $this->isActive()
+            && $this->two_factor_confirmed_at !== null;
+    }
+
+    /**
+     * Comptes qui peuvent recevoir un lien de réinitialisation du mot de
+     * passe : activés et non désactivés (Q2). Un mot de passe invalidé
+     * après une réinitialisation du TOTP (R5) n'empêche pas d'en choisir
+     * un nouveau.
+     *
+     * @param  Builder<User>  $query
+     */
+    #[Scope]
+    protected function eligibleForPasswordReset(Builder $query): void
+    {
+        $query->whereNotNull('activated_at')->whereNull('deactivated_at');
+    }
+
+    public function isEligibleForPasswordReset(): bool
+    {
+        return $this->isActivated() && $this->isActive();
+    }
 }

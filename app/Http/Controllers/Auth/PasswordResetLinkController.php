@@ -51,8 +51,9 @@ class PasswordResetLinkController extends FortifyPasswordResetLinkController
         $this->broker()->sendResetLink(
             [
                 Fortify::email() => $email,
-                // Restreint la recherche du compte aux comptes autorisés à se connecter.
-                'eligible' => fn (Builder $query) => $query->authenticatable(),
+                // Restreint la recherche aux comptes activés et non désactivés (Q2),
+                // y compris un compte dont le mot de passe a été invalidé (R5).
+                'eligible' => fn (Builder $query) => $query->eligibleForPasswordReset(),
             ],
             function (User $user, #[\SensitiveParameter] string $token): void {
                 defer(function () use ($user, $token): void {

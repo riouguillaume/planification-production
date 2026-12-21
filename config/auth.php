@@ -101,6 +101,16 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+
+        // Liens d'activation de compte (C2, critère 15) : 72 heures, usage
+        // unique, un nouvel envoi invalide le précédent. Délai anti-rafale
+        // de 60 secondes entre deux envois pour un même compte.
+        'activations' => [
+            'provider' => 'users',
+            'table' => 'account_activation_tokens',
+            'expire' => 4320,
+            'throttle' => 60,
+        ],
     ],
 
     /*
