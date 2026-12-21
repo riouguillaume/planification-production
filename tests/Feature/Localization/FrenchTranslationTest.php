@@ -4,6 +4,7 @@ namespace Tests\Feature\Localization;
 
 use App\Enums\Role;
 use App\Models\AuditLog;
+use App\Models\OperationType;
 use App\Models\User;
 use App\Notifications\ActivateAccountNotification;
 use App\Notifications\ResetPasswordNotification;
@@ -190,6 +191,8 @@ class FrenchTranslationTest extends TestCase
         $superAdmin = $this->enrolledUser(Role::SuperAdmin);
         $target = $this->enrolledUser(Role::User);
         AuditLog::factory()->count(3)->create();
+        $operationType = OperationType::factory()->create(['name' => 'Usinage']);
+        OperationType::factory()->archived()->create(['name' => 'Pliage']);
 
         $pages = [
             route('dashboard'),
@@ -199,6 +202,10 @@ class FrenchTranslationTest extends TestCase
             route('admin.accounts.show', $target),
             route('admin.accounts.edit', $target),
             route('admin.audit-log.index'),
+            // Paramétrage de la planification (spécification 002, A-26).
+            route('settings.operation-types.index'),
+            route('settings.operation-types.create'),
+            route('settings.operation-types.edit', $operationType),
         ];
 
         foreach ($pages as $page) {

@@ -25,6 +25,8 @@
             <nav aria-label="Navigation principale" class="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-1 md:order-none md:mx-0 md:w-auto md:flex-1 md:px-0">
                 <ul class="flex">
                     <li><x-nav.lien :href="route('dashboard')" :actif="request()->routeIs('dashboard')">Accueil</x-nav.lien></li>
+                    {{-- Paramétrage : tous les rôles (spécification 002, A9, G1), sans @can. --}}
+                    <li><x-nav.lien :href="route('settings.operation-types.index')" :actif="request()->routeIs('settings.*')">Paramétrage</x-nav.lien></li>
                     @can('viewAny', App\Models\User::class)
                         <li><x-nav.lien :href="route('admin.accounts.index')" :actif="request()->routeIs('admin.accounts.*')">Comptes</x-nav.lien></li>
                     @endcan
@@ -51,6 +53,11 @@
         {{-- Les codes de statut de Fortify (password-updated...) sont traduits par lang/fr.json. --}}
         @if (session('status'))
             <x-alerte type="succes" role="status">{{ __(session('status')) }}</x-alerte>
+        @endif
+
+        {{-- Refus sans formulaire en cause (élément supprimé entre-temps, QA9). --}}
+        @if (session('error'))
+            <x-alerte type="erreur" role="alert">{{ session('error') }}</x-alerte>
         @endif
 
         <x-form-errors />

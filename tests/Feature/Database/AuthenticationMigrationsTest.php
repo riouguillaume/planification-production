@@ -28,8 +28,10 @@ class AuthenticationMigrationsTest extends TestCase
         $this->assertTrue(Schema::hasTable('account_activation_tokens'));
         $this->assertTrue(Schema::hasTable('audit_logs'));
 
-        // Migrations de l'authentification : lot 1 (3) et lot 5 bis (1).
-        Artisan::call('migrate:rollback', ['--step' => 4]);
+        // Migrations de l'authentification : lot 1 (3) et lot 5 bis (1),
+        // précédées au retour arrière de celles du paramétrage de la
+        // planification (lot A : 1).
+        Artisan::call('migrate:rollback', ['--step' => 4 + 1]);
 
         $this->assertTrue(Schema::hasColumns('users', ['name', 'email_verified_at', 'password']));
         $this->assertFalse(Schema::hasColumn('users', 'role'));

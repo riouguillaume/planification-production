@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\SettingsItemMissing;
 use App\Http\Controllers\Account\OtherSessionsController;
 use App\Http\Controllers\Account\SecurityController;
 use App\Http\Controllers\Admin\AccountActivationLinkController;
@@ -13,7 +14,10 @@ use App\Http\Controllers\Auth\AccountActivationController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InstallationController;
+use App\Http\Controllers\Settings\OperationTypeController;
+use App\Http\Controllers\Settings\OperationTypeRestorationController;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\PasswordController;
 
@@ -58,6 +62,21 @@ Route::middleware('auth')->group(function () {
     Route::delete('/user/other-sessions', [OtherSessionsController::class, 'destroy'])
         ->middleware('password.confirm')
         ->name('account.other-sessions.destroy');
+
+    // Paramétrage de la planification (spécification 002, lot A) : tous les
+    // rôles (A9, G1), hors du groupe d'administration, sans confirmation du
+    // mot de passe. Un élément supprimé entre-temps renvoie à la liste avec
+    // un message (QA9), au lieu de la page 404.
+    Route::prefix('settings')->name('settings.')->group(function () {
+        $missingOperationType = fn (Request $request) => SettingsItemMissing::missingResponse($request, 'settings.operation-types.index');
+
+        Route::resource('operation-types', OperationTypeController::class)
+            ->except('show')
+            ->missing($missingOperationType);
+        Route::post('/operation-types/{operation_type}/restoration', [OperationTypeRestorationController::class, 'store'])
+            ->missing($missingOperationType)
+            ->name('operation-types.restore');
+    });
 
     // Administration (P12, ADR 0007) : confirmation du mot de passe de moins
     // de 15 minutes sur tout le groupe (C5, critères 12 et 18), droits
