@@ -131,6 +131,21 @@ Recommandations R1 à R11 acceptées explicitement par l'utilisateur.
 | R10 | Un administrateur voit tout le journal, y compris les événements des super administrateurs. |
 | R11 | Ajout de `laravel/fortify:^1.45` et de ses dépendances transitives (22 paquets, dont `laravel/passkeys`, non utilisé) : accepté. |
 
+### Décisions pendant le développement (2026-12-21, session 004)
+
+| # | Décision |
+|---|---|
+| D1 | Un compte **anonymisé** (Q3) ne peut pas être réactivé : il faut créer un nouveau compte ; l'ancien identifiant reste dans l'historique. La réactivation (Q8) ne vaut que pour un compte désactivé non anonymisé. |
+| D2 | Écarts de développement acceptés : remplacement du TOTP bloqué pour un compte déjà enrôlé (seul un administrateur réinitialise, P5) ; la limite par IP seule (R2) ne compte que les échecs de mot de passe ; un seul code de journal par fermeture de sessions. |
+| D3 | Limite supplémentaire des échecs de code TOTP **par compte seul**, indépendante de l'adresse IP : **10 échecs en 15 minutes**, puis blocage temporaire, journalisé. |
+| D4 | Expiration de « Rester connecté » contrôlée **côté serveur** : un cookie de plus de 30 jours est refusé, même si le navigateur le présente encore. |
+| D5 | La route `storage/{path}` fournie par défaut par Laravel est désactivée. |
+
+Critères ajoutés, rédigés par Claude à partir des décisions D3 et D4 de l'utilisateur :
+
+- **24** (D3) — Après 10 codes TOTP erronés en 15 minutes sur un même compte, quelle que soit l'adresse IP, les nouvelles tentatives sont refusées temporairement et l'événement est journalisé.
+- **25** (D4) — Un cookie « Rester connecté » émis il y a plus de 30 jours ne rouvre pas de session, même s'il est encore présenté par le navigateur (complète le critère 11).
+
 ## 5. Critères d'acceptation
 
 1. La page d'inscription n'existe pas ; aucune requête ne permet de créer un compte sans être administrateur connecté.
