@@ -14,7 +14,7 @@
 - [ ] **Recette utilisateur du lot D** (procédure : `sessions/2026-12-22-007-planification-edition-affectations.md`) et validation de ses choix par défaut (section 14 de `002-planification.md`, marqués [défaut]), dont un essai sur tablette réelle
 - [ ] **Recette utilisateur du lot E** (même procédure) et validation de ses choix par défaut (section 15 de `002-planification.md`, marqués [défaut]), dont un essai de la liste déroulante sur tablette réelle
 - [x] F-E1 : aucun nom de personne dans le journal (2026-12-22)
-- [ ] **Recette utilisateur de la refonte visuelle** (branche `feat/refonte-visuelle`, comparaison avec les maquettes, tablette et téléphone réels)
+- [ ] **Recette utilisateur de la refonte visuelle** (relue par l'utilisateur et déjà fusionnée dans `main` ; comparaison avec les maquettes, tablette et téléphone réels)
 - [ ] Décider de R3 (exemple d'adresse sur la connexion) et du reliquat de F-E1 (longueur de la liste des machines dans le journal) (`SECURITY.md`)
 - [ ] Lot E : décider de I-E3 (`SECURITY.md`) ; compléter le registre des traitements (affectations nominatives)
 - [ ] Performance du filtre « Afficher les OF terminés » avec le tableau des ressources (DT-013)
@@ -36,6 +36,7 @@
 
 ## Terminé
 
+- [x] Lots D et E et refonte visuelle : fusion dans `main` autorisée sans attendre la recette (2026-12-22)
 - [x] Planification, lot E : affectations, tableau des ressources, double affectation, liste déroulante filtrable, revue, audit de sécurité, mesure E-11 (2026-12-22 ; 699 PHP, 249 Vitest, 28 Playwright)
 - [x] Planification, lot D : spécification (choix par défaut à valider), conception, D.0 à D.2, Playwright (ADR 0011), revue et contrôle de sécurité, corrections (session 007 ; 665 PHP, 213 Vitest, 22 Playwright)
 

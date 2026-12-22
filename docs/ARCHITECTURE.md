@@ -1,6 +1,6 @@
 # Architecture logicielle
 
-**Statut (2026-12-21, session 006) : authentification et paramétrage (lot A) dans `main`, recettes utilisateur en attente ; lot C de la planification (frise en consultation, OF) développé sur la branche `feat/planification-consultation`, non fusionnée, recette utilisateur en attente.**
+**Statut (2026-12-22) : authentification et paramétrage (lot A) dans `main`, recettes utilisateur en attente ; planification : lots C (frise en consultation, OF), D (édition), E (affectations) et refonte visuelle dans `main`, recettes utilisateur en attente.**
 Stack et justification : `TECH_STACK.md` et ADR 0003.
 
 ## Principes retenus
@@ -143,7 +143,7 @@ Point d'entrée `main.js`, monté sur `#planning-app` de `resources/views/planni
 | `OperationBar.vue` | Barre d'opération, éditable depuis le lot D (gestes, clavier) |
 | `ModalDialog.vue`, `OrderDialog.vue`, `ConfirmDialog.vue`, `FieldError.vue` | Fenêtres de saisie et de confirmation (`<dialog>` natif), erreurs sous les champs |
 
-Ajouts des lots D et E (branches `feat/planification-edition` et `feat/planification-affectations`, non fusionnées) :
+Ajouts des lots D et E (dans `main` depuis le 2026-12-22) :
 
 | Fichier | Rôle |
 |---|---|

@@ -1,6 +1,6 @@
 # Base de données
 
-**Statut : schéma de l'authentification migré le 2026-12-21 (lot 1)** sur `planification_dev` et `planification_test` par les trois migrations `2026_12_21_10000x` (voir « Migrations écrites »). **Schéma du lot A de la planification (paramétrage) : migré le 2026-12-21** sur `planification_dev` (et recréé par les tests sur `planification_test`) par les trois migrations `2026_12_21_11000x` (section « Planification — lot A », conception `specifications/002-lot-a-conception.md`). **Schéma du lot C (OF et opérations) : migrations `2026_12_21_12000x` écrites et commitées le 2026-12-21** sur la branche `feat/planification-consultation`, non fusionnée (section « Planification — lot C », conception `specifications/002-lot-c-conception.md`). Lots D à F à concevoir.
+**Statut : schéma de l'authentification migré le 2026-12-21 (lot 1)** sur `planification_dev` et `planification_test` par les trois migrations `2026_12_21_10000x` (voir « Migrations écrites »). **Schéma du lot A de la planification (paramétrage) : migré le 2026-12-21** sur `planification_dev` (et recréé par les tests sur `planification_test`) par les trois migrations `2026_12_21_11000x` (section « Planification — lot A », conception `specifications/002-lot-a-conception.md`). **Schéma du lot C (OF et opérations) : migrations `2026_12_21_12000x` écrites et commitées le 2026-12-21**, dans `main` depuis le 2026-12-21 (section « Planification — lot C », conception `specifications/002-lot-c-conception.md`). Lots D et E : voir leur section ; lot F à concevoir.
 
 Source fonctionnelle : `docs/specifications/001-authentification.md` (validée), `docs/decisions/0004-authentification.md` (Fortify), `docs/decisions/0005-configuration-mysql-locale.md` (InnoDB, strict).
 
@@ -280,7 +280,7 @@ Créations de tables uniquement : aucune opération destructive sur des données
 
 ## Planification — lot C
 
-**Statut : migrations écrites et commitées le 2026-12-21** (sous-lot C.1, `d1b598d`), branche `feat/planification-consultation`, non fusionnée dans `main`. Production : non déployé. Source fonctionnelle : `specifications/002-planification.md` (sections 11 à 13 : LC1 à LC15, QC1 à QC43, critères C-1 à C-59). Conception : `specifications/002-lot-c-conception.md`, § 2.
+**Statut : migrations écrites et commitées le 2026-12-21** (sous-lot C.1, `d1b598d`), dans `main` depuis le 2026-12-21. Production : non déployé. Source fonctionnelle : `specifications/002-planification.md` (sections 11 à 13 : LC1 à LC15, QC1 à QC43, critères C-1 à C-59). Conception : `specifications/002-lot-c-conception.md`, § 2.
 
 Vue d'ensemble :
 
