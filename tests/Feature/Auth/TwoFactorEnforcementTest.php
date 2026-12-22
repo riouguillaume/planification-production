@@ -199,6 +199,22 @@ class TwoFactorEnforcementTest extends TestCase
         $this->get(route('two-factor.setup'))->assertRedirect(route('planning.index'));
     }
 
+    /**
+     * Audit du 2026-12-22 (F1) : les codes de secours en cours ne se
+     * relisent pas, même mot de passe confirmé ; ils restent valables.
+     */
+    public function test_enrolled_user_cannot_read_the_current_recovery_codes_again(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $codes = $user->recoveryCodes();
+        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+
+        $this->getJson(route('two-factor.recovery-codes'))->assertForbidden()->assertDontSee($codes[0]);
+        $this->get(route('two-factor.recovery-codes'))->assertForbidden()->assertDontSee($codes[0]);
+
+        $this->assertSame($codes, $user->fresh()->recoveryCodes());
+    }
+
     public function test_wrong_confirmation_code_keeps_the_account_restricted(): void
     {
         $user = User::factory()->create();

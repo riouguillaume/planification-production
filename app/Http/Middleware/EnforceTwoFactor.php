@@ -41,13 +41,15 @@ class EnforceTwoFactor
      * Routes refusées à un compte dont le TOTP est confirmé.
      * two-factor.enable avec « force » remplacerait le secret sans nouvelle
      * confirmation ; two-factor.qr-code et two-factor.secret-key exposeraient
-     * le secret en cours.
+     * le secret en cours ; two-factor.recovery-codes relirait les codes de
+     * secours sans trace au journal, alors qu'ils ne sont montrés qu'une fois.
      */
     public const FORBIDDEN_WITH_TWO_FACTOR = [
         'two-factor.disable',
         'two-factor.enable',
         'two-factor.qr-code',
         'two-factor.secret-key',
+        'two-factor.recovery-codes',
     ];
 
     public function handle(Request $request, Closure $next): Response

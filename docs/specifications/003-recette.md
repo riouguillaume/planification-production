@@ -155,6 +155,7 @@ Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peu
 | 48 | Se connecter aussi dans une **fenêtre privée**. Dans la fenêtre principale, « Générer de nouveaux codes », **annuler** la demande de confirmation | Rien ne change | |
 | 49 | Recommencer et accepter ; saisir le mot de passe s'il est demandé | Après la saisie du mot de passe : « L'action n'a pas encore été exécutée : validez-la de nouveau. » ; valider de nouveau. Nouveaux codes affichés. Sans demande de mot de passe, les codes s'affichent directement | |
 | 50 | Enregistrer les codes en lieu sûr, puis recharger la page | Les codes ne sont plus affichés | |
+| 50 bis | Générer de nouveau des codes et les enregistrer, se déconnecter, puis cliquer « Précédent » dans le navigateur | Page de connexion : les codes ne réapparaissent pas | |
 | 51 | « Fermer les autres sessions », accepter | « Vos autres sessions ont été fermées. » ; la fenêtre principale reste connectée | |
 | 52 | Recharger la fenêtre privée | Retour à la page de connexion | |
 | 53 | S'y reconnecter ; dans la fenêtre principale, changer le mot de passe (données valides) | « Votre mot de passe a été modifié. » ; fenêtre principale toujours connectée, fenêtre privée déconnectée à son rechargement | |

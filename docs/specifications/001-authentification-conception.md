@@ -163,8 +163,8 @@ Deux désactivations simultanées : la seconde transaction attend la libération
 
 Middleware `EnforceTwoFactor`, ajouté au groupe `web` (refus par défaut) :
 - invité : laisse passer ;
-- connecté sans `two_factor_confirmed_at` : seules passent les routes nommées de la liste blanche (page d'enrôlement du projet, routes Fortify `two-factor.enable`, `two-factor.confirm`, `two-factor.qr-code`, `two-factor.secret-key`, `two-factor.recovery-codes`, confirmation du mot de passe, `logout`) ; sinon redirection vers l'enrôlement (ou 403 pour une requête JSON) ;
-- connecté avec TOTP confirmé : refuse la route Fortify `two-factor.disable` (DELETE `/user/two-factor-authentication`). Sans ce blocage, un utilisateur pourrait désactiver lui-même son TOTP, contraire à E3.
+- connecté sans `two_factor_confirmed_at` : seules passent les routes nommées de la liste blanche (page d'enrôlement du projet, routes Fortify `two-factor.enable`, `two-factor.confirm`, `two-factor.qr-code`, `two-factor.secret-key`, confirmation du mot de passe, `logout`) ; sinon redirection vers l'enrôlement (ou 403 pour une requête JSON) ;
+- connecté avec TOTP confirmé : refuse la route Fortify `two-factor.disable` (DELETE `/user/two-factor-authentication`). Sans ce blocage, un utilisateur pourrait désactiver lui-même son TOTP, contraire à E3. Sont refusées aussi `two-factor.enable`, `two-factor.qr-code`, `two-factor.secret-key` et, depuis le 2026-12-22, `two-factor.recovery-codes` (relecture des codes de secours).
 
 **Révisé le 2026-12-22 : `LoginResponse` ne marque plus la session comme confirmée, l'enrôlement demande le mot de passe.** Conception d'origine — Confirmation du mot de passe pendant l'enrôlement : les routes TOTP de Fortify exigent `password.confirm`. Pour éviter de redemander un mot de passe tout juste saisi, la réponse de connexion du projet (`LoginResponse`, utilisée par Fortify uniquement quand aucune étape TOTP n'a eu lieu, donc pour un compte non enrôlé) marque la session comme confirmée (`session()->passwordConfirmed()`). Les comptes enrôlés ne sont pas concernés.
 

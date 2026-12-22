@@ -14,6 +14,8 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 - [ ] Refaire la mesure C-43 : la fenêtre et le jeu de volume ont changé (quatre semaines, 2026-12-22)
 - [ ] Essais sur tablette réelle : décider comment y accéder, le site local étant réservé au poste (`Require local`)
 - [ ] Menu fixe de la frise : à confirmer sur tablette réelle, barre d'adresse du navigateur visible
+- [ ] Avant la mise en production : renouveler l'identifiant de la session conservée après un changement de mot de passe ou la fermeture des autres sessions (S3, `SECURITY.md`)
+- [ ] Décider de S4 (journaliser les erreurs sur le mot de passe actuel) et S5 (limiteurs) (`SECURITY.md`)
 - [ ] Audit du 2026-12-22, F2 : liste d'autorisation pour la saisie gardée en session par `ConfirmPassword` (`SECURITY.md`)
 - [ ] Fermeture, réouverture et suppression d'un OF : ajouter une relance en cas d'interblocage, comme les autres écritures (relecture du lot 3, supposé, non reproduit)
 - [ ] OVH : relever les extensions `zip` et `xmlreader` et les limites d'envoi (ADR 0012)

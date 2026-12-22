@@ -6,9 +6,11 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Middleware\TrustHosts;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Vite;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -17,6 +19,8 @@ use Tests\TestCase;
  */
 class SecurityHeadersTest extends TestCase
 {
+    use RefreshDatabase;
+
     private const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
         ."font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
@@ -54,6 +58,35 @@ class SecurityHeadersTest extends TestCase
             ->assertForbidden()
             ->assertHeader('Content-Security-Policy', self::CSP)
             ->assertSee('css/erreurs.css', false);
+    }
+
+    /**
+     * Audit du 2026-12-22 (F2) : pages montrant un secret TOTP ou des codes
+     * de secours, jamais gardées par le navigateur. Les autres pages gardent
+     * la valeur par défaut.
+     */
+    public function test_pages_showing_secrets_are_never_stored(): void
+    {
+        $confirmed = ['auth.password_confirmed_at' => time()];
+
+        $enrolling = User::factory()->create();
+        $this->actingAs($enrolling)->withSession($confirmed);
+        $this->post(route('two-factor.enable'))->assertRedirect();
+
+        foreach (['two-factor.setup', 'two-factor.qr-code', 'two-factor.secret-key'] as $name) {
+            $this->assertNotStored($this->get(route($name))->assertOk());
+        }
+
+        $this->actingAs(User::factory()->withTwoFactor()->create())->withSession($confirmed);
+        $this->from(route('account.security'))->post(route('two-factor.regenerate-recovery-codes'))->assertRedirect();
+        $this->assertNotStored($this->get(route('account.security'))->assertOk());
+
+        $this->assertStringNotContainsString('no-store', $this->get(route('planning.index'))->headers->get('Cache-Control'));
+    }
+
+    private function assertNotStored(TestResponse $response): void
+    {
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
     }
 
     /**

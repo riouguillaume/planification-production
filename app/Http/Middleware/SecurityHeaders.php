@@ -43,6 +43,19 @@ class SecurityHeaders
 
     private const HSTS_MAX_AGE = 31536000;
 
+    /**
+     * Routes dont la réponse peut contenir un secret TOTP ou des codes de
+     * secours : le navigateur ne doit pas en garder de copie, qu'une autre
+     * personne retrouverait sur un poste partagé.
+     */
+    private const NEVER_STORED_ROUTES = [
+        'account.security',
+        'two-factor.setup',
+        'two-factor.qr-code',
+        'two-factor.secret-key',
+        'two-factor.recovery-codes',
+    ];
+
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
@@ -60,6 +73,10 @@ class SecurityHeaders
         // HSTS n'a de sens (et n'est pris en compte) que sur une connexion HTTPS.
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age='.self::HSTS_MAX_AGE);
+        }
+
+        if ($request->routeIs(...self::NEVER_STORED_ROUTES)) {
+            $response->headers->set('Cache-Control', 'no-store, private');
         }
 
         return $response;
