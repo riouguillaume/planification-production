@@ -32,6 +32,29 @@ class AccountSecurityTest extends TestCase
         }
     }
 
+    public function test_security_page_shows_three_cards_with_help_and_confirmed_actions(): void
+    {
+        $page = $this->actingAs($this->accountWithRole(Role::User))->get(route('account.security'))->assertOk();
+
+        $page->assertSeeInOrder([
+            'Changer de mot de passe',
+            'Mot de passe actuel',
+            'Nouveau mot de passe',
+            '12 caractères minimum. Choisissez un mot de passe différent de celui de Microsoft 365.',
+            'Confirmation du nouveau mot de passe',
+            'Modifier le mot de passe',
+            'Codes de secours',
+            'Les nouveaux codes invalident les anciens.',
+            'Générer de nouveaux codes',
+            'Autres sessions',
+            'Fermer les autres sessions',
+        ]);
+        $page->assertSee('aria-describedby="password-aide"', false);
+        $this->assertSame(3, substr_count($page->getContent(), 'data-password-reveal'));
+        // Confirmations conservées avant les deux actions sans retour.
+        $this->assertSame(2, substr_count($page->getContent(), 'data-confirm='));
+    }
+
     public function test_changing_own_password_requires_the_current_one_and_is_journaled(): void
     {
         $user = $this->accountWithRole(Role::User);

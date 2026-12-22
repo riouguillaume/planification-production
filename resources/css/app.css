@@ -673,6 +673,30 @@
         box-shadow: var(--shadow-carte);
     }
 
+    /* En-tête d'une carte : icône décorative sur pastille orange pâle, puis titre de section. */
+    .carte-entete {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .carte-entete .titre-section {
+        margin-bottom: 0;
+    }
+
+    .carte-entete__icone {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: var(--radius-champ);
+        background-color: color-mix(in srgb, var(--color-marque) 12%, var(--color-fond));
+        color: var(--color-marque-fonce);
+    }
+
     /* Bloc encadré dans une carte (actions d'un compte). */
     .bloc {
         padding: 1.25rem;

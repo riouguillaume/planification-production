@@ -105,6 +105,61 @@ test('le sous-menu passe au-dessus de la frise', async ({ page }) => {
     ).toBe(true);
 });
 
+test('sécurité du compte : trois cartes, œil sur chaque mot de passe, couleurs des boutons', async ({ page }) => {
+    await page.goto('/user/security');
+
+    for (const name of ['Changer de mot de passe', 'Codes de secours', 'Autres sessions']) {
+        const card = page.getByRole('region', { name, exact: true });
+        await expect(card).toHaveCSS('border-top-left-radius', '14px');
+        await expect(card).not.toHaveCSS('box-shadow', 'none');
+        await expect(card.locator('.carte-entete__icone svg')).toBeVisible();
+    }
+
+    const fields = [
+        ['Mot de passe actuel', 'Afficher le mot de passe actuel'],
+        ['Nouveau mot de passe', 'Afficher le nouveau mot de passe'],
+        ['Confirmation du nouveau mot de passe', 'Afficher la confirmation du mot de passe'],
+    ];
+
+    for (const [label, reveal] of fields) {
+        const field = page.getByLabel(label, { exact: true });
+        await expect(field).toHaveAttribute('type', 'password');
+        await page.getByRole('button', { name: reveal, exact: true }).click();
+        await expect(field).toHaveAttribute('type', 'text');
+    }
+
+    await expect(page.getByLabel('Nouveau mot de passe', { exact: true })).toHaveAccessibleDescription(
+        '12 caractères minimum. Choisissez un mot de passe différent de celui de Microsoft 365.',
+    );
+    const submit = page.getByRole('button', { name: 'Modifier le mot de passe' });
+    await expect(submit).toHaveCSS('background-color', ORANGE);
+    await expect(submit).toHaveCSS('color', NOIR);
+    await expect(page.getByRole('button', { name: 'Fermer les autres sessions' })).toHaveCSS('background-color', 'rgb(185, 28, 28)');
+
+    // Deux colonnes sur écran large, le mot de passe sur toute la hauteur ; une seule sur tablette et téléphone.
+    const box = (name) => page.getByRole('region', { name, exact: true }).boundingBox();
+    const cards = async () => [await box('Changer de mot de passe'), await box('Codes de secours'), await box('Autres sessions')];
+    await page.setViewportSize({ width: 1440, height: 900 });
+    let [password, codes, sessions] = await cards();
+    expect(codes.x).toBeGreaterThan(password.x + password.width);
+    expect(sessions.x).toBe(codes.x);
+    expect(codes.y).toBe(password.y);
+    expect(sessions.y).toBeGreaterThan(codes.y + codes.height);
+    expect(password.y + password.height).toBeGreaterThanOrEqual(sessions.y + sessions.height - 1);
+    await page.screenshot({ path: test.info().outputPath('securite-large.png'), fullPage: true });
+
+    for (const width of [1024, 768, 360]) {
+        await page.setViewportSize({ width, height: 768 });
+        [password, codes, sessions] = await cards();
+        expect([codes.x, sessions.x]).toEqual([password.x, password.x]);
+        expect(codes.y).toBeGreaterThan(password.y + password.height);
+        expect(sessions.y).toBeGreaterThan(codes.y + codes.height);
+        expect(await overflowsX(page)).toBe(false);
+    }
+
+    await page.screenshot({ path: test.info().outputPath('securite-compte.png'), fullPage: true });
+});
+
 test('écran étroit : menu replié derrière un bouton, aucune page plus large que l’écran', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
 
