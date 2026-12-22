@@ -219,7 +219,9 @@ class SettingsAuditLogTest extends TestCase
      */
     public function test_a26_metadata_keys_are_shown_in_french(): void
     {
+        // Noms fixes : un nom tiré au hasard (« Durand »…) apparaîtrait dans la colonne de l'auteur.
         $author = $this->accountWithRole(Role::User);
+        $author->update(['last_name' => 'Auteur', 'first_name' => 'Test']);
         $this->actingAs($author)->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => 'blue']);
         $type = OperationType::query()->sole();
         $this->actingAs($author)->put(route('settings.operation-types.update', $type), ['name' => 'Fraisage', 'color' => 'sky_blue']);

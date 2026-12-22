@@ -47,6 +47,10 @@ class InactivityTest extends TestCase
         parent::setUp();
 
         config(['session.driver' => 'database']);
+
+        // Horloge figée dès la connexion : une seconde écoulée avant le premier
+        // déplacement dans le temps ferait dépasser le délai de 2 heures.
+        $this->freezeSecond();
     }
 
     public function test_activity_check_runs_after_session_and_csrf_and_before_authentication(): void
