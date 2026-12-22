@@ -41,6 +41,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 ### Modifié
 
 - Administration : consultation sans mot de passe ; modification d'un compte confirmée par mot de passe une seule fois par session, avec conservation de la saisie interrompue (C5 révisée).
+- Frise : la page ne défile plus à aucune taille d'écran ; sous 1024 px, le menu déplié se superpose à la frise. Seul le cadre défile.
 - Refonte visuelle (dans `main` depuis le 2026-12-22) : coins arrondis, casse normale, cartes à ombre douce, icônes ; menu « Anthracite » ; connexion, double authentification et réinitialisation en deux panneaux avec l'image de l'atelier ; paramétrage avec recherche, tri et nombre d'éléments.
 - Tableau des ressources en deux onglets, « Machines » et « Ressources humaines ».
 - Partie haute de la frise refondue : barre d'outils d'une ligne, page sans défilement, notifications en haut à droite, boutons compacts (LD14).

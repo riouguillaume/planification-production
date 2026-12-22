@@ -8,7 +8,7 @@ import { createOperation, createOrder, deleteOrder, readWindow, updateOperation 
  * (1024 px, toucher) de playwright.config.js.
  */
 test.describe('mise en page de la frise', () => {
-    // Les 30 OF de fond d'E2eSeeder suffisent à faire défiler la frise.
+    // Les 60 OF de fond d'E2eSeeder suffisent à faire défiler la frise.
     test.beforeEach(async ({ page }) => {
         await page.goto('/planning');
         await expect(page.locator('.planning-row').first()).toBeVisible();

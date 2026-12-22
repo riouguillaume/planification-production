@@ -28,8 +28,8 @@ use RuntimeException;
  * dans le dépôt.
  *
  * Ne supprime rien : crée ou met à jour le compte de test, s'assure que des
- * types d'opérations actifs existent et que 30 OF de fond (« E2E-FOND-01 » à
- * « 30 ») remplissent la frise (mise en page, défilement). Les autres OF et
+ * types d'opérations actifs existent et que 60 OF de fond (« E2E-FOND-01 » à
+ * « 60 ») remplissent la frise (mise en page, défilement). Les autres OF et
  * opérations sont créés par chaque test, avec des numéros uniques, sans
  * dépasser les limites d'écritures (C-33).
  */
@@ -76,7 +76,7 @@ class E2eSeeder extends Seeder
 
         $create = app(CreateManufacturingOrder::class);
 
-        for ($i = 1; $i <= 30; $i++) {
+        for ($i = 1; $i <= 60; $i++) {
             $number = sprintf('E2E-FOND-%02d', $i);
 
             if (! ManufacturingOrder::query()->where('number', $number)->exists()) {

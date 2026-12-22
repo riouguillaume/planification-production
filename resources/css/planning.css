@@ -31,10 +31,12 @@
         flex-direction: column;
         height: 100vh;
         height: 100dvh;
+        overflow: hidden;
     }
 
     .page-frise > header {
         flex: none;
+        position: relative;
     }
 
     .page-frise__contenu {
@@ -54,17 +56,21 @@
     }
 
     /*
-     * Sous 1024 px, le menu principal déplié peut être plus haut que la
-     * fenêtre : la page garde alors un défilement, et le cadre de la frise
-     * une hauteur minimale. À partir de 1024 px, aucun défilement de page.
+     * Sous 1024 px, le menu principal déplié se superpose à la frise au lieu
+     * de la pousser hors de la fenêtre ; plus haut que la fenêtre, il défile
+     * lui-même (100 % : hauteur du bandeau).
      */
-    .page-frise {
-        overflow: auto;
-    }
-
-    @media (width >= 64rem) {
-        .page-frise {
-            overflow: hidden;
+    @media (width < 64rem) {
+        .js .page-frise .menu-panneau {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            z-index: 60;
+            max-height: calc(100dvh - 100%);
+            overflow-y: auto;
+            padding: 0 1rem 0.5rem;
+            background-color: var(--color-anthracite);
+            box-shadow: var(--shadow-flottant);
         }
     }
 
@@ -467,18 +473,13 @@
         max-width: 100%;
         min-height: 0;
         overflow: auto;
+        /* En bout de course, le geste ne se transmet pas à la page. */
+        overscroll-behavior: contain;
         border: 1px solid var(--color-bordure);
         border-radius: var(--radius-carte);
         background-color: var(--color-fond);
         box-shadow: var(--shadow-carte);
         transition: opacity 0.15s;
-    }
-
-    /* Sous 1024 px (page qui peut défiler) : hauteur minimale du cadre. */
-    @media (width < 64rem) {
-        .planning-scroll {
-            min-height: 16rem;
-        }
     }
 
     .planning-scroll--busy {
