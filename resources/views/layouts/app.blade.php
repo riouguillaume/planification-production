@@ -16,7 +16,7 @@
 {{-- body-class, main-spacing et hide-page-title : sections facultatives,
      utilisées par la frise (pleine hauteur sans défilement de page, titre
      dans sa barre d'outils ; DESIGN_SYSTEM.md, LD14). --}}
-<body class="min-h-screen bg-fond-page font-sans text-texte antialiased @yield('body-class')">
+<body class="@yield('body-class', 'min-h-screen') bg-fond-page font-sans text-texte antialiased">
     <a href="#contenu" class="sr-only rounded-champ bg-fond px-4 py-2 text-marque-fonce focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10">Aller au contenu</a>
 
     @include('layouts.partials.navigation')

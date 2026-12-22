@@ -33,7 +33,7 @@ class PlanningPageTest extends TestCase
             ->assertSee('data-operations-url="'.route('planning.operations.store').'"', false)
             ->assertSee('aria-current="page"', false)
             ->assertSee('class="mx-auto max-w-none page-frise__contenu"', false)
-            ->assertSee('class="min-h-screen bg-fond-page font-sans text-texte antialiased page-frise"', false);
+            ->assertSee('<body class="page-frise bg-fond-page', false);
     }
 
     public function test_page_has_no_inline_script_or_style(): void

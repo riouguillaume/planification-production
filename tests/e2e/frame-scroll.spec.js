@@ -96,6 +96,73 @@ for (const [width, height] of SIZES) {
     });
 }
 
+/*
+ * Menu principal toujours visible (demande du 2026-12-22), à 1440 et 1024 px :
+ * molette, clavier, lien d'évitement, puis un contenu qui dépasserait de la
+ * page. Aucun ne doit déplacer le menu ; seules les lignes d'OF bougent.
+ */
+for (const [width, height] of [[1440, 900], [1024, 768]]) {
+    test(`menu principal fixe, 60 OF, ${width} × ${height} : seules les lignes d'OF bougent`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await page.goto('/planning');
+        await expect(page.locator('.planning-row').nth(59)).toBeAttached();
+        const menu = page.locator('body > header');
+        const entries = [
+            menu.getByRole('img', { name: /Damsteel/ }),
+            menu.getByRole('link', { name: 'Planification', exact: true }),
+            menu.getByRole('link', { name: 'Paramétrage' }),
+            menu.getByRole('button', { name: 'Administration' }),
+        ];
+        const before = await measure(page);
+        expect(before.header.top).toBe(0);
+        // 100vh dépasse la hauteur visible quand un navigateur de tablette
+        // montre sa barre d'adresse : aucun plancher de hauteur sur la page.
+        await expect(page.locator('body')).toHaveCSS('min-height', /^(0px|auto)$/);
+
+        const expectMenuStill = async () => {
+            for (const entry of entries) {
+                await expect(entry).toBeInViewport({ ratio: 1 });
+            }
+            const now = await measure(page);
+            expect(now.header).toEqual(before.header);
+            expect(now.frame).toEqual(before.frame);
+            expect(now.scale).toEqual(before.scale);
+            expect(now.page).toEqual({ top: 0, left: 0, bodyTop: 0 });
+
+            return now;
+        };
+
+        await page.mouse.move(before.frame.left + 300, (before.scale.bottom + before.frame.bottom) / 2);
+        await page.mouse.wheel(0, 20_000);
+        await expect.poll(async () => { const m = await measure(page); return m.canScrollY - m.scroll.top; }).toBeLessThanOrEqual(1);
+        await page.mouse.wheel(0, 2_000);
+        expect((await expectMenuStill()).rowTop).toBeLessThan(before.rowTop - 300);
+
+        // Molette au-dessus du menu, clavier, lien « Aller au contenu ».
+        await page.mouse.move(width / 2, 20);
+        await page.mouse.wheel(0, 2_000);
+        await page.evaluate(() => document.activeElement?.blur());
+        await page.keyboard.press('End');
+        await page.keyboard.press('PageDown');
+        await page.evaluate(() => { window.location.hash = 'contenu'; });
+        await expectMenuStill();
+
+        // Un élément qui dépasserait de la page ne la fait pas défiler.
+        await page.evaluate(() => {
+            const extra = document.createElement('p');
+            extra.id = 'debordement';
+            extra.textContent = 'x';
+            extra.style.cssText = 'position:absolute;top:5000px;left:0';
+            document.querySelector('#planning-app, main').append(extra);
+            extra.scrollIntoView();
+            window.scrollTo(0, 5_000);
+            document.body.scrollTop = 5_000;
+        });
+        await expectMenuStill();
+        expect((await measure(page)).pageOverflow.y).toBeLessThanOrEqual(0);
+    });
+}
+
 for (const [width, height] of [[853, 533], [640, 360]]) {
     test(`menu déplié, ${width} × ${height} : il se superpose, la page ne défile pas`, async ({ page }) => {
         await page.setViewportSize({ width, height });

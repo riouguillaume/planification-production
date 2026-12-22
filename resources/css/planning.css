@@ -25,13 +25,24 @@
  */
 
 @layer components {
-    /* Page de la frise : hauteur de la fenêtre, sans défilement (D-16). */
+    /*
+     * Page de la frise : menu et contenu en une colonne de la hauteur visible,
+     * sans défilement (D-16). Le corps remplace min-h-screen (100vh dépasse
+     * 100dvh quand une tablette montre sa barre d'adresse) et rogne ce qui
+     * dépasse : ni le focus ni un script ne peuvent déplacer le menu.
+     */
+    html:has(> .page-frise) {
+        overflow: hidden;
+    }
+
     .page-frise {
+        position: relative;
         display: flex;
         flex-direction: column;
         height: 100vh;
         height: 100dvh;
         overflow: hidden;
+        overflow: clip;
     }
 
     .page-frise > header {
