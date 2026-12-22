@@ -124,7 +124,11 @@ return [
     |
     */
 
-    // 15 minutes (C5, critère 18).
-    'password_timeout' => (int) env('AUTH_PASSWORD_TIMEOUT', 900),
+    // Une confirmation par session (C5, révisée le 2026-12-22). L'heure de
+    // confirmation n'est pas repoussée par l'activité, alors que la session
+    // l'est : la valeur doit dépasser toute session réelle, et non égaler
+    // session.lifetime. 30 jours ; la confirmation disparaît de toute façon
+    // avec la session (déconnexion, 2 heures d'inactivité).
+    'password_timeout' => (int) env('AUTH_PASSWORD_TIMEOUT', 2592000),
 
 ];

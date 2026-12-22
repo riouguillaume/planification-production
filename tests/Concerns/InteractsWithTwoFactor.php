@@ -33,6 +33,15 @@ trait InteractsWithTwoFactor
     }
 
     /**
+     * Confirmation du mot de passe, demandée une fois par session (C5) :
+     * la connexion n'en tient pas lieu.
+     */
+    protected function confirmPassword(): TestResponse
+    {
+        return $this->post(route('password.confirm.store'), ['password' => UserFactory::PASSWORD]);
+    }
+
+    /**
      * Premier message d'erreur de validation enregistré en session pour un champ.
      * La session étant sérialisée en JSON (config/session.php), le sac
      * d'erreurs peut y être relu sous forme de tableau.

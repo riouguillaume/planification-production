@@ -43,7 +43,9 @@ class TwoFactorEnforcementTest extends TestCase
         $this->submitPassword($user)->assertRedirect(route('two-factor.setup'));
 
         $this->assertAuthenticatedAs($user);
-        // Mot de passe tout juste saisi : pas de nouvelle demande pendant l'enrôlement.
+        // La connexion ne vaut pas confirmation (C5, révisée le 2026-12-22).
+        $this->get(route('two-factor.setup'))->assertRedirect(route('password.confirm'));
+        $this->confirmPassword()->assertRedirect(route('two-factor.setup'));
         $this->get(route('two-factor.setup'))->assertOk();
     }
 
@@ -141,7 +143,7 @@ class TwoFactorEnforcementTest extends TestCase
         $this->get(route('two-factor.setup'))->assertRedirect(route('login'));
     }
 
-    public function test_enrolment_page_requires_a_recent_password_confirmation(): void
+    public function test_enrolment_page_requires_a_password_confirmation(): void
     {
         $this->actingAs(User::factory()->create());
 
@@ -154,6 +156,10 @@ class TwoFactorEnforcementTest extends TestCase
         $user = User::factory()->create();
 
         $this->submitPassword($user)->assertRedirect(route('two-factor.setup'));
+
+        // La connexion ne vaut pas confirmation (C5, révisée le 2026-12-22).
+        $this->get(route('two-factor.setup'))->assertRedirect(route('password.confirm'));
+        $this->confirmPassword()->assertRedirect(route('two-factor.setup'));
 
         $this->get(route('two-factor.setup'))
             ->assertOk()
@@ -198,6 +204,7 @@ class TwoFactorEnforcementTest extends TestCase
         $user = User::factory()->create();
 
         $this->submitPassword($user);
+        $this->confirmPassword();
         $this->from(route('two-factor.setup'))->post(route('two-factor.enable'));
 
         $this->from(route('two-factor.setup'))

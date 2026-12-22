@@ -3,64 +3,149 @@
 namespace Tests\Feature\Auth;
 
 use App\Enums\Role;
+use App\Models\User;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
+use Tests\Concerns\InteractsWithTwoFactor;
 use Tests\Concerns\ManagesAccounts;
 use Tests\TestCase;
 
 /**
  * Confirmation du mot de passe pour les actions sensibles : critères 12
- * et 18 (C5, 15 minutes).
+ * et 18 (C5, révisée le 2026-12-22 : une fois par session, jamais pour une
+ * consultation de l'administration).
  */
 class PasswordConfirmationTest extends TestCase
 {
-    use ManagesAccounts, RefreshDatabase;
+    use InteractsWithTwoFactor, ManagesAccounts, RefreshDatabase;
 
-    public function test_management_pages_ask_for_the_password_without_recent_confirmation(): void
+    public function test_administration_is_consulted_without_password(): void
     {
         $admin = $this->accountWithRole(Role::Admin);
         $target = $this->accountWithRole(Role::User);
 
-        $this->actingAs($admin)->get(route('admin.accounts.index'))->assertRedirect(route('password.confirm'));
-        $this->actingAs($admin)->get(route('admin.audit-log.index'))->assertRedirect(route('password.confirm'));
+        $this->actingAs($admin);
+
+        $this->get(route('admin.accounts.index'))->assertOk();
+        $this->get(route('admin.accounts.create'))->assertOk();
+        $this->get(route('admin.accounts.show', $target))->assertOk();
+        $this->get(route('admin.accounts.edit', $target))->assertOk();
+        $this->get(route('admin.audit-log.index'))->assertOk();
+    }
+
+    /**
+     * Garde-fou pour les routes futures : aucune lecture ne demande le mot
+     * de passe, toute écriture le demande.
+     */
+    public function test_every_administration_write_and_no_read_requires_confirmation(): void
+    {
+        $reads = $writes = 0;
+
+        foreach (Route::getRoutes() as $route) {
+            if (! str_starts_with((string) $route->getName(), 'admin.')) {
+                continue;
+            }
+
+            $isRead = in_array('GET', $route->methods(), true);
+            $isRead ? $reads++ : $writes++;
+            $this->assertSame(! $isRead, in_array('password.confirm', $route->gatherMiddleware(), true), $route->getName());
+        }
+
+        $this->assertGreaterThan(0, $reads);
+        $this->assertGreaterThan(0, $writes);
+    }
+
+    public function test_real_login_does_not_count_as_confirmation_and_password_is_asked_once(): void
+    {
+        $admin = $this->accountWithRole(Role::Admin);
+        $first = $this->accountWithRole(Role::User);
+        $second = $this->accountWithRole(Role::User);
+
+        $this->submitPassword($admin);
+        $this->submitTwoFactor(['code' => $this->currentOtp($admin)]);
+        $this->assertAuthenticatedAs($admin);
+
+        // Première modification : interrompue, non exécutée.
+        $page = route('admin.accounts.show', $first);
+        $this->get($page)->assertOk();
+        $this->from($page)->post(route('admin.accounts.deactivate', $first))->assertRedirect(route('password.confirm'));
+        $this->assertTrue($first->fresh()->isActive());
+
+        $this->post(route('password.confirm.store'), ['password' => 'mauvais-mot-de-passe']);
+        $this->post(route('admin.accounts.deactivate', $first))->assertRedirect(route('password.confirm'));
+        $this->assertTrue($first->fresh()->isActive());
+
+        $this->from($page)->post(route('admin.accounts.deactivate', $first));
+        $this->post(route('password.confirm.store'), ['password' => UserFactory::PASSWORD])
+            ->assertRedirect($page)
+            ->assertSessionHas('status');
+
+        // Validée de nouveau, elle passe ; les suivantes aussi.
+        $this->post(route('admin.accounts.deactivate', $first))->assertRedirect($page);
+        $this->assertFalse($first->fresh()->isActive());
+        $this->post(route('admin.accounts.deactivate', $second))->assertRedirect(route('admin.accounts.show', $second));
+        $this->assertFalse($second->fresh()->isActive());
+    }
+
+    /**
+     * Session active plus longtemps que le délai d'inactivité (2 heures) :
+     * la confirmation reste valable.
+     */
+    public function test_confirmation_lasts_as_long_as_the_active_session(): void
+    {
+        $admin = $this->accountWithRole(Role::Admin);
+        $target = $this->accountWithRole(Role::User);
+        $this->actingAsConfirmed($admin);
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->get(route('admin.accounts.index'))->assertOk();
+            $this->travel(100)->minutes();
+        }
+
+        $this->post(route('admin.accounts.deactivate', $target))->assertRedirect(route('admin.accounts.show', $target));
+        $this->assertFalse($target->fresh()->isActive());
+    }
+
+    public function test_confirmation_ends_with_the_session(): void
+    {
+        $admin = $this->accountWithRole(Role::Admin);
+        $target = $this->accountWithRole(Role::User);
+
+        // Expiration par inactivité.
+        $this->actingAsConfirmed($admin)->get(route('admin.accounts.index'))->assertOk();
+        $this->travel(121)->minutes();
+        $this->get(route('admin.accounts.index'));
+        $this->assertFalse(session()->has('auth.password_confirmed_at'));
+
+        // Déconnexion.
+        $this->actingAsConfirmed($admin)->post(route('logout'));
+        $this->assertFalse(session()->has('auth.password_confirmed_at'));
         $this->actingAs($admin)->post(route('admin.accounts.deactivate', $target))->assertRedirect(route('password.confirm'));
         $this->assertTrue($target->fresh()->isActive());
     }
 
-    public function test_confirmation_is_not_asked_again_before_15_minutes(): void
+    public function test_interrupted_account_creation_keeps_the_input(): void
     {
-        $admin = $this->accountWithRole(Role::Admin);
+        Notification::fake();
+        $data = ['last_name' => 'Durand', 'first_name' => 'Zoé', 'email' => 'zoe.durand@example.test', 'role' => Role::User->value];
 
-        $this->actingAsConfirmed($admin);
-        $this->travel(14)->minutes();
-
-        $this->get(route('admin.accounts.index'))->assertOk();
-    }
-
-    public function test_confirmation_is_asked_again_after_15_minutes(): void
-    {
-        $admin = $this->accountWithRole(Role::Admin);
-        $target = $this->accountWithRole(Role::User);
-
-        $this->actingAsConfirmed($admin);
-        $this->travel(15)->minutes();
-        $this->travel(1)->seconds();
-
-        $this->get(route('admin.accounts.index'))->assertRedirect(route('password.confirm'));
-        $this->post(route('admin.accounts.deactivate', $target))->assertRedirect(route('password.confirm'));
-        $this->assertTrue($target->fresh()->isActive());
-    }
-
-    public function test_confirming_the_password_gives_access_again(): void
-    {
-        $admin = $this->accountWithRole(Role::Admin);
-
-        $this->actingAs($admin)->get(route('admin.accounts.index'))->assertRedirect(route('password.confirm'));
+        $this->actingAs($this->accountWithRole(Role::Admin));
+        $this->from(route('admin.accounts.create'))->post(route('admin.accounts.store'), $data + ['password' => 'ne-pas-garder'])
+            ->assertRedirect(route('password.confirm'));
+        $this->assertStringNotContainsString('ne-pas-garder', (string) json_encode(session()->all()));
+        $this->assertDatabaseMissing('users', ['email' => $data['email']]);
 
         $this->post(route('password.confirm.store'), ['password' => UserFactory::PASSWORD])
-            ->assertRedirect(route('admin.accounts.index'));
+            ->assertRedirect(route('admin.accounts.create'));
+        $this->get(route('admin.accounts.create'))
+            ->assertSee('Mot de passe confirmé.')
+            ->assertSee('value="Durand"', false)
+            ->assertSee('value="zoe.durand@example.test"', false);
 
-        $this->get(route('admin.accounts.index'))->assertOk();
+        $this->post(route('admin.accounts.store'), $data)->assertSessionHasNoErrors();
+        $this->assertTrue(User::query()->where('email', $data['email'])->exists());
     }
 
     public function test_closing_own_other_sessions_and_regenerating_recovery_codes_require_confirmation(): void

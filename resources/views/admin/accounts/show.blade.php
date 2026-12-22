@@ -36,7 +36,7 @@
                     @method('PUT')
                     <x-form.select name="role" label="Rôle" required>
                         @foreach (App\Enums\Role::cases() as $role)
-                            <option value="{{ $role->value }}" @selected($account->role === $role)>{{ $role->label() }}</option>
+                            <option value="{{ $role->value }}" @selected(old('role', $account->role->value) === $role->value)>{{ $role->label() }}</option>
                         @endforeach
                     </x-form.select>
                     <button type="submit" class="bouton bouton-secondaire">Changer le rôle</button>

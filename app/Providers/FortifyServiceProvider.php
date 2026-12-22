@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\TwoFactorAuthenticatedSessionController;
 use App\Http\Responses\FailedPasswordResetResponse;
 use App\Http\Responses\LoginResponse;
+use App\Http\Responses\PasswordConfirmedResponse;
 use App\Http\Responses\PasswordResetLinkRequestedResponse;
 use App\Models\User;
 use App\Services\AuditLogger;
@@ -20,6 +21,7 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\FailedPasswordResetResponse as FailedPasswordResetResponseContract;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Laravel\Fortify\Contracts\PasswordConfirmedResponse as PasswordConfirmedResponseContract;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Controllers\PasswordResetLinkController as FortifyPasswordResetLinkController;
@@ -46,6 +48,9 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Compte non enrôlé : direction l'enrôlement TOTP (P4).
         $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
+
+        // Formulaire interrompu par la confirmation du mot de passe : saisie rendue.
+        $this->app->singleton(PasswordConfirmedResponseContract::class, PasswordConfirmedResponse::class);
 
         // Mot de passe oublié : pas de lien pour un compte non activé ou
         // désactivé (Q2), envoi après la réponse (ADR 0006) et réponse

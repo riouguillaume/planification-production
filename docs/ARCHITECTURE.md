@@ -66,7 +66,7 @@ InnoDB est imposé côté application, car le moteur par défaut d'un serveur n'
 
 - Fortify fournit la connexion, l'étape TOTP, la réinitialisation et le changement de mot de passe ; vues Blade, actions et réponses propres au projet (ADR 0004).
 - Middlewares : `SecurityHeaders` sur toutes les réponses ; dans le groupe web, `EnsureAccountIsActive` puis `EnforceTwoFactor` (liste blanche de routes accessibles sans TOTP confirmé).
-- Autorisations : Policies + groupe `admin.*` sous `can:viewAny` et `password.confirm` (ADR 0007).
+- Autorisations : Policies + groupe `admin.*` sous `can:viewAny`, et `password.confirm` sur ses seules routes d'écriture (ADR 0007, révisé le 2026-12-22).
 - Règle des deux super administrateurs : verrou pessimiste (`lockForUpdate`) sous transaction.
 - Envois d'e-mails synchrones, différés après la réponse ; tâches quotidiennes par `cron/daily.php` (ADR 0006).
 - Conception détaillée : `specifications/001-authentification-conception.md` ; recette : `specifications/001-authentification-recette.md`.

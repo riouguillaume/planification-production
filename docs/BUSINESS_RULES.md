@@ -31,7 +31,7 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 
 - Sans « Rester connecté », déconnexion après **2 heures d'inactivité** (4 bis, valeur en configuration).
 - « Rester connecté sur cet appareil », décoché par défaut, valable 30 jours, contrôlé côté serveur ; chaque connexion qui le coche recrée le jeton et l'annule sur les autres appareils ; une déconnexion l'annule sur tous les appareils (P7 bis, D4, M1, Q7).
-- Les actions sensibles redemandent le mot de passe si la dernière confirmation date de plus de 15 minutes (C5).
+- Les actions sensibles (toute modification d'un compte, codes de secours, fermeture de ses autres sessions) demandent le mot de passe une fois par session ; consulter l'administration ne le demande jamais (C5, révisée le 2026-12-22).
 - Fermeture des sessions d'un compte à distance, avec les droits de la désactivation ; chacun peut fermer ses autres sessions (R7).
 - **L'actualisation automatique de la frise ne compte pas comme une activité** ; toute action de l'utilisateur (navigation, filtre, enregistrement) en est une (002-G9 et sa note, QC28, C-30).
 

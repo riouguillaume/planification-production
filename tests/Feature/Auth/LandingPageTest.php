@@ -48,6 +48,7 @@ class LandingPageTest extends TestCase
         $user = User::factory()->create();
 
         $this->submitPassword($user)->assertRedirect(route('two-factor.setup'));
+        $this->confirmPassword();
         $this->from(route('two-factor.setup'))->post(route('two-factor.enable'));
         $user->refresh();
 
