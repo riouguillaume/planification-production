@@ -49,6 +49,7 @@ class PlanningWindowTest extends TestCase
         $type = OperationType::factory()->create(['name' => 'Usinage', 'color' => OperationColor::Blue]);
         $order = ManufacturingOrder::factory()->create([
             'number' => 'OF-12', 'description' => 'Bride DN150 inox', 'position' => 4096,
+            'customer' => 'Client A', 'delivery_date' => '2027-01-15',
         ]);
         $operation = Operation::factory()->for($order)->for($type)->between(self::MONDAY - 2, self::MONDAY + 8)->create();
         $durand = Person::factory()->create(['last_name' => 'Durand', 'first_name' => 'Zoé']);
@@ -69,6 +70,7 @@ class PlanningWindowTest extends TestCase
                 ],
                 'manufacturing_orders' => [
                     ['id' => $order->id, 'number' => 'OF-12', 'description' => 'Bride DN150 inox',
+                        'customer' => 'Client A', 'delivery_date' => '2027-01-15',
                         'completed' => false, 'position' => 4096, 'version' => 1, 'operations_count' => 1],
                 ],
                 'operations' => [

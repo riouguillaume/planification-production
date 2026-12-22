@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    civilDateLabel,
     WINDOW_LENGTH,
     dateLabel,
     dateOf,
@@ -141,5 +142,18 @@ describe('time.js — champs date des fenêtres d’opération (LD5, LD7)', () =
         expect(indexFromIsoDate(null, 0)).toBeNull();
         expect(indexFromIsoDate('2027-02-30', 0)).toBeNull();
         expect(indexFromIsoDate('04/01/2027', 0)).toBeNull();
+    });
+});
+
+describe('civilDateLabel (délai d’un OF, 003)', () => {
+    it('date complète ou courte, sans conversion de fuseau', () => {
+        expect(civilDateLabel('2027-01-05')).toBe('05/01/2027');
+        expect(civilDateLabel('2027-01-05', true)).toBe('05/01/27');
+    });
+
+    it('absente ou invalide : chaîne vide', () => {
+        expect(civilDateLabel(null)).toBe('');
+        expect(civilDateLabel('')).toBe('');
+        expect(civilDateLabel('05/01/2027')).toBe('');
     });
 });

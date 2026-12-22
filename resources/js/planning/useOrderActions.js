@@ -15,6 +15,9 @@
 import { computed, nextTick, ref } from 'vue';
 import { completeOrder, createOrder, deleteOrder, reopenOrder, sessionExpiredUrl, updateOrder } from './api.js';
 
+/** Champs de la fenêtre de l'OF : leurs erreurs s'affichent sous la saisie. */
+const ORDER_FIELDS = ['number', 'description', 'customer', 'delivery_date'];
+
 /**
  * @param {object} options
  * @param {{ ordersUrl: string, loginUrl: string }} options.props
@@ -183,7 +186,7 @@ export function useOrderActions({ props, data, root, reload, markMutated, hidden
             if (error.kind === 'validation') {
                 current.errors = error.errors;
                 // Message général seulement s'il ne se rapporte à aucun champ affiché.
-                current.message = error.errors.number || error.errors.description ? '' : error.message;
+                current.message = ORDER_FIELDS.some((field) => error.errors[field]) ? '' : error.message;
             } else if (error.kind === 'conflict' && current.kind === 'edit' && error.manufacturingOrder) {
                 // C-26 : saisie conservée, nouvelles valeurs à côté, version à jour.
                 current.order = error.manufacturingOrder;

@@ -90,6 +90,8 @@ class ManufacturingOrderManagementTest extends TestCase
             'id' => $order->id,
             'number' => 'OF-1',
             'description' => 'Bride DN150 inox',
+            'customer' => null,
+            'delivery_date' => null,
             'completed' => false,
             'position' => 6 * 1024,
             'version' => 1,

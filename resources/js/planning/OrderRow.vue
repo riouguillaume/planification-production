@@ -1,8 +1,8 @@
 <script setup>
 /*
- * Ligne d'un OF : colonne fixe à gauche (numéro, description tronquée avec
- * info-bulle, mention « Terminé », menu d'actions) et piste des barres
- * empilées (C-9). Un OF sans opération dans la fenêtre est une ligne vide
+ * Ligne d'un OF : colonne fixe à gauche (numéro, délai court, description
+ * tronquée, info-bulle complète avec le client (003, Q7), mention
+ * « Terminé », menu d'actions) et piste des barres empilées (C-9). Un OF sans opération dans la fenêtre est une ligne vide
  * (C-12).
  *
  * Actions (C.2, LC3, QC18) : Modifier, Marquer terminé ou Rouvrir,
@@ -33,6 +33,7 @@ import OperationBar from './OperationBar.vue';
 import { useDisclosureMenu } from './useDisclosureMenu.js';
 import { REORDER_DISABLED_HINT } from './ordering.js';
 import { doubleAssignmentLabel } from './resources.js';
+import { civilDateLabel } from './time.js';
 
 const props = defineProps({
     order: { type: Object, required: true },
@@ -114,6 +115,14 @@ const label = computed(() => {
         parts.push(props.order.description);
     }
 
+    if (props.order.customer) {
+        parts.push(`Client : ${props.order.customer}`);
+    }
+
+    if (props.order.delivery_date) {
+        parts.push(`Délai : ${civilDateLabel(props.order.delivery_date)}`);
+    }
+
     if (props.order.completed) {
         parts.push('Terminé');
     }
@@ -162,7 +171,12 @@ function choose(action) {
             </span>
 
             <div class="planning-row__text" :title="label">
-                <span class="planning-row__number">{{ order.number }}</span>
+                <div class="planning-row__heading">
+                    <span class="planning-row__number">{{ order.number }}</span>
+                    <time v-if="order.delivery_date" class="planning-row__delivery" :datetime="order.delivery_date">
+                        <span class="sr-only">Délai : </span>{{ civilDateLabel(order.delivery_date, true) }}
+                    </time>
+                </div>
                 <span v-if="order.completed" class="planning-row__completed">Terminé</span>
                 <span v-if="order.description" class="planning-row__description">{{ order.description }}</span>
             </div>

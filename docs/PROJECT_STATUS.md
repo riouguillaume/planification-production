@@ -58,7 +58,7 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 
 ## En cours
 
-- **Import des OF depuis Altior** : spécification 003 validée le 2026-12-22 ; lot 1 (champs client et délai) en cours. Branche `feat/import-altior`.
+- **Import des OF depuis Altior** : spécification 003 validée le 2026-12-22 ; **lot 1 (champs client et délai) développé, recette utilisateur en attente** : **719 tests PHP réussis (9063 assertions)**, Pint réussi, **265 tests Vitest**, **46 tests Playwright**, build réussi ; relecture faite (aucun bloquant, un constat important corrigé) ; migration appliquée en développement. Lots 2 (lecture, aperçu) et 3 (écriture, journal, audit de sécurité) non commencés. Branche `feat/import-altior`.
 - **Lot C** : recette utilisateur (reportée) (procédure : `sessions/2026-12-21-006-planification-consultation.md`) et validation des **24 choix par défaut** listés dans ce compte rendu.
 - Lot F à instruire.
 

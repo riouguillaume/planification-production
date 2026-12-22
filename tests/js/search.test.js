@@ -61,9 +61,18 @@ describe('matchesSearch (C-44)', () => {
         expect(matches('   ', 'OF-12')).toBe(true);
     });
 
-    it('seuls numéro et description sont examinés (QC43)', () => {
-        const item = order('OF-1', null, { operation_type: 'Usinage' });
+    it('client examiné aussi, combinable avec les autres champs (003-Q5)', () => {
+        const item = order('OF-1', 'Bride', { customer: 'Société Été-Nord' });
+        expect(matchesSearch(item, searchTerms('ete nord'))).toBe(true);
+        expect(matchesSearch(item, searchTerms('etenord bride'))).toBe(true);
+        expect(matchesSearch(item, searchTerms('sud'))).toBe(false);
+        expect(matchesSearch(order('OF-1', null, { customer: null }), searchTerms('nord'))).toBe(false);
+    });
+
+    it('aucune autre donnée n’est examinée, délai compris (QC43)', () => {
+        const item = order('OF-1', null, { operation_type: 'Usinage', delivery_date: '2027-01-15' });
         expect(matchesSearch(item, searchTerms('usinage'))).toBe(false);
+        expect(matchesSearch(item, searchTerms('2027'))).toBe(false);
     });
 
     it('clé mémorisée par objet ; un OF modifié (nouvel objet) est recalculé', () => {

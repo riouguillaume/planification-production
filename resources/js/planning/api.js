@@ -141,16 +141,22 @@ export const orderUrl = (ordersUrl, id) => `${ordersUrl}/${encodeURIComponent(id
 export const completionUrl = (ordersUrl, id) => `${orderUrl(ordersUrl, id)}/completion`;
 
 /** Création : 201 { manufacturing_order } (placé en fin de liste par le serveur). */
-export async function createOrder(ordersUrl, { number, description }) {
-    const data = await send(() => client.post(ordersUrl, { number, description }));
+export async function createOrder(ordersUrl, { number, description, customer, delivery_date }) {
+    const data = await send(() => client.post(ordersUrl, { number, description, customer, delivery_date }));
 
     return data.manufacturing_order;
 }
 
-/** Modification du numéro et de la description. */
-export async function updateOrder(ordersUrl, order, { number, description }) {
+/** Modification du numéro, de la description, du client et du délai. */
+export async function updateOrder(ordersUrl, order, { number, description, customer, delivery_date }) {
     const data = await send(() =>
-        client.put(orderUrl(ordersUrl, order.id), { number, description, version: order.version }),
+        client.put(orderUrl(ordersUrl, order.id), {
+            number,
+            description,
+            customer,
+            delivery_date,
+            version: order.version,
+        }),
     );
 
     return data.manufacturing_order;

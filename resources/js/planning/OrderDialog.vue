@@ -1,9 +1,11 @@
 <script setup>
 /*
  * Fenêtre de création ou de modification d'un OF (C-13, C-14, C-16 ; QC14).
- * Numéro obligatoire, description facultative : les règles (longueur,
- * caractères, unicité) sont vérifiées par le serveur, dont les erreurs 422
- * s'affichent sous les champs.
+ * Numéro obligatoire ; description, client et délai facultatifs (003, R21) :
+ * les règles (longueur, caractères, unicité, dates) sont vérifiées par le
+ * serveur, dont les erreurs 422 s'affichent sous les champs. Seule exception,
+ * une date incomplète : le navigateur la rend comme vide, elle est donc
+ * signalée ici, sinon le délai serait effacé en silence.
  *
  * Refus pour modification concurrente (C-26) : la saisie de l'utilisateur
  * reste dans les champs, à côté des valeurs enregistrées entre-temps
@@ -13,6 +15,7 @@
 import { computed, ref, useId } from 'vue';
 import ModalDialog from './ModalDialog.vue';
 import FieldError from './FieldError.vue';
+import { civilDateLabel } from './time.js';
 
 const props = defineProps({
     mode: { type: String, required: true, validator: (value) => ['create', 'edit'].includes(value) },
@@ -27,24 +30,49 @@ const emit = defineEmits(['submit', 'close']);
 
 const number = ref(props.mode === 'edit' ? (props.order?.number ?? '') : '');
 const description = ref(props.mode === 'edit' ? (props.order?.description ?? '') : '');
+const customer = ref(props.mode === 'edit' ? (props.order?.customer ?? '') : '');
+const deliveryDate = ref(props.mode === 'edit' ? (props.order?.delivery_date ?? '') : '');
+const deliveryDateInput = ref(null);
+const incompleteDate = ref(false);
 
 const id = useId();
 const numberId = `${id}-number`;
 const descriptionId = `${id}-description`;
+const customerId = `${id}-customer`;
+const deliveryDateId = `${id}-delivery-date`;
 
 const title = computed(() => (props.mode === 'create' ? 'Nouvel OF' : `Modifier l'OF ${props.order?.number ?? ''}`));
 
+const shownErrors = computed(() =>
+    incompleteDate.value ? { ...props.errors, delivery_date: 'Date incomplète ou impossible.' } : props.errors,
+);
+
 function describedBy(field) {
-    return [`${field}-aide`, props.errors[field] ? `${field}-erreur` : null]
+    return [`${field}-aide`, shownErrors.value[field] ? `${field}-erreur` : null]
         .filter(Boolean)
         .map((suffix) => `${id}-${suffix}`)
         .join(' ');
 }
 
 function submit() {
-    if (!props.saving) {
-        emit('submit', { number: number.value, description: description.value });
+    if (props.saving) {
+        return;
     }
+
+    incompleteDate.value = deliveryDateInput.value?.validity?.badInput ?? false;
+
+    if (incompleteDate.value) {
+        deliveryDateInput.value.focus();
+
+        return;
+    }
+
+    emit('submit', {
+        number: number.value,
+        description: description.value,
+        customer: customer.value,
+        delivery_date: deliveryDate.value,
+    });
 }
 </script>
 
@@ -68,10 +96,10 @@ function submit() {
                             autocomplete="off"
                             autofocus
                             required
-                            :aria-invalid="errors.number ? 'true' : null"
+                            :aria-invalid="shownErrors.number ? 'true' : null"
                             :aria-describedby="describedBy('number')"
                         />
-                        <FieldError v-if="errors.number" :id="`${id}-number-erreur`" :message="errors.number" />
+                        <FieldError v-if="shownErrors.number" :id="`${id}-number-erreur`" :message="shownErrors.number" />
                     </div>
 
                     <div class="planning-dialog__field">
@@ -83,13 +111,53 @@ function submit() {
                             type="text"
                             class="champ"
                             autocomplete="off"
-                            :aria-invalid="errors.description ? 'true' : null"
+                            :aria-invalid="shownErrors.description ? 'true' : null"
                             :aria-describedby="describedBy('description')"
                         />
                         <FieldError
-                            v-if="errors.description"
+                            v-if="shownErrors.description"
                             :id="`${id}-description-erreur`"
-                            :message="errors.description"
+                            :message="shownErrors.description"
+                        />
+                    </div>
+
+                    <div class="planning-dialog__field">
+                        <label :for="customerId" class="libelle">Client</label>
+                        <p :id="`${id}-customer-aide`" class="aide">Facultatif, 100 caractères au maximum.</p>
+                        <input
+                            :id="customerId"
+                            v-model="customer"
+                            type="text"
+                            class="champ"
+                            autocomplete="off"
+                            :aria-invalid="shownErrors.customer ? 'true' : null"
+                            :aria-describedby="describedBy('customer')"
+                        />
+                        <FieldError
+                            v-if="shownErrors.customer"
+                            :id="`${id}-customer-erreur`"
+                            :message="shownErrors.customer"
+                        />
+                    </div>
+
+                    <div class="planning-dialog__field">
+                        <label :for="deliveryDateId" class="libelle">Délai</label>
+                        <p :id="`${id}-delivery_date-aide`" class="aide">Facultatif. Date de livraison.</p>
+                        <input
+                            :id="deliveryDateId"
+                            ref="deliveryDateInput"
+                            v-model="deliveryDate"
+                            type="date"
+                            class="champ"
+                            autocomplete="off"
+                            :aria-invalid="shownErrors.delivery_date ? 'true' : null"
+                            :aria-describedby="describedBy('delivery_date')"
+                            @input="incompleteDate = false"
+                        />
+                        <FieldError
+                            v-if="shownErrors.delivery_date"
+                            :id="`${id}-delivery_date-erreur`"
+                            :message="shownErrors.delivery_date"
                         />
                     </div>
                 </div>
@@ -101,6 +169,10 @@ function submit() {
                         <dd class="planning-dialog__value">{{ conflict.number }}</dd>
                         <dt>Description</dt>
                         <dd class="planning-dialog__value">{{ conflict.description || 'Aucune' }}</dd>
+                        <dt>Client</dt>
+                        <dd class="planning-dialog__value">{{ conflict.customer || 'Aucun' }}</dd>
+                        <dt>Délai</dt>
+                        <dd>{{ civilDateLabel(conflict.delivery_date) || 'Aucun' }}</dd>
                         <dt>État</dt>
                         <dd>{{ conflict.completed ? 'Terminé' : 'En cours' }}</dd>
                     </dl>

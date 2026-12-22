@@ -30,6 +30,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 - Planification, lot D (dans `main` depuis le 2026-12-22) : palette des types d'opérations ; création par glisser-déposer ou au clavier, étirement, déplacement, fenêtre « Opération », suppression confirmée ; gestes au doigt ; refus d'une opération modifiée entre-temps ; opérations journalisées ; 300 écritures par minute et par utilisateur.
 - Tests en navigateur avec Playwright et le Chrome installé (ADR 0011, à confirmer), script `npm run test:e2e`, base dédiée `planification_e2e`.
 - Planification, lot E (dans `main` depuis le 2026-12-22) : affectation de personnes et de machines aux opérations (étiquettes et liste déroulante filtrable, clavier et tactile) ; tableau des ressources en consultation sous la frise ; repère de double affectation, sans blocage ; suppression refusée d'une ressource affectée ; affectations journalisées.
+- Import Altior, lot 1 (branche `feat/import-altior`, non fusionnée) : client et délai (date de livraison) d'un OF, facultatifs, saisis dans la fenêtre de l'OF ; délai affiché à côté du numéro ; recherche étendue au client.
 - Tests JavaScript avec Vitest et jsdom (ADR 0010), script `npm test`.
 
 ### Sécurité

@@ -69,13 +69,13 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 
 ### OF
 
-- Un OF a un numéro (saisi librement, obligatoire, 50 caractères au plus), une description facultative (255 au plus), un client (texte facultatif) et une date de livraison ; pas d'article (002-E1 et G5 révisées le 2026-12-22, E2 ter). **Client et date de livraison : décidés, pas encore développés** (spécification 003).
+- Un OF a un numéro (saisi librement, obligatoire, 50 caractères au plus), une description facultative (255 au plus), un client (facultatif, 100 au plus) et un délai (date de livraison, facultative, de 2000 à 2100) ; pas d'article (002-E1 et G5 révisées le 2026-12-22, E2 ter). Client et délai se saisissent dans la fenêtre de l'OF, avec les mêmes règles de refus concurrent et de journal que la description (003-R21).
 - Les OF sont saisis à la main ou importés d'un export Excel d'Altior, sans liaison directe avec l'ERP (002-E2 révisée). Règles demandées, non développées : appariement sur la référence ; OF connu mis à jour, inconnu créé, absent du fichier inchangé ; aperçu avant écriture ; résumé au journal ; aucune opération créée ; fichier non conservé (003-I1 à I9) ; import réservé aux administrateurs et super administrateurs (Q1) ; état terminé ou ouvert jamais modifié (Q6).
 - Deux OF ne portent pas le même numéro, terminés compris ; comparaison insensible à la casse, aux accents et aux espaces de début et de fin (E2 quater, G6, QC13, C-15).
 - Les OF se gèrent depuis la frise (« Nouvel OF », actions sur la ligne), sans page séparée : création, modification, passage à terminé, réouverture, suppression (LC1, LC3).
 - Un OF terminé est masqué avec ses opérations ; le filtre « Afficher les OF terminés » le montre avec la mention « Terminé » ; tout utilisateur peut le rouvrir ; il garde sa place dans l'ordre ; il se modifie et se supprime sans être rouvert ; passage à terminé sans confirmation (E2 bis, QC18, QC19).
 - Suppression d'un OF après confirmation rappelant son numéro, le nombre d'opérations supprimées et le caractère définitif ; ses opérations sont supprimées avec lui (E2 sexies, QC20, C-17).
-- Refus concurrent (G8, QC25 modifiée, LC8) : si un autre utilisateur a modifié le numéro, la description ou l'état terminé depuis l'affichage, l'enregistrement est refusé, l'OF est rechargé et **la saisie de l'utilisateur est conservée** à côté des nouvelles valeurs. Terminer, rouvrir ou supprimer un OF modifié entre-temps est refusé, sans relance automatique. Un déplacement dans l'ordre ne compte pas comme modification.
+- Refus concurrent (G8, QC25 modifiée, LC8) : si un autre utilisateur a modifié le numéro, la description, le client, le délai ou l'état terminé depuis l'affichage, l'enregistrement est refusé, l'OF est rechargé et **la saisie de l'utilisateur est conservée** à côté des nouvelles valeurs. Terminer, rouvrir ou supprimer un OF modifié entre-temps est refusé, sans relance automatique. Un déplacement dans l'ordre ne compte pas comme modification.
 - Action sur un OF supprimé entre-temps : refus « Cet OF n'existe plus », rechargement (QC26, C-27).
 - Journal : « OF créé », « OF modifié » (anciennes et nouvelles valeurs), « OF terminé », « OF rouvert », « OF supprimé » (une seule entrée avec le nombre d'opérations) (QC31 modifiée, C-31).
 - Au plus 60 écritures par minute et par utilisateur sur les OF (QC32, LC11).
@@ -102,7 +102,7 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 
 ### Recherche
 
-- Barre au-dessus de la frise, filtrage au fil de la saisie dès le premier caractère, sur le numéro et la description seulement ; chaque mot saisi doit être contenu dans l'un ou l'autre ; insensible à la casse, aux accents, à la ponctuation et aux espaces (« OF12 » trouve « OF-12 ») (LC7, QC35 à QC37 modifiée, QC43).
+- Barre au-dessus de la frise, filtrage au fil de la saisie dès le premier caractère, sur le numéro, la description et le client seulement (003-Q5) ; chaque mot saisi doit être contenu dans l'un d'eux ; insensible à la casse, aux accents, à la ponctuation et aux espaces (« OF12 » trouve « OF-12 ») (LC7, QC35 à QC37 modifiée, QC43).
 - Cette normalisation ne change pas l'unicité des numéros : « OF12 » et « OF-12 » peuvent coexister (QC37).
 - Combinée au filtre des OF terminés ; ne modifie pas l'ordre ; pendant une recherche, glisser, monter, descendre et « Rétablir le tri » sont désactivés ; bouton d'effacement ; message si rien ne correspond, qui signale les OF terminés masqués correspondants (LC7, QC39, QC40, QC42).
 - Un OF créé ou modifié qui ne correspond pas reste masqué ; le message de confirmation le signale (QC41).

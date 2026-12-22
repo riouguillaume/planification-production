@@ -38,15 +38,15 @@ beforeEach(() => {
 describe('api.js — URL et corps des actions (§ 3.3)', () => {
     it('crée un OF par POST sur data-orders-url', async () => {
         client.post.mockResolvedValue({ data: { manufacturing_order: { ...order, id: 99 } } });
-        const created = await api.createOrder(BASE, { number: 'OF-99', description: '' });
-        expect(client.post).toHaveBeenCalledWith(BASE, { number: 'OF-99', description: '' });
+        const created = await api.createOrder(BASE, { number: 'OF-99', description: '', customer: 'Client A', delivery_date: '2027-01-15' });
+        expect(client.post).toHaveBeenCalledWith(BASE, { number: 'OF-99', description: '', customer: 'Client A', delivery_date: '2027-01-15' });
         expect(created.id).toBe(99);
     });
 
     it('modifie un OF par PUT avec sa version', async () => {
         client.put.mockResolvedValue({ data: { manufacturing_order: order } });
-        await api.updateOrder(BASE, order, { number: 'OF-13', description: 'x' });
-        expect(client.put).toHaveBeenCalledWith(`${BASE}/12`, { number: 'OF-13', description: 'x', version: 3 });
+        await api.updateOrder(BASE, order, { number: 'OF-13', description: 'x', customer: '', delivery_date: '' });
+        expect(client.put).toHaveBeenCalledWith(`${BASE}/12`, { number: 'OF-13', description: 'x', customer: '', delivery_date: '', version: 3 });
     });
 
     it('termine, rouvre et supprime avec la version', async () => {

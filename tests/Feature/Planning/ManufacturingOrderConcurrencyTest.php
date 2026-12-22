@@ -64,6 +64,8 @@ class ManufacturingOrderConcurrencyTest extends TestCase
                     'id' => $order->id,
                     'number' => 'OF-12',
                     'description' => 'Bride inox',
+                    'customer' => null,
+                    'delivery_date' => null,
                     'completed' => false,
                     'position' => 1024,
                     'version' => 2,

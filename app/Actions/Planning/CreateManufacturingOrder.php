@@ -33,7 +33,7 @@ class CreateManufacturingOrder
     ) {}
 
     /**
-     * @param  array{number: string, description: string|null}  $data
+     * @param  array{number: string, description: string|null, customer?: string|null, delivery_date?: string|null}  $data
      */
     public function __invoke(array $data, User $actor): ManufacturingOrder
     {

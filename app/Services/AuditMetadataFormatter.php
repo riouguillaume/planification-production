@@ -59,6 +59,8 @@ class AuditMetadataFormatter
         'first_name' => 'Prénom',
         'description' => 'Descriptif',
         'number' => 'Numéro',
+        'customer' => 'Client',
+        'delivery_date' => 'Délai',
     ];
 
     /**
@@ -129,6 +131,10 @@ class AuditMetadataFormatter
 
         if ($key === 'color') {
             return OperationColor::tryFrom((string) $value)?->label() ?? (string) $value;
+        }
+
+        if ($key === 'delivery_date' && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string) $value, $date) === 1) {
+            return "{$date[3]}/{$date[2]}/{$date[1]}";
         }
 
         if (in_array($key, self::ROLE_KEYS, true)) {

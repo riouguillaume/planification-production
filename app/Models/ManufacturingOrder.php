@@ -23,6 +23,8 @@ use Illuminate\Support\Str;
  * @property int $id
  * @property string $number
  * @property string|null $description
+ * @property string|null $customer
+ * @property string|null $delivery_date Date civile « AAAA-MM-JJ », sans fuseau (003, R4)
  * @property Carbon|null $completed_at
  * @property int $position
  * @property int $version
@@ -30,7 +32,7 @@ use Illuminate\Support\Str;
  * @property Carbon|null $updated_at
  * @property int|null $operations_count
  */
-#[Fillable(['number', 'description'])]
+#[Fillable(['number', 'description', 'customer', 'delivery_date'])]
 class ManufacturingOrder extends Model
 {
     /** @use HasFactory<ManufacturingOrderFactory> */
@@ -74,6 +76,24 @@ class ManufacturingOrder extends Model
      * @return Attribute<string|null, string|null>
      */
     protected function description(): Attribute
+    {
+        return $this->optionalText();
+    }
+
+    /**
+     * Client facultatif, même règle que la description (003, R21).
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function customer(): Attribute
+    {
+        return $this->optionalText();
+    }
+
+    /**
+     * @return Attribute<string|null, string|null>
+     */
+    private function optionalText(): Attribute
     {
         return Attribute::make(set: function (?string $value): ?string {
             $value = $value === null ? '' : Str::trim($value);

@@ -88,6 +88,14 @@
         line-height: 1.25rem;
     }
 
+    /* Boutons plus larges au doigt : la colonne garde la place du numéro
+       d'Altior (OF + 6 chiffres) et du délai (003, Q7). */
+    @media (pointer: coarse) {
+        .planning {
+            --planning-label-width: 16rem;
+        }
+    }
+
     /*
      * Barre d'outils (LD14) : une ligne d'environ 40 px sur grand écran ;
      * à 1024 px, la partie droite (filtre, actualisation, menu « ⋮ ») passe
@@ -944,7 +952,24 @@
         opacity: 0.6;
     }
 
+    /* Numéro et délai sur la même ligne (003, Q7) : le numéro cède la place. */
+    .planning-row__heading {
+        display: flex;
+        align-items: baseline;
+        gap: 0.375rem;
+        min-width: 0;
+    }
+
+    .planning-row__delivery {
+        flex: none;
+        font-size: 0.75rem;
+        line-height: 1.125rem;
+        color: var(--color-texte);
+        white-space: nowrap;
+    }
+
     .planning-row__number {
+        min-width: 0;
         overflow: hidden;
         line-height: 1.125rem;
         font-weight: 600;

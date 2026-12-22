@@ -111,7 +111,9 @@ describe('Création d’un OF (C-13, C-14)', () => {
         type(descriptionInput, 'Neuf');
         await submit();
 
-        expect(api.createOrder).toHaveBeenCalledWith(ORDERS_URL, { number: 'OF-50', description: 'Neuf' });
+        expect(api.createOrder).toHaveBeenCalledWith(ORDERS_URL, {
+            number: 'OF-50', description: 'Neuf', customer: '', delivery_date: '',
+        });
         expect(dialog()).toBeNull();
         expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10', 'OF-50']);
         expect(root.querySelector('.planning-toast--success').textContent).toContain('OF OF-50 créé.');
@@ -196,6 +198,8 @@ describe('Modification d’un OF (C-16, C-26)', () => {
         expect(api.updateOrder).toHaveBeenCalledWith(ORDERS_URL, fixture.manufacturing_orders[0], {
             number: 'OF-2',
             description: 'Bride modifiée',
+            customer: '',
+            delivery_date: '',
         });
         expect(dialog()).toBeNull();
         expect(row('OF-2').textContent).toContain('Bride modifiée');
@@ -226,6 +230,8 @@ describe('Modification d’un OF (C-16, C-26)', () => {
         expect(api.updateOrder).toHaveBeenLastCalledWith(ORDERS_URL, current, {
             number: 'OF-2-ma-saisie',
             description: 'Bride DN150 inox',
+            customer: '',
+            delivery_date: '',
         });
         expect(dialog()).toBeNull();
     });
@@ -348,5 +354,88 @@ describe('Terminer, rouvrir, supprimer (C-17, C-18, LC8)', () => {
         await flush();
         expect(toggle.getAttribute('aria-expanded')).toBe('false');
         expect(document.activeElement).toBe(toggle);
+    });
+});
+
+describe('Client et délai (003, lot 1)', () => {
+    const withDetails = { ...fixture.manufacturing_orders[0], customer: 'Client A', delivery_date: '2027-01-15' };
+
+    async function mountWithDetails() {
+        const data = structuredClone(fixture);
+        data.manufacturing_orders[0] = withDetails;
+        api.fetchWindow.mockResolvedValue(data);
+        await mount();
+    }
+
+    it('délai court à côté du numéro ; client et délai complet dans l’info-bulle ; rien si absents', async () => {
+        await mountWithDetails();
+        const time = row('OF-2').querySelector('time');
+        expect(time.getAttribute('datetime')).toBe('2027-01-15');
+        expect(time.textContent).toContain('15/01/27');
+        const title = row('OF-2').querySelector('.planning-row__text').title;
+        expect(title).toContain('Client : Client A');
+        expect(title).toContain('Délai : 15/01/2027');
+        expect(row('of-3').querySelector('time')).toBeNull();
+        expect(row('of-3').querySelector('.planning-row__text').title).not.toContain('Client');
+    });
+
+    it('champs préremplis, modifiés puis effacés', async () => {
+        await mountWithDetails();
+        await chooseAction('OF-2', 'Modifier…');
+        const [, , customer, date] = dialog().querySelectorAll('input');
+        expect(customer.value).toBe('Client A');
+        expect(date.value).toBe('2027-01-15');
+        api.updateOrder.mockResolvedValue({ ...withDetails, customer: null, delivery_date: null, version: 2 });
+        type(customer, '');
+        type(date, '');
+        await submit();
+
+        expect(api.updateOrder.mock.calls[0][2]).toMatchObject({ customer: '', delivery_date: '' });
+        expect(row('OF-2').querySelector('time')).toBeNull();
+    });
+
+    it('date incomplète : rien n’est envoyé, erreur sous le champ', async () => {
+        await mountWithDetails();
+        await chooseAction('OF-2', 'Modifier…');
+        const date = dialog().querySelectorAll('input')[3];
+        Object.defineProperty(date, 'validity', { configurable: true, value: { badInput: true } });
+        await submit();
+
+        expect(api.updateOrder).not.toHaveBeenCalled();
+        expect(dialog().textContent).toContain('Date incomplète ou impossible.');
+        expect(date.getAttribute('aria-invalid')).toBe('true');
+        expect(document.activeElement).toBe(date);
+
+        type(date, '2027-03-01');
+        await flush();
+        expect(dialog().textContent).not.toContain('Date incomplète');
+    });
+
+    it('422 sur le délai : erreur sous le champ, sans message général', async () => {
+        await mountWithDetails();
+        await chooseAction('OF-2', 'Modifier…');
+        api.updateOrder.mockRejectedValue(
+            apiError('validation', 'Refus', { errors: { delivery_date: 'Le délai doit être compris entre 2000 et 2100.' } }),
+        );
+        await submit();
+        expect(dialog().textContent).toContain('Le délai doit être compris entre 2000 et 2100.');
+        expect(dialog().querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('409 : client et délai enregistrés entre-temps affichés, saisie conservée', async () => {
+        await mountWithDetails();
+        await chooseAction('OF-2', 'Modifier…');
+        api.updateOrder.mockRejectedValue(
+            apiError('conflict', 'Modifié entre-temps.', {
+                code: 'stale',
+                manufacturingOrder: { ...withDetails, customer: 'Client B', delivery_date: '2027-02-01', version: 5 },
+            }),
+        );
+        type(dialog().querySelectorAll('input')[2], 'Ma saisie');
+        await submit();
+        const panel = dialog().querySelector('.planning-dialog__current');
+        expect(panel.textContent).toContain('Client B');
+        expect(panel.textContent).toContain('01/02/2027');
+        expect(dialog().querySelectorAll('input')[2].value).toBe('Ma saisie');
     });
 });

@@ -23,6 +23,9 @@ class ManufacturingOrderResource extends JsonResource
             'id' => $this->id,
             'number' => $this->number,
             'description' => $this->description,
+            'customer' => $this->customer,
+            // Date civile « AAAA-MM-JJ » ou null (003, R4).
+            'delivery_date' => $this->delivery_date,
             'completed' => $this->isCompleted(),
             'position' => $this->position,
             'version' => $this->version,

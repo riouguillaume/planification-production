@@ -15,9 +15,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Modification du numéro et de la description d'un OF, terminé ou non
- * (LC1, QC18, C-16), avec concurrence optimiste (G8, C-26) et journal
- * (QC31, C-31).
+ * Modification du numéro, de la description, du client et du délai d'un OF,
+ * terminé ou non (LC1, QC18, C-16 ; 003, R21), avec concurrence optimiste
+ * (G8, C-26) et journal (QC31, C-31).
  *
  * - Enregistrement sans changement : succès, ni nouvelle version ni journal.
  * - Numéro changé au sens de G6 (casse, accents, espaces de bord ignorés) :
@@ -39,7 +39,7 @@ class UpdateManufacturingOrder
     ) {}
 
     /**
-     * @param  array{number: string, description: string|null}  $data
+     * @param  array{number: string, description: string|null, customer?: string|null, delivery_date?: string|null}  $data
      */
     public function __invoke(ManufacturingOrder $manufacturingOrder, array $data, int $version, User $actor): ManufacturingOrder
     {

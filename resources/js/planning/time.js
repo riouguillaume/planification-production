@@ -124,6 +124,17 @@ export function windowColumns(start, end, today) {
     return columns;
 }
 
+/**
+ * Date civile « AAAA-MM-JJ » (délai d'un OF) au format « 15/01/2027 », ou
+ * « 15/01/27 » si `short`. Simple réécriture du texte : aucun fuseau, donc
+ * aucun décalage d'un jour. Chaîne vide si la date est absente ou invalide.
+ */
+export function civilDateLabel(value, short = false) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '');
+
+    return match ? `${match[3]}/${match[2]}/${short ? match[1].slice(2) : match[1]}` : '';
+}
+
 /** Période de la fenêtre [start, end[ : « du 4 janv. 2027 au 7 févr. 2027 ». */
 export function windowLabel(start, end) {
     return `du ${dateLabel(start)} au ${dateLabel(end - 1)}`;
