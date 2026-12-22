@@ -449,6 +449,8 @@ describe('Clic, clavier et fenêtre « Opération » (D-6, D-7, LD5)', () => {
         expect(api.updateOperation).toHaveBeenCalledWith(OPERATIONS_URL, expect.objectContaining({ id: 101, version: 1 }), {
             start: START + 5,
             end: START + 10,
+            people: [],
+            machines: [],
         });
         expect(dialog()).toBeNull();
         expect(position(bar(101))).toEqual({ start: 5, span: 5 });
@@ -466,7 +468,7 @@ describe('Clic, clavier et fenêtre « Opération » (D-6, D-7, LD5)', () => {
         const endDate = dialog().querySelectorAll('input[type="date"]')[1];
         type(endDate, '2027-01-05');
         await submit();
-        expect(api.updateOperation.mock.calls[0][2]).toEqual({ start: START + 4, end: START + 4 });
+        expect(api.updateOperation.mock.calls[0][2]).toEqual({ start: START + 4, end: START + 4, people: [], machines: [] });
         expect(dialog().querySelector('.erreur-champ').textContent).toContain('La fin doit être postérieure au début.');
         expect(endDate.getAttribute('aria-invalid')).toBe('true');
         expect(endDate.getAttribute('aria-describedby')).toBe(dialog().querySelector('.erreur-champ').id);
@@ -596,6 +598,8 @@ describe('Modifications simultanées (D-10, LD8)', () => {
         expect(api.updateOperation).toHaveBeenLastCalledWith(OPERATIONS_URL, expect.objectContaining({ version: 5 }), {
             start: START + 4,
             end: START + 10,
+            people: [],
+            machines: [],
         });
         expect(dialog()).toBeNull();
     });

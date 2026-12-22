@@ -42,6 +42,33 @@ const EDGE = 40;
 const SCROLL_STEP = 12;
 const EDGE_DELAY = 300;
 
+/*
+ * Clic qui suit un toucher bref ayant ouvert la fenêtre « Opération » : le
+ * navigateur l'envoie à l'endroit touché, donc dans la fenêtre tout juste
+ * ouverte (case à cocher du lot E, par exemple). Il est ignoré s'il arrive
+ * dans ce délai et à cet endroit ; tout autre clic passe.
+ */
+const GHOST_CLICK_DELAY = 600;
+const GHOST_CLICK_DISTANCE = 12;
+
+function swallowGhostClick(x, y) {
+    const swallow = (event) => {
+        if (Math.abs(event.clientX - x) > GHOST_CLICK_DISTANCE || Math.abs(event.clientY - y) > GHOST_CLICK_DISTANCE) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        stop();
+    };
+    const stop = () => {
+        clearTimeout(timer);
+        window.removeEventListener('click', swallow, true);
+    };
+    const timer = setTimeout(stop, GHOST_CLICK_DELAY);
+    window.addEventListener('click', swallow, true);
+}
+
 /**
  * @param {object} options
  * @param {{ operationsUrl: string }} options.props
@@ -367,6 +394,10 @@ export function useOperationGestures({
 
         if (!current.moved) {
             // Clic (LD5) : le focus va sur la barre, qui le retrouvera à la fermeture.
+            if (event.pointerType !== 'mouse') {
+                swallowGhostClick(event.clientX, event.clientY);
+            }
+
             current.element?.focus?.();
             openOperation(original, current.order, current.element);
         } else if (period && !samePeriod(period, original)) {

@@ -205,7 +205,7 @@ export async function resetOrder(resetUrl) {
  * Actions sur les opérations (lot D ; conception des lots D et E, § 3),
  * construites à partir de data-operations-url (route
  * planning.operations.store). Opération : { id, manufacturing_order_id,
- * operation_type_id, start, end, version }.
+ * operation_type_id, start, end, version, people, machines }.
  */
 export const operationUrl = (operationsUrl, id) => `${operationsUrl}/${encodeURIComponent(id)}`;
 
@@ -222,11 +222,24 @@ export async function createOperation(operationsUrl, { manufacturingOrderId, ope
     return data.operation;
 }
 
-/** Nouvelle période d'une opération (LD3 à LD5), avec sa version (LD8). */
-export async function updateOperation(operationsUrl, operation, { start, end }) {
-    const data = await send(() =>
-        client.put(operationUrl(operationsUrl, operation.id), { start, end, version: operation.version }),
-    );
+/**
+ * Nouvelle période d'une opération (LD3 à LD5), avec sa version (LD8).
+ * Lot E (LE1) : `people` et `machines`, listes d'identifiants, envoyées
+ * seulement si elles sont fournies (absentes : affectations inchangées ;
+ * liste vide : toutes retirées).
+ */
+export async function updateOperation(operationsUrl, operation, { start, end, people, machines }) {
+    const body = { start, end, version: operation.version };
+
+    if (Array.isArray(people)) {
+        body.people = people;
+    }
+
+    if (Array.isArray(machines)) {
+        body.machines = machines;
+    }
+
+    const data = await send(() => client.put(operationUrl(operationsUrl, operation.id), body));
 
     return data.operation;
 }

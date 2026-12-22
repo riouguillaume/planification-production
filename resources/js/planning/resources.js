@@ -1,0 +1,137 @@
+/*
+ * Tableau des ressources et double affectation (lot E ; spécification 002,
+ * LE3, LE4 ; conception des lots D et E, § 4.2).
+ *
+ * - Regroupement des opérations par personne et par machine (listes
+ *   d'identifiants `people` et `machines` de chaque opération).
+ * - Une ligne par ressource, y compris sans opération (LE3), empilée comme
+ *   une ligne d'OF (stacking.js : mêmes règles, même ordre).
+ * - Double affectation (LE4) : deux opérations d'une même ressource qui
+ *   partagent au moins une demi-journée. Fins exclusives : deux opérations
+ *   contiguës (l'une finit quand l'autre commence) ne se chevauchent pas.
+ *   Calcul sur les périodes réelles des opérations chargées (période
+ *   affichée et filtre des OF terminés), pas sur leurs bornes tronquées.
+ *
+ * Module pur, sans Vue ni DOM (testé par Vitest).
+ */
+import { stackRow } from './stacking.js';
+
+/** Libellé d'une personne : « Nom Prénom » (LE1). */
+export function personLabel(person) {
+    return `${person.last_name} ${person.first_name}`.trim();
+}
+
+/** Libellé d'une machine : son nom (le descriptif est un complément). */
+export function machineLabel(machine) {
+    return machine.name;
+}
+
+/**
+ * Regroupe les opérations par ressource : Map(identifiant → opérations).
+ * @param {Array<object>} operations
+ * @param {'people'|'machines'} key
+ */
+export function groupByResource(operations, key) {
+    const groups = new Map();
+
+    for (const operation of operations) {
+        for (const id of operation[key] ?? []) {
+            const list = groups.get(id);
+
+            if (list) {
+                list.push(operation);
+            } else {
+                groups.set(id, [operation]);
+            }
+        }
+    }
+
+    return groups;
+}
+
+/**
+ * Identifiants des opérations qui en chevauchent au moins une autre de la
+ * liste (balayage par début croissant).
+ * @param {Array<{id:number,start:number,end:number}>} operations
+ * @returns {Set<number>}
+ */
+export function overlappingIds(operations) {
+    const result = new Set();
+
+    if (operations.length < 2) {
+        return result;
+    }
+
+    const sorted = [...operations].sort((a, b) => a.start - b.start || a.end - b.end || a.id - b.id);
+    // Opérations encore en cours au début de l'opération examinée.
+    let active = [];
+
+    for (const operation of sorted) {
+        active = active.filter((other) => other.end > operation.start);
+
+        if (active.length) {
+            result.add(operation.id);
+
+            for (const other of active) {
+                result.add(other.id);
+            }
+        }
+
+        active.push(operation);
+    }
+
+    return result;
+}
+
+/**
+ * Lignes d'une section du tableau : une par ressource, dans l'ordre reçu
+ * du serveur (nom puis prénom, ou nom de machine).
+ *
+ * @param {Array<object>} resources  personnes ou machines
+ * @param {Map<number, Array<object>>} groups  résultat de groupByResource()
+ * @param {(resource: object) => string} label
+ * @returns {Array<{ resource, label, bars, trackCount, conflictIds: Set<number> }>}
+ */
+export function resourceRows(resources, groups, label, windowStart, windowEnd) {
+    return resources.map((resource) => {
+        const operations = groups.get(resource.id) ?? [];
+
+        return {
+            resource,
+            label: label(resource),
+            ...stackRow(operations, windowStart, windowEnd),
+            conflictIds: overlappingIds(operations),
+        };
+    });
+}
+
+/**
+ * Ressources en double affectation de chaque opération (repère de la
+ * frise, LE4) : Map(identifiant d'opération → libellés des ressources).
+ * Seules les opérations concernées figurent dans le résultat.
+ *
+ * @param {Array<{ label: string, conflictIds: Set<number> }>} rows  lignes des deux sections
+ * @returns {Map<number, string[]>}
+ */
+export function conflictsByOperation(rows) {
+    const result = new Map();
+
+    for (const row of rows) {
+        for (const id of row.conflictIds) {
+            const labels = result.get(id);
+
+            if (labels) {
+                labels.push(row.label);
+            } else {
+                result.set(id, [row.label]);
+            }
+        }
+    }
+
+    return result;
+}
+
+/** Texte accessible du repère (LE4) : « double affectation : Nom Prénom, Presse 1 ». */
+export function doubleAssignmentLabel(labels) {
+    return labels?.length ? `double affectation : ${labels.join(', ')}` : '';
+}

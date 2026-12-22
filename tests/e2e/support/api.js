@@ -40,8 +40,16 @@ export async function createOperation(page, orderId, typeId, start) {
     return (await send(page, 'POST', '/planning/operations', { manufacturing_order_id: orderId, operation_type_id: typeId, start })).operation;
 }
 
-export async function updateOperation(page, operation, start, end) {
-    return (await send(page, 'PUT', `/planning/operations/${operation.id}`, { start, end, version: operation.version })).operation;
+/** Période et, au lot E, affectations facultatives : { people: [ids], machines: [ids] }. */
+export async function updateOperation(page, operation, start, end, assignments = {}) {
+    return (
+        await send(page, 'PUT', `/planning/operations/${operation.id}`, {
+            start,
+            end,
+            version: operation.version,
+            ...assignments,
+        })
+    ).operation;
 }
 
 export async function deleteOperation(page, operation) {
@@ -55,4 +63,55 @@ export async function operationsOf(page, orderId) {
     return win.operations
         .filter((operation) => operation.manufacturing_order_id === orderId)
         .sort((a, b) => a.start - b.start);
+}
+
+/*
+ * Personnes et machines (lot E) : créées et supprimées par les formulaires
+ * du paramétrage (routes settings.*, réponses par redirection). Le refus
+ * d'une saisie renvoie aussi une page : la création est donc vérifiée en
+ * relisant la fenêtre de la frise, qui liste toutes les ressources.
+ * Écritures limitées à 60 par minute (limiteur « settings-writes ») :
+ * chaque test n'en crée que quelques-unes.
+ */
+async function submitForm(page, method, url, form = undefined) {
+    const headers = { ...(await csrfHeaders(page)), Accept: 'text/html' };
+    // Réponse attendue : redirection vers la liste, non suivie (une
+    // redirection suivie garderait la méthode DELETE).
+    const response = await page.request.fetch(url, { method, form, headers, maxRedirects: 0 });
+
+    if (response.status() !== 302 && !response.ok()) {
+        throw new Error(`${method} ${url} : ${response.status()}`);
+    }
+}
+
+export async function createPerson(page, lastName, firstName) {
+    await submitForm(page, 'POST', '/settings/people', { last_name: lastName, first_name: firstName });
+    const person = (await readWindow(page)).people.find(
+        (item) => item.last_name === lastName && item.first_name === firstName,
+    );
+
+    if (!person) {
+        throw new Error(`Personne ${lastName} ${firstName} non créée.`);
+    }
+
+    return person;
+}
+
+export async function deletePerson(page, person) {
+    await submitForm(page, 'DELETE', `/settings/people/${person.id}`);
+}
+
+export async function createMachine(page, name, description = '') {
+    await submitForm(page, 'POST', '/settings/machines', { name, description });
+    const machine = (await readWindow(page)).machines.find((item) => item.name === name);
+
+    if (!machine) {
+        throw new Error(`Machine ${name} non créée.`);
+    }
+
+    return machine;
+}
+
+export async function deleteMachine(page, machine) {
+    await submitForm(page, 'DELETE', `/settings/machines/${machine.id}`);
 }

@@ -32,6 +32,11 @@
  * Mise en page (LD14, D-16) : barre d'outils sur une ligne, bande de la
  * palette des types d'opération (lot D), puis le cadre de la frise qui
  * prend toute la hauteur restante et défile seul (planning.css).
+ *
+ * Tableau des ressources (lot E, LE3, LE4) : dans le même cadre, sous les
+ * lignes d'OF (ResourceTable). Ses lignes et les repères de double
+ * affectation sont recalculés quand les opérations chargées ou le filtre
+ * des OF terminés changent, jamais à un mouvement du pointeur.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { fetchWindow, sessionExpiredUrl } from './api.js';
@@ -39,6 +44,7 @@ import { REORDER_DISABLED_HINT } from './ordering.js';
 import { createRefreshScheduler, refreshTimeLabel } from './refresh.js';
 import { matchesSearch, searchTerms } from './search.js';
 import { groupByOrder, stackRow } from './stacking.js';
+import { conflictsByOperation, groupByResource, machineLabel, personLabel, resourceRows } from './resources.js';
 import { HALF_DAYS_PER_WEEK, periodLabel, windowColumns, windowLabel } from './time.js';
 import { TOAST_DURATION, useNotifications } from './useNotifications.js';
 import { useOrderActions } from './useOrderActions.js';
@@ -55,6 +61,7 @@ import ConfirmDialog from './ConfirmDialog.vue';
 import OperationDialog from './OperationDialog.vue';
 import AddOperationDialog from './AddOperationDialog.vue';
 import GestureTip from './GestureTip.vue';
+import ResourceTable from './ResourceTable.vue';
 
 const props = defineProps({
     windowUrl: { type: String, required: true },
@@ -293,6 +300,40 @@ const rows = computed(() => {
 
     return visibleOrders.value.map((order) => ({ order, ...stackRow(byOrder.get(order.id) ?? [], start, end) }));
 });
+
+/* ---------- Tableau des ressources et double affectation (lot E) ---------- */
+
+const ordersById = computed(() => new Map((data.value?.manufacturing_orders ?? []).map((order) => [order.id, order])));
+
+// Opérations chargées qui passent le filtre des OF terminés, sans la
+// recherche (LE3, LE4, E-10).
+const filteredOperations = computed(() =>
+    (data.value?.operations ?? []).filter((operation) => {
+        const order = ordersById.value.get(operation.manufacturing_order_id);
+
+        return order !== undefined && (showCompleted.value || !order.completed);
+    }),
+);
+
+const resources = computed(() => {
+    if (!data.value) {
+        return { people: [], machines: [] };
+    }
+
+    const { start, end } = data.value.window;
+    const operations = filteredOperations.value;
+
+    return {
+        people: resourceRows(data.value.people ?? [], groupByResource(operations, 'people'), personLabel, start, end),
+        machines: resourceRows(data.value.machines ?? [], groupByResource(operations, 'machines'), machineLabel, start, end),
+    };
+});
+
+// Tableau masqué tant qu'aucune personne ni machine n'est paramétrée.
+const hasResources = computed(() => resources.value.people.length > 0 || resources.value.machines.length > 0);
+
+// Repère de double affectation des barres de la frise : Map(id → libellés).
+const conflicts = computed(() => conflictsByOperation([...resources.value.people, ...resources.value.machines]));
 
 function rowCountLabel(count) {
     return count === 1 ? '1 OF affiché' : `${count} OF affichés`;
@@ -623,6 +664,7 @@ onMounted(() => {
                                 :preview-for="previewFor"
                                 :saving-ids="savingIds"
                                 :drop-target="dropTargetFor(row.order.id)"
+                                :conflicts="conflicts"
                                 @move-up="moveUp"
                                 @move-down="moveDown"
                                 @drag-start="startDrag"
@@ -648,6 +690,18 @@ onMounted(() => {
                         </p>
                     </div>
                     <p v-else class="planning-empty">Aucun OF à afficher.</p>
+
+                    <ResourceTable
+                        v-if="hasResources"
+                        :people="resources.people"
+                        :machines="resources.machines"
+                        :columns="columns"
+                        :types-by-id="typesById"
+                        :orders-by-id="ordersById"
+                        :window-start="data.window.start"
+                        :window-end="data.window.end"
+                        :preview-for="previewFor"
+                    />
                 </div>
             </div>
         </div>
@@ -683,6 +737,8 @@ onMounted(() => {
             :operation="dialog.operation"
             :type="typesById.get(dialog.operation.operation_type_id)"
             :order="dialog.order"
+            :people="data?.people ?? []"
+            :machines="data?.machines ?? []"
             :saving="dialog.saving"
             :errors="dialog.errors"
             :message="dialog.message"

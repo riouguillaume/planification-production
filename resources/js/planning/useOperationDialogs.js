@@ -1,10 +1,11 @@
 /*
- * Fenêtres d'opération (lot D : LD5 à LD8 ; le lot E y ajoutera les
- * affectations). Elles partagent `dialog` avec les OF (useOrderActions) :
+ * Fenêtres d'opération (lot D : LD5 à LD8 ; lot E : LE1, LE2). Elles
+ * partagent `dialog` avec les OF (useOrderActions) :
  *
- * - « Opération » (kind 'operation', LD5) : période par date et créneau ;
- *   refus pour modification concurrente : saisie conservée à côté des
- *   nouvelles valeurs, version à jour (LD8, comme C-26) ;
+ * - « Opération » (kind 'operation', LD5, LE1) : période par date et
+ *   créneau, personnes et machines affectées ; refus pour modification
+ *   concurrente : saisie (période et affectations) conservée à côté des
+ *   nouvelles valeurs, version à jour (LD8, LE2, comme C-26) ;
  * - confirmation de suppression ('operation-delete', LD6) ;
  * - « Ajouter une opération… » ('operation-add', LD7).
  *
@@ -88,8 +89,8 @@ export function useOperationDialogs({ props, reload, notifications, orderActions
         }
     }
 
-    /** Enregistrement de la fenêtre « Opération » : { start, end }. */
-    async function submitOperation(period) {
+    /** Enregistrement de la fenêtre « Opération » : { start, end, people, machines }. */
+    async function submitOperation(values) {
         const current = dialog.value;
 
         if (current?.kind !== 'operation' || current.saving) {
@@ -102,7 +103,7 @@ export function useOperationDialogs({ props, reload, notifications, orderActions
         const original = current.operation;
 
         try {
-            const saved = await updateOperation(props.operationsUrl, original, period);
+            const saved = await updateOperation(props.operationsUrl, original, values);
             replaceOperation(original.id, saved);
             closeDialog();
             success(`Opération ${describe(saved, current.order)} modifiée : ${periodLabel(saved.start, saved.end)}.`);
@@ -115,7 +116,9 @@ export function useOperationDialogs({ props, reload, notifications, orderActions
 
             if (error.kind === 'validation') {
                 current.errors = error.errors;
-                current.message = error.errors.start || error.errors.end ? '' : error.message;
+                // Erreur rattachée à un champ ou à une liste : affichée dessous seulement.
+                const placed = ['start', 'end', 'people', 'machines'].some((field) => error.errors[field]);
+                current.message = placed ? '' : error.message;
             } else if (error.kind === 'conflict') {
                 // LD8 (comme C-26) : saisie conservée, nouvelles valeurs à côté, version à jour.
                 if (error.operation) {

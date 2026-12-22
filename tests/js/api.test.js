@@ -177,6 +177,21 @@ describe('api.js — actions sur les opérations (lot D, § 3)', () => {
         expect(saved.version).toBe(5);
     });
 
+    it('envoie les affectations seulement si elles sont fournies (lot E, LE1)', async () => {
+        client.put.mockResolvedValue({ data: { operation: { ...operation, people: [3], machines: [], version: 5 } } });
+        await api.updateOperation(OPERATIONS, operation, { start: 10, end: 14, people: [3, 7], machines: [] });
+        expect(client.put).toHaveBeenLastCalledWith(`${OPERATIONS}/7`, {
+            start: 10,
+            end: 14,
+            version: 4,
+            people: [3, 7],
+            machines: [],
+        });
+
+        await api.updateOperation(OPERATIONS, operation, { start: 10, end: 14 });
+        expect(client.put).toHaveBeenLastCalledWith(`${OPERATIONS}/7`, { start: 10, end: 14, version: 4 });
+    });
+
     it('supprime par DELETE avec la version', async () => {
         client.delete.mockResolvedValue({ data: { deleted: true } });
         expect(await api.deleteOperation(OPERATIONS, operation)).toBe(true);

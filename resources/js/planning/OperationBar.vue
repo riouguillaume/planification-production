@@ -19,12 +19,17 @@
  * `preview` : période affichée pendant un geste (LD13), à la place de la
  * période enregistrée.
  *
+ * `conflict` (lot E, LE4) : texte du repère de double affectation
+ * (« double affectation : Nom Prénom »), ajouté à l'info-bulle et au texte
+ * accessible ; pastille ocre au début de la barre (DoubleAssignmentMark).
+ *
  * Position : variables CSS posées par :style en objet, que Vue applique par
  * le CSSOM (style.setProperty) et non par un attribut style : compatible
  * avec la CSP style-src 'self' (ADR 0008, 0009).
  */
 import { computed, ref } from 'vue';
 import { periodLabel } from './time.js';
+import DoubleAssignmentMark from './DoubleAssignmentMark.vue';
 
 const props = defineProps({
     bar: { type: Object, required: true },
@@ -35,6 +40,7 @@ const props = defineProps({
     editable: { type: Boolean, default: false },
     busy: { type: Boolean, default: false },
     preview: { type: Object, default: null },
+    conflict: { type: String, default: '' },
 });
 
 const emit = defineEmits(['gesture', 'open', 'remove']);
@@ -74,7 +80,7 @@ const description = computed(() => {
         text += ' (se poursuit après la période affichée)';
     }
 
-    return text;
+    return props.conflict ? `${text}, ${props.conflict}` : text;
 });
 
 const position = computed(() => ({
@@ -125,6 +131,7 @@ function onKeydown(event) {
                 'is-busy': busy,
                 'is-previewing': preview !== null,
                 'is-out-of-view': shown.end <= shown.start,
+                'has-conflict': conflict !== '',
             },
         ]"
         :style="position"
@@ -144,6 +151,7 @@ function onKeydown(event) {
             @pointerdown.stop="onPointerDown('resize-start', $event)"
         ></span>
         <span v-if="shown.continuesBefore" class="planning-bar__marker" aria-hidden="true">◀</span>
+        <DoubleAssignmentMark v-if="conflict" :label="conflict" :announce="false" />
         <span class="planning-bar__name" aria-hidden="true">{{ name }}</span>
         <span class="sr-only">{{ description }}</span>
         <span v-if="shown.continuesAfter" class="planning-bar__marker" aria-hidden="true">▶</span>

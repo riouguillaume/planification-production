@@ -24,11 +24,15 @@
  * (OperationBar), entrée « Ajouter une opération… » du menu (LD7) et
  * repère de la demi-journée visée pendant le glisser d'une pastille
  * (`dropTarget`, LD2). Les gestes sont pilotés par useOperationEditing.
+ *
+ * Double affectation (lot E, LE4) : `conflicts` associe à une opération les
+ * ressources concernées ; la barre porte alors le repère.
  */
 import { computed } from 'vue';
 import OperationBar from './OperationBar.vue';
 import { useDisclosureMenu } from './useDisclosureMenu.js';
 import { REORDER_DISABLED_HINT } from './ordering.js';
+import { doubleAssignmentLabel } from './resources.js';
 
 const props = defineProps({
     order: { type: Object, required: true },
@@ -56,6 +60,8 @@ const props = defineProps({
     savingIds: { type: Set, default: () => new Set() },
     // Demi-journée visée par le glisser d'une pastille : { start, type } | null.
     dropTarget: { type: Object, default: null },
+    // Lot E : ressources en double affectation par opération, Map(id → libellés).
+    conflicts: { type: Map, default: () => new Map() },
 });
 
 const emit = defineEmits([
@@ -263,6 +269,7 @@ function choose(action) {
                     :editable="editable"
                     :busy="barBusy(bar.operation)"
                     :preview="previewFor(bar.operation.id)"
+                    :conflict="doubleAssignmentLabel(conflicts.get(bar.operation.id))"
                     @gesture="(kind, event, element) => emit('operation-gesture', kind, bar.operation, order, event, element)"
                     @open="(element) => emit('operation-open', bar.operation, order, element)"
                     @remove="(element) => emit('operation-remove', bar.operation, order, element)"

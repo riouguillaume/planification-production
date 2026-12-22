@@ -1,0 +1,493 @@
+// @vitest-environment jsdom
+/*
+ * Lot E : fenêtre « Opération » avec affectations (E-1 à E-3, LE1, LE2),
+ * tableau des ressources (E-4, E-5, E-10, LE3) et repère de double
+ * affectation (E-6, LE4). La mise en page réelle (alignement des colonnes,
+ * défilement commun) est vérifiée par Playwright (tests/e2e/resources.spec.js).
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp, nextTick } from 'vue';
+import fixture from './fixtures/window.json';
+
+vi.mock('../../resources/js/planning/api.js', () => ({
+    fetchWindow: vi.fn(),
+    createOrder: vi.fn(),
+    updateOrder: vi.fn(),
+    completeOrder: vi.fn(),
+    reopenOrder: vi.fn(),
+    deleteOrder: vi.fn(),
+    moveOrder: vi.fn(),
+    resetOrder: vi.fn(),
+    createOperation: vi.fn(),
+    updateOperation: vi.fn(),
+    deleteOperation: vi.fn(),
+    sessionExpiredUrl: (url) => `${url}?session=expired`,
+}));
+
+const api = await import('../../resources/js/planning/api.js');
+const { default: PlanningApp } = await import('../../resources/js/planning/PlanningApp.vue');
+
+HTMLDialogElement.prototype.showModal ??= function showModal() {
+    this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close ??= function close() {
+    this.removeAttribute('open');
+};
+
+const OPERATIONS_URL = '/planning/operations';
+const START = fixture.window.start;
+const STALE = 'Cette opération a été modifiée par un autre utilisateur.';
+
+const flush = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTick();
+};
+
+function apiError(kind, message, details = {}) {
+    return Object.assign(
+        new Error(message),
+        { kind, errors: {}, code: null, manufacturingOrder: null, operation: null },
+        details,
+    );
+}
+
+/*
+ * Fenêtre de test :
+ * - Durand Léa (3) : 100 [0, 10[ et 101 [4, 8[ se chevauchent → double affectation ;
+ * - Petit Ana (9) : 100 [0, 10[ et 103 [10, 14[ contiguës → pas de repère ;
+ * - Martin Paul (7) : 103 [10, 14[, et 120 [10, 12[ sur l'OF terminé OF-4
+ *   (renvoyée ici même sans le filtre, pour vérifier que le client l'ignore) ;
+ * - Presse 1 (2) : 100 ; Tour CN (4) : 110, qui déborde des deux côtés.
+ */
+const ASSIGNMENTS = {
+    100: { people: [3, 9], machines: [2] },
+    101: { people: [3], machines: [] },
+    102: { people: [], machines: [] },
+    103: { people: [7, 9], machines: [] },
+    110: { people: [], machines: [4] },
+};
+
+function windowData() {
+    const data = structuredClone(fixture);
+    data.operations = data.operations.map((operation) => ({ ...operation, version: 1, ...ASSIGNMENTS[operation.id] }));
+    data.operations.push({
+        id: 120,
+        manufacturing_order_id: 12,
+        operation_type_id: 1,
+        start: START + 10,
+        end: START + 12,
+        version: 1,
+        people: [7],
+        machines: [],
+    });
+    data.people = [
+        { id: 3, last_name: 'Durand', first_name: 'Léa' },
+        { id: 7, last_name: 'Martin', first_name: 'Paul' },
+        { id: 9, last_name: 'Petit', first_name: 'Ana' },
+    ];
+    data.machines = [
+        { id: 2, name: 'Presse 1', description: 'Hydraulique 200 t' },
+        { id: 4, name: 'Tour CN', description: null },
+    ];
+
+    return data;
+}
+
+let app;
+let root;
+
+async function mount(props = {}) {
+    root = document.createElement('div');
+    document.body.appendChild(root);
+    app = createApp(PlanningApp, {
+        windowUrl: '/planning/window',
+        ordersUrl: '/planning/manufacturing-orders',
+        operationsUrl: OPERATIONS_URL,
+        loginUrl: '/login',
+        ...props,
+    });
+    app.mount(root);
+    await flush();
+}
+
+/* ---------- Sélecteurs ---------- */
+
+const table = () => root.querySelector('[data-resource-table]');
+const section = (key) => table().querySelector(`[data-resource-section="${key}"]`);
+const resourceRow = (label) =>
+    [...table().querySelectorAll('.planning-resource-row')].find(
+        (element) => element.querySelector('.planning-resource-row__name').textContent === label,
+    );
+const resourceBars = (label) =>
+    [...resourceRow(label).querySelectorAll('.planning-resource-bar')].map((element) =>
+        Number(element.dataset.resourceOperationId),
+    );
+const resourceBar = (label, id) => resourceRow(label).querySelector(`[data-resource-operation-id="${id}"]`);
+const bar = (id) => root.querySelector(`.planning-bar[data-operation-id="${id}"]`);
+const dialog = () => root.querySelector('dialog');
+const fieldset = (legend) =>
+    [...dialog().querySelectorAll('fieldset')].find((element) =>
+        element.querySelector('legend').textContent.trim().startsWith(legend),
+    );
+const checkbox = (legend, label) =>
+    [...fieldset(legend).querySelectorAll('label')]
+        .find((element) => element.querySelector('.planning-assign__label')?.textContent === label)
+        ?.querySelector('input');
+const shownLabels = (legend) =>
+    [...fieldset(legend).querySelectorAll('.planning-assign__label')].map((element) => element.textContent);
+const position = (element) => ({
+    start: Number(element.style.getPropertyValue('--start')),
+    span: Number(element.style.getPropertyValue('--span')),
+    track: Number(element.style.getPropertyValue('--track')),
+});
+
+function type(input, value) {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+}
+
+function check(input, value) {
+    input.checked = value;
+    input.dispatchEvent(new Event('change'));
+}
+
+function key(target, name) {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+}
+
+function pointer(type, target, x, y = 10, pointerType = 'mouse') {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 });
+    Object.defineProperty(event, 'pointerId', { value: 1 });
+    Object.defineProperty(event, 'pointerType', { value: pointerType });
+    target.dispatchEvent(event);
+}
+
+async function openDialog(id) {
+    bar(id).focus();
+    key(bar(id), 'Enter');
+    await flush();
+}
+
+async function submit() {
+    dialog().querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+}
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    api.fetchWindow.mockImplementation(() => Promise.resolve(windowData()));
+});
+
+afterEach(() => {
+    app?.unmount();
+    root?.remove();
+});
+
+describe('Tableau des ressources (E-4, LE3)', () => {
+    it('sous les lignes d’OF, dans le même cadre : « Personnes » puis « Machines », une ligne par ressource', async () => {
+        await mount();
+        const scroller = root.querySelector('.planning-scroll');
+        expect(scroller.contains(table())).toBe(true);
+        expect(
+            root.querySelector('.planning-rows').compareDocumentPosition(table()) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+
+        const titles = [...table().querySelectorAll('h2')].map((element) => element.textContent);
+        expect(titles).toEqual(['Personnes', 'Machines']);
+        const names = (key) =>
+            [...section(key).querySelectorAll('.planning-resource-row__name')].map((element) => element.textContent);
+        expect(names('people')).toEqual(['Durand Léa', 'Martin Paul', 'Petit Ana']);
+        expect(names('machines')).toEqual(['Presse 1', 'Tour CN']);
+        expect(resourceRow('Presse 1').querySelector('.planning-resource-row__detail').textContent).toBe(
+            'Hydraulique 200 t',
+        );
+        // Même fond de colonnes que la frise (alignement).
+        expect(table().querySelectorAll('.planning-background > div')).toHaveLength(70);
+    });
+
+    it('barres « numéro d’OF · type », couleur du type, mêmes positions que sur la frise', async () => {
+        await mount();
+        expect(resourceBars('Durand Léa')).toEqual([100, 101]);
+        const resource = resourceBar('Durand Léa', 100);
+        expect(resource.querySelector('.planning-bar__name').textContent).toBe('OF-2 · Usinage');
+        expect(resource.classList.contains('couleur-operation-blue')).toBe(true);
+        expect(position(resource)).toMatchObject({ start: 0, span: 10 });
+        expect(position(bar(100))).toMatchObject({ start: 0, span: 10 });
+        expect(resource.getAttribute('title')).toContain('OF-2 · Usinage, du lun. 4 janv. 2027 matin');
+
+        // Empilement : 101 chevauche 100 sur la ligne de Durand Léa.
+        expect(position(resourceBar('Durand Léa', 101))).toMatchObject({ start: 4, span: 4, track: 1 });
+
+        // Débordement des deux côtés (C-10).
+        const tour = resourceBar('Tour CN', 110);
+        expect(tour.classList.contains('continues-before')).toBe(true);
+        expect(tour.classList.contains('continues-after')).toBe(true);
+        expect(tour.textContent).toContain('déborde de la période affichée des deux côtés');
+    });
+
+    it('une ressource sans opération a sa ligne, vide', async () => {
+        api.fetchWindow.mockImplementation(() => {
+            const data = windowData();
+            data.operations = data.operations.filter((operation) => operation.id !== 110);
+
+            return Promise.resolve(data);
+        });
+        await mount();
+        expect(resourceRow('Tour CN').querySelectorAll('.planning-resource-bar')).toHaveLength(0);
+    });
+
+    it('consultation seule (E-5) : aucun élément focalisable, aucun geste, aucune fenêtre', async () => {
+        await mount();
+        expect(table().querySelectorAll('button, input, select, a[href], [tabindex]')).toHaveLength(0);
+
+        const resource = resourceBar('Durand Léa', 101);
+        pointer('pointerdown', resource, 50);
+        pointer('pointermove', window, 120);
+        pointer('pointerup', window, 120);
+        await flush();
+        key(resource, 'Enter');
+        await flush();
+
+        expect(dialog()).toBeNull();
+        expect(api.updateOperation).not.toHaveBeenCalled();
+        expect(root.querySelector('.planning').classList.contains('is-gesturing')).toBe(false);
+    });
+
+    it('suit le filtre des OF terminés et ignore la recherche (E-10)', async () => {
+        await mount();
+        // OF-4 terminé masqué : son opération n'apparaît pas, même renvoyée.
+        expect(resourceBars('Martin Paul')).toEqual([103]);
+
+        const filter = root.querySelector('.planning-toolbar__filter input');
+        check(filter, true);
+        await flush();
+        expect(resourceBars('Martin Paul')).toEqual([103, 120]);
+        expect(resourceBar('Martin Paul', 120).querySelector('.planning-bar__name').textContent).toBe('OF-4 · Usinage');
+
+        // Recherche : les lignes d'OF sont filtrées, pas le tableau.
+        type(root.querySelector('.planning-search input'), 'of-3');
+        await flush();
+        expect(root.querySelectorAll('.planning-row')).toHaveLength(1);
+        expect(resourceBars('Durand Léa')).toEqual([100, 101]);
+        expect(resourceBars('Martin Paul')).toEqual([103, 120]);
+    });
+
+    it('masqué tant qu’aucune personne ni machine n’est paramétrée', async () => {
+        api.fetchWindow.mockImplementation(() => Promise.resolve({ ...windowData(), people: [], machines: [] }));
+        await mount();
+        expect(table()).toBeNull();
+    });
+
+    it('pendant un geste sur la frise, la barre du tableau suit la période prévue', async () => {
+        await mount();
+        [...root.querySelectorAll('.planning-row__track')].forEach((track) => {
+            track.getBoundingClientRect = () => ({ left: 200, right: 900, width: 700, top: 0, bottom: 50, height: 50, x: 200, y: 0 });
+        });
+
+        pointer('pointerdown', bar(101), 250);
+        pointer('pointermove', window, 290);
+        await nextTick();
+        expect(position(resourceBar('Durand Léa', 101))).toMatchObject({ start: 8, span: 4 });
+        expect(resourceBar('Durand Léa', 101).classList.contains('is-previewing')).toBe(true);
+
+        key(document, 'Escape');
+        await flush();
+        expect(position(resourceBar('Durand Léa', 101))).toMatchObject({ start: 4, span: 4 });
+    });
+});
+
+describe('Double affectation (E-6, LE4)', () => {
+    it('repère sur l’en-tête de la ligne et sur les barres concernées du tableau', async () => {
+        await mount();
+        const header = resourceRow('Durand Léa').querySelector('.planning-resource-row__label');
+        const mark = header.querySelector('[data-double-assignment]');
+        expect(mark).not.toBeNull();
+        expect(mark.getAttribute('title')).toBe('double affectation : Durand Léa');
+        expect(mark.textContent).toContain('double affectation : Durand Léa');
+
+        for (const id of [100, 101]) {
+            const resource = resourceBar('Durand Léa', id);
+            expect(resource.querySelector('[data-double-assignment]')).not.toBeNull();
+            expect(resource.getAttribute('title')).toContain('double affectation : Durand Léa');
+        }
+    });
+
+    it('deux opérations contiguës ne déclenchent pas le repère', async () => {
+        await mount();
+        expect(resourceBars('Petit Ana')).toEqual([100, 103]);
+        expect(resourceRow('Petit Ana').querySelector('[data-double-assignment]')).toBeNull();
+        expect(resourceRow('Presse 1').querySelector('[data-double-assignment]')).toBeNull();
+    });
+
+    it('repère sur les barres concernées de la frise, avec texte accessible', async () => {
+        await mount();
+        for (const id of [100, 101]) {
+            expect(bar(id).querySelector('[data-double-assignment]')).not.toBeNull();
+            expect(bar(id).getAttribute('title')).toContain('double affectation : Durand Léa');
+            expect(bar(id).querySelector('.sr-only').textContent).toContain('double affectation : Durand Léa');
+        }
+
+        expect(bar(103).querySelector('[data-double-assignment]')).toBeNull();
+        expect(bar(110).querySelector('[data-double-assignment]')).toBeNull();
+    });
+
+    it('calcul sur les opérations chargées et filtrées : l’OF terminé affiché crée le repère', async () => {
+        await mount();
+        expect(resourceRow('Martin Paul').querySelector('[data-double-assignment]')).toBeNull();
+        check(root.querySelector('.planning-toolbar__filter input'), true);
+        await flush();
+        expect(resourceRow('Martin Paul').querySelector('[data-double-assignment]')).not.toBeNull();
+        expect(bar(103).getAttribute('title')).toContain('double affectation : Martin Paul');
+    });
+});
+
+describe('Fenêtre « Opération » : affectations (E-1, LE1)', () => {
+    it('deux listes à cocher triées comme le serveur, affectations actuelles cochées', async () => {
+        await mount();
+        await openDialog(100);
+        expect(shownLabels('Personnes')).toEqual(['Durand Léa', 'Martin Paul', 'Petit Ana']);
+        expect(shownLabels('Machines')).toEqual(['Presse 1', 'Tour CN']);
+        expect(checkbox('Personnes', 'Durand Léa').checked).toBe(true);
+        expect(checkbox('Personnes', 'Martin Paul').checked).toBe(false);
+        expect(checkbox('Personnes', 'Petit Ana').checked).toBe(true);
+        expect(checkbox('Machines', 'Presse 1').checked).toBe(true);
+        expect(fieldset('Personnes').querySelector('legend').textContent).toContain('2 sélectionnées');
+        expect(fieldset('Machines').querySelector('.planning-assign__detail').textContent).toBe('Hydraulique 200 t');
+    });
+
+    it('cocher, décocher et filtrer, puis un seul « Enregistrer » envoie période et affectations', async () => {
+        await mount();
+        await openDialog(101);
+
+        // Filtre sans accent ni majuscule ; la personne cochée et masquée reste cochée.
+        type(fieldset('Personnes').querySelector('input[type="search"]'), 'MAR');
+        await flush();
+        expect(shownLabels('Personnes')).toEqual(['Martin Paul']);
+        check(checkbox('Personnes', 'Martin Paul'), true);
+        await flush();
+        type(fieldset('Personnes').querySelector('input[type="search"]'), 'zzz');
+        await flush();
+        expect(fieldset('Personnes').textContent).toContain('Aucune personne ne correspond au filtre.');
+        type(fieldset('Personnes').querySelector('input[type="search"]'), '');
+        await flush();
+        expect(checkbox('Personnes', 'Durand Léa').checked).toBe(true);
+        expect(checkbox('Personnes', 'Martin Paul').checked).toBe(true);
+
+        type(fieldset('Machines').querySelector('input[type="search"]'), 'hydraulique');
+        await flush();
+        expect(shownLabels('Machines')).toEqual(['Presse 1']);
+        check(checkbox('Machines', 'Presse 1'), true);
+        await flush();
+        type(fieldset('Machines').querySelector('input[type="search"]'), '');
+        await flush();
+        check(checkbox('Personnes', 'Durand Léa'), false);
+        await flush();
+
+        const saved = { ...windowData().operations[1], people: [7], machines: [2], version: 2 };
+        api.updateOperation.mockResolvedValue(saved);
+        await submit();
+
+        expect(api.updateOperation).toHaveBeenCalledTimes(1);
+        expect(api.updateOperation).toHaveBeenCalledWith(OPERATIONS_URL, expect.objectContaining({ id: 101, version: 1 }), {
+            start: START + 4,
+            end: START + 8,
+            people: [7],
+            machines: [2],
+        });
+        expect(dialog()).toBeNull();
+
+        // Le tableau et les repères suivent l'enregistrement.
+        expect(resourceBars('Durand Léa')).toEqual([100]);
+        expect(resourceBars('Martin Paul')).toEqual([101, 103]);
+        expect(resourceBars('Presse 1')).toEqual([100, 101]);
+        expect(resourceRow('Durand Léa').querySelector('[data-double-assignment]')).toBeNull();
+        expect(resourceRow('Presse 1').querySelector('[data-double-assignment]')).not.toBeNull();
+    });
+
+    it('au doigt, le clic qui suit le toucher d’une barre ne coche rien dans la fenêtre ouverte', async () => {
+        await mount();
+        pointer('pointerdown', bar(101), 250, 10, 'touch');
+        pointer('pointerup', window, 250, 10, 'touch');
+        await flush();
+        const martin = checkbox('Personnes', 'Martin Paul');
+
+        // Clic « fantôme » envoyé par le navigateur à l'endroit touché : ignoré.
+        martin.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 251, clientY: 11 }));
+        expect(martin.checked).toBe(false);
+
+        // Un vrai clic ailleurs fonctionne.
+        martin.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 600, clientY: 300 }));
+        expect(martin.checked).toBe(true);
+    });
+
+    it('tout décocher envoie des listes vides', async () => {
+        await mount();
+        await openDialog(100);
+        check(checkbox('Personnes', 'Durand Léa'), false);
+        await flush();
+        check(checkbox('Personnes', 'Petit Ana'), false);
+        check(checkbox('Machines', 'Presse 1'), false);
+        await flush();
+        api.updateOperation.mockResolvedValue({ ...windowData().operations[0], people: [], machines: [], version: 2 });
+        await submit();
+        expect(api.updateOperation.mock.calls[0][2]).toMatchObject({ people: [], machines: [] });
+    });
+
+    it('refus du serveur (422) affiché sous la liste concernée, saisie conservée (E-2)', async () => {
+        await mount();
+        await openDialog(101);
+        check(checkbox('Personnes', 'Martin Paul'), true);
+        await flush();
+        api.updateOperation.mockRejectedValue(
+            apiError('validation', 'La saisie est invalide.', {
+                errors: { people: "Une personne sélectionnée n'existe plus." },
+            }),
+        );
+        await submit();
+
+        const people = fieldset('Personnes');
+        const error = people.querySelector('.erreur-champ');
+        expect(error.textContent).toContain("Une personne sélectionnée n'existe plus.");
+        expect(people.getAttribute('aria-describedby')).toBe(error.id);
+        expect(dialog().querySelector('.planning-dialog__alert')).toBeNull();
+        expect(fieldset('Machines').querySelector('.erreur-champ')).toBeNull();
+        expect(checkbox('Personnes', 'Martin Paul').checked).toBe(true);
+    });
+});
+
+describe('Modifications simultanées (E-3, LE2)', () => {
+    it('refus : saisie (période et affectations) conservée à côté des valeurs actuelles, noms lisibles', async () => {
+        await mount();
+        await openDialog(101);
+        check(checkbox('Personnes', 'Martin Paul'), true);
+        check(checkbox('Machines', 'Tour CN'), true);
+        await flush();
+        const endDate = dialog().querySelectorAll('input[type="date"]')[1];
+        type(endDate, '2027-01-08');
+
+        const current = { ...windowData().operations[1], people: [9, 3], machines: [], version: 5 };
+        api.updateOperation.mockRejectedValueOnce(apiError('conflict', STALE, { code: 'stale', operation: current }));
+        await submit();
+
+        expect(dialog().querySelector('[role="alert"]').textContent).toContain(STALE);
+        expect(dialog().querySelector('[data-conflict="people"]').textContent).toBe('Petit Ana, Durand Léa');
+        expect(dialog().querySelector('[data-conflict="machines"]').textContent).toBe('Aucune');
+        expect(checkbox('Personnes', 'Durand Léa').checked).toBe(true);
+        expect(checkbox('Personnes', 'Martin Paul').checked).toBe(true);
+        expect(checkbox('Personnes', 'Petit Ana').checked).toBe(false);
+        expect(checkbox('Machines', 'Tour CN').checked).toBe(true);
+        expect(dialog().querySelectorAll('input[type="date"]')[1].value).toBe('2027-01-08');
+
+        // Nouvel envoi avec la version à jour et la saisie conservée.
+        api.updateOperation.mockResolvedValueOnce({ ...current, people: [3, 7], machines: [4], version: 6 });
+        await submit();
+        expect(api.updateOperation).toHaveBeenLastCalledWith(OPERATIONS_URL, expect.objectContaining({ version: 5 }), {
+            start: START + 4,
+            end: START + 10,
+            people: [3, 7],
+            machines: [4],
+        });
+        expect(dialog()).toBeNull();
+    });
+});

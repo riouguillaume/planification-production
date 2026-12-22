@@ -974,8 +974,9 @@
         list-style: none;
     }
 
-    /* Barre d'une opération (lecture seule au lot C) */
-    .planning-bar {
+    /* Barre d'une opération (frise ; tableau des ressources au lot E) */
+    .planning-bar,
+    .planning-resource-bar {
         position: absolute;
         top: calc(0.25rem + var(--track) * var(--planning-track-height));
         left: calc(var(--start) * 100% / var(--planning-columns));
@@ -995,13 +996,15 @@
     }
 
     /* Repères de débordement (C-10) : bord pointillé et flèche. */
-    .planning-bar.continues-before {
+    .planning-bar.continues-before,
+    .planning-resource-bar.continues-before {
         border-left: 2px dashed var(--color-encre);
         border-top-left-radius: 0;
         border-bottom-left-radius: 0;
     }
 
-    .planning-bar.continues-after {
+    .planning-bar.continues-after,
+    .planning-resource-bar.continues-after {
         border-right: 2px dashed var(--color-encre);
         border-top-right-radius: 0;
         border-bottom-right-radius: 0;
@@ -1073,14 +1076,16 @@
     }
 
     /* Retour visuel d'un geste (LD13) : barre à sa future période, au-dessus des autres. */
-    .planning-bar.is-previewing {
+    .planning-bar.is-previewing,
+    .planning-resource-bar.is-previewing {
         z-index: 2;
         outline: 2px dashed var(--color-encre);
         outline-offset: 1px;
         opacity: 0.9;
     }
 
-    .planning-bar.is-out-of-view {
+    .planning-bar.is-out-of-view,
+    .planning-resource-bar.is-out-of-view {
         visibility: hidden;
     }
 
@@ -1179,5 +1184,269 @@
         margin-right: auto;
         border-color: var(--color-erreur);
         color: var(--color-erreur);
+    }
+
+    /*
+     * Lot E — fenêtre « Opération » avec affectations (LE1) : hauteur
+     * bornée à la fenêtre du navigateur (utilisable à 1024 × 768). Titre,
+     * résumé et boutons restent visibles ; la zone de saisie défile, et
+     * chaque liste à cocher défile dans son propre cadre.
+     */
+    .planning-dialog--operation[open] {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .planning-dialog--operation .planning-dialog__summary {
+        margin-bottom: 0.75rem;
+    }
+
+    .planning-dialog--operation .planning-dialog__form {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .planning-dialog__scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        /* Contour de focus des champs non rogné par le défilement. */
+        padding: 0.25rem;
+        margin: -0.25rem;
+    }
+
+    .planning-dialog--operation .planning-dialog__actions {
+        flex: none;
+        margin-top: 1rem;
+    }
+
+    .planning-dialog__periods,
+    .planning-dialog__assignments {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+        gap: 0.75rem 1.5rem;
+    }
+
+    .planning-dialog__assignments {
+        margin-top: 1rem;
+    }
+
+    .planning-dialog__entry {
+        min-width: 0;
+    }
+
+    .planning-assign {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .planning-assign__count {
+        font-weight: 400;
+        color: var(--color-texte-discret);
+    }
+
+    .planning-assign__list {
+        max-height: 10rem;
+        margin: 0.375rem 0 0;
+        padding: 0.25rem 0;
+        overflow-y: auto;
+        list-style: none;
+        border: 1px solid var(--color-bordure);
+        border-radius: 2px;
+    }
+
+    .planning-assign__option {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+        min-height: 2rem;
+        padding: 0.25rem 0.5rem;
+        cursor: pointer;
+    }
+
+    .planning-assign__option:hover {
+        background-color: var(--color-fond-alt);
+    }
+
+    .planning-assign__option input {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        align-self: center;
+        accent-color: var(--color-marque-fonce);
+    }
+
+    .planning-assign__label {
+        flex: none;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        color: var(--color-texte);
+    }
+
+    .planning-assign__detail {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        font-size: 0.75rem;
+        color: var(--color-texte-discret);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .planning-assign__empty {
+        margin-top: 0.375rem;
+        font-size: 0.875rem;
+        font-style: italic;
+        color: var(--color-texte-discret);
+    }
+
+    @media (pointer: coarse) {
+        .planning-assign__option {
+            min-height: 2.5rem;
+        }
+    }
+
+    /*
+     * Lot E — tableau des ressources (LE3) : dans le cadre de la frise,
+     * sous les lignes d'OF, mêmes colonnes ; colonne des noms fixe à gauche.
+     */
+    .planning-resources {
+        position: relative;
+        border-top: 2px solid var(--color-encre);
+    }
+
+    .planning-resources__section {
+        position: relative;
+    }
+
+    .planning-resources__heading {
+        border-bottom: 1px solid var(--color-bordure);
+    }
+
+    .planning-resources__title {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        width: var(--planning-label-width);
+        padding: 0.25rem 0.75rem;
+        border-right: 1px solid var(--color-bordure);
+        background-color: var(--color-fond-alt);
+        font-family: var(--font-titre);
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        font-weight: 600;
+        color: var(--color-encre);
+    }
+
+    .planning-resources__rows {
+        position: relative;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .planning-resources__empty {
+        position: sticky;
+        left: 0;
+        width: max-content;
+        padding: 0.5rem 0.75rem;
+        font-style: italic;
+        color: var(--color-texte-discret);
+    }
+
+    .planning-resource-row {
+        display: flex;
+        border-bottom: 1px solid var(--color-bordure);
+    }
+
+    .planning-resource-row__label {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        width: var(--planning-label-width);
+        min-width: 0;
+        padding: 0.125rem 0.5rem 0.125rem 0.75rem;
+        background-color: var(--color-fond);
+        border-right: 1px solid var(--color-bordure);
+    }
+
+    .planning-resource-row__text {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+    }
+
+    .planning-resource-row__name {
+        overflow: hidden;
+        line-height: 1.125rem;
+        font-weight: 600;
+        color: var(--color-encre);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .planning-resource-row__detail {
+        overflow: hidden;
+        line-height: 1.125rem;
+        color: var(--color-texte-discret);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .planning-resource-row__track {
+        position: relative;
+        flex: 1 1 auto;
+        min-width: 0;
+        height: calc(var(--tracks, 1) * var(--planning-track-height) + 0.5rem);
+        min-height: var(--planning-row-min-height);
+    }
+
+    /* Consultation seule (E-5) : info-bulle, aucun geste. */
+    .planning-resource-bar {
+        cursor: default;
+    }
+
+    /*
+     * Repère de double affectation (LE4) : pastille ocre (couleur d'état
+     * « alerte ») portant un point d'exclamation blanc (4,92 pour 1),
+     * cernée de blanc pour se détacher de la couleur du type.
+     */
+    .planning-conflict {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 0.875rem;
+        height: 0.875rem;
+        border-radius: 2px;
+        background-color: var(--color-alerte);
+        box-shadow: 0 0 0 1px var(--color-fond);
+        color: var(--color-fond);
+    }
+
+    .planning-conflict__icon {
+        width: 0.75rem;
+        height: 0.75rem;
+    }
+
+    .planning-resource-row__label .planning-conflict {
+        width: 1.125rem;
+        height: 1.125rem;
+    }
+
+    .planning-resource-row__label .planning-conflict__icon {
+        width: 1rem;
+        height: 1rem;
     }
 }
