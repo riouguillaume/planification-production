@@ -270,6 +270,13 @@ describe('Tableau des ressources (E-4, LE3)', () => {
         key(tab('people'), 'Home');
         await flush();
         expect(selected()).toEqual(['true', 'false']);
+
+        // Alt + flèche reste au navigateur (page précédente).
+        const back = new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true });
+        tab('machines').dispatchEvent(back);
+        await flush();
+        expect(back.defaultPrevented).toBe(false);
+        expect(selected()).toEqual(['true', 'false']);
     });
 
     it('l’onglet choisi est conservé après une actualisation des données', async () => {

@@ -239,7 +239,7 @@
         height: 2rem;
         padding: 0;
         border: 1px solid transparent;
-        border-radius: 2px;
+        border-radius: var(--radius-champ);
         background-color: transparent;
         color: var(--color-marque-fonce);
         transform: translateY(-50%);
@@ -295,9 +295,9 @@
         display: inline-flex;
         align-items: center;
         height: 1.5rem;
-        padding: 0 0.5rem;
+        padding: 0 0.625rem;
         border: 1px solid rgb(0 0 0 / 0.35);
-        border-radius: 2px;
+        border-radius: 9999px;
         font-size: 0.75rem;
         font-weight: 600;
         line-height: 1rem;
@@ -365,9 +365,9 @@
         padding: 0.5rem 0.25rem 0.5rem 0.75rem;
         border: 1px solid var(--color-bordure);
         border-left-width: 4px;
-        border-radius: 2px;
+        border-radius: var(--radius-champ);
         background-color: var(--color-fond);
-        box-shadow: 0 2px 6px rgb(17 17 17 / 0.15);
+        box-shadow: var(--shadow-flottant);
         color: var(--color-texte);
         pointer-events: auto;
     }
@@ -407,7 +407,7 @@
         height: 2rem;
         padding: 0;
         border: 1px solid transparent;
-        border-radius: 2px;
+        border-radius: var(--radius-champ);
         background-color: transparent;
         color: var(--color-texte);
         cursor: pointer;
@@ -432,6 +432,12 @@
         outline: none;
     }
 
+    .line-icon {
+        flex: none;
+        width: 1.125rem;
+        height: 1.125rem;
+    }
+
     .planning-icon {
         flex: none;
         width: 1rem;
@@ -454,6 +460,9 @@
         min-height: 0;
         overflow: auto;
         border: 1px solid var(--color-bordure);
+        border-radius: var(--radius-carte);
+        background-color: var(--color-fond);
+        box-shadow: var(--shadow-carte);
         transition: opacity 0.15s;
     }
 
@@ -547,6 +556,8 @@
     .planning-scale__day.is-weekend,
     .planning-scale__half.is-weekend {
         background-color: var(--color-fond-alt);
+        /* texte-discret n'atteint que 4,39 pour 1 sur fond-alt. */
+        color: var(--color-texte);
     }
 
     .planning-scale__day.is-today,
@@ -646,7 +657,7 @@
         width: 2rem;
         height: 2rem;
         border: 1px solid transparent;
-        border-radius: 2px;
+        border-radius: var(--radius-champ);
         background-color: transparent;
         color: var(--color-marque-fonce);
         cursor: pointer;
@@ -676,12 +687,13 @@
         right: 0;
         z-index: 1;
         min-width: 12rem;
-        margin: 0.125rem 0 0;
-        padding: 0.25rem 0;
+        margin: 0.25rem 0 0;
+        padding: 0.375rem;
         list-style: none;
         border: 1px solid var(--color-bordure);
-        border-radius: 2px;
+        border-radius: var(--radius-champ);
         background-color: var(--color-fond);
+        box-shadow: var(--shadow-flottant);
     }
 
     .planning-row__menu-item,
@@ -691,6 +703,7 @@
         min-height: 2.5rem;
         padding: 0.5rem 0.75rem;
         border: 0;
+        border-radius: var(--radius-fin);
         background-color: transparent;
         color: var(--color-texte);
         text-align: left;
@@ -765,7 +778,7 @@
         height: 2rem;
         padding: 0;
         border: 1px solid transparent;
-        border-radius: 2px;
+        border-radius: var(--radius-champ);
         background-color: transparent;
         color: var(--color-marque-fonce);
         cursor: pointer;
@@ -839,9 +852,10 @@
         margin: auto;
         padding: 1.5rem;
         border: 1px solid var(--color-bordure);
-        border-radius: 2px;
+        border-radius: var(--radius-carte);
         background-color: var(--color-fond);
         color: var(--color-texte);
+        box-shadow: var(--shadow-flottant);
     }
 
     .planning-dialog--wide {
@@ -868,7 +882,7 @@
         padding: 0.75rem 1rem;
         border: 1px solid var(--color-erreur);
         border-left-width: 4px;
-        border-radius: 2px;
+        border-radius: var(--radius-champ);
         color: var(--color-erreur);
     }
 
@@ -900,6 +914,7 @@
     .planning-dialog__current {
         padding: 0.75rem 1rem;
         border-left: 4px solid var(--color-info);
+        border-radius: var(--radius-champ);
         background-color: var(--color-fond-alt);
     }
 
@@ -950,7 +965,7 @@
         align-self: flex-start;
         padding: 0 0.375rem;
         border: 1px solid var(--color-texte-discret);
-        border-radius: 2px;
+        border-radius: var(--radius-fin);
         font-size: 0.75rem;
         line-height: 1rem;
         color: var(--color-texte);
@@ -988,7 +1003,7 @@
         padding: 0 0.25rem;
         overflow: hidden;
         border: 1px solid rgb(0 0 0 / 0.35);
-        border-radius: 2px;
+        border-radius: var(--radius-fin);
         font-weight: 600;
         line-height: 1.125rem;
         white-space: nowrap;
@@ -1110,9 +1125,9 @@
         max-width: 22rem;
         padding: 0.25rem 0.5rem;
         border: 1px solid var(--color-bordure);
-        border-radius: 2px;
+        border-radius: var(--radius-champ);
         background-color: var(--color-fond);
-        box-shadow: 0 2px 6px rgb(17 17 17 / 0.15);
+        box-shadow: var(--shadow-flottant);
         color: var(--color-texte);
         font-size: 0.75rem;
         font-weight: 600;
@@ -1146,6 +1161,9 @@
         grid-template-columns: max-content 1fr;
         gap: 0.25rem 1rem;
         margin-bottom: 1.25rem;
+        padding: 0.75rem 1rem;
+        border-radius: var(--radius-champ);
+        background-color: var(--color-fond-alt);
     }
 
     .planning-dialog__summary dt {
@@ -1159,7 +1177,7 @@
         height: 0.875rem;
         margin-right: 0.25rem;
         border: 1px solid rgb(0 0 0 / 0.35);
-        border-radius: 2px;
+        border-radius: var(--radius-fin);
         vertical-align: -0.125rem;
     }
 
@@ -1180,9 +1198,15 @@
         width: auto;
     }
 
-    .planning-dialog__delete {
+    /* Double classe : passe devant .bouton-secondaire (app.css). */
+    .planning-dialog .planning-dialog__delete {
         margin-right: auto;
         border-color: var(--color-erreur);
+        color: var(--color-erreur);
+    }
+
+    .planning-dialog .planning-dialog__delete:hover,
+    .planning-dialog .planning-dialog__delete:active {
         color: var(--color-erreur);
     }
 
@@ -1244,6 +1268,13 @@
         border: 0;
     }
 
+    /* Double classe : passe devant .libelle (app.css, déclaré après ce fichier). */
+    .planning-assign .planning-assign__legend {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
     .planning-assign__count {
         font-weight: 400;
         color: var(--color-texte-discret);
@@ -1267,7 +1298,7 @@
         min-height: 2rem;
         padding-left: 0.5rem;
         border: 1px solid var(--color-bordure);
-        border-radius: 2px;
+        border-radius: var(--radius-champ);
         background-color: var(--color-fond-alt);
         color: var(--color-texte);
     }
@@ -1321,9 +1352,9 @@
         overscroll-behavior: contain;
         list-style: none;
         border: 1px solid var(--color-encre);
-        border-radius: 2px;
+        border-radius: var(--radius-champ);
         background-color: var(--color-fond);
-        box-shadow: 0 4px 12px rgb(17 17 17 / 0.2);
+        box-shadow: var(--shadow-flottant);
     }
 
     .planning-assign__option {
@@ -1398,7 +1429,7 @@
     .planning-resources__heading {
         position: relative;
         border-bottom: 1px solid var(--color-bordure);
-        background-color: var(--color-fond-alt);
+        background-color: var(--color-fond);
     }
 
     /* Onglets fixes à gauche pendant le défilement horizontal. */
@@ -1412,6 +1443,9 @@
     }
 
     .planning-resources__tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
         min-height: 2.25rem;
         padding: 0.25rem 0.75rem;
         border-bottom: 3px solid transparent;
@@ -1421,6 +1455,10 @@
         font-weight: 500;
         color: var(--color-texte);
         cursor: pointer;
+    }
+
+    .planning-resources__tab[aria-selected='true'] .line-icon {
+        color: var(--color-marque);
     }
 
     .planning-resources__tab:hover {
@@ -1535,7 +1573,7 @@
         justify-content: center;
         width: 0.875rem;
         height: 0.875rem;
-        border-radius: 2px;
+        border-radius: var(--radius-fin);
         background-color: var(--color-alerte);
         box-shadow: 0 0 0 1px var(--color-fond);
         color: var(--color-fond);

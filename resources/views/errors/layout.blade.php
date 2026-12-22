@@ -2,7 +2,7 @@
     Gabarit des pages d'erreur (C11 : français). Autonome : pas de @vite ni
     de base de données, pour s'afficher même quand l'application est en
     panne. Styles dans public/css/erreurs.css (fichier statique), couleurs
-    reprises de DESIGN_SYSTEM.md (fond encre, carte blanche).
+    reprises de DESIGN_SYSTEM.md (fond anthracite, carte blanche).
     Aucun détail technique n'est affiché (les erreurs restent dans les journaux).
 --}}
 <!DOCTYPE html>

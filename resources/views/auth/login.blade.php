@@ -14,9 +14,13 @@
     <form method="POST" action="{{ route('login.store') }}">
         @csrf
 
-        <x-form.field name="email" type="email" label="Adresse e-mail" :value="old('email')" required autofocus autocomplete="username" />
+        <x-form.field name="email" type="email" label="Adresse e-mail" :value="old('email')" required autofocus icone="courriel" placeholder="prenom.nom@damsteel.fr" autocomplete="username" />
 
-        <x-form.field name="password" type="password" label="Mot de passe" required autocomplete="current-password" />
+        <x-form.field name="password" type="password" label="Mot de passe" icone="cadenas" reveal="Afficher le mot de passe" required autocomplete="current-password">
+            <x-slot:action>
+                <a href="{{ route('password.request') }}" class="lien text-sm">Mot de passe oublié ?</a>
+            </x-slot:action>
+        </x-form.field>
 
         {{-- Décochée par défaut (P7 bis, critère 11). --}}
         <div class="mb-6 flex items-start gap-3">
@@ -24,8 +28,6 @@
             <label for="remember">Rester connecté sur cet appareil (30 jours)</label>
         </div>
 
-        <button type="submit" class="bouton bouton-principal w-full">Se connecter</button>
+        <button type="submit" class="bouton bouton-principal w-full">Se connecter<x-icone nom="fleche" /></button>
     </form>
-
-    <p class="mt-6 text-center"><a href="{{ route('password.request') }}" class="lien">Mot de passe oublié ?</a></p>
 @endsection

@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-22 (fin de la session 007, Claude Code)
+Dernière mise à jour : 2026-12-22 (refonte visuelle, après la session 007, Claude Code)
 
 ## Phase courante
 
@@ -43,9 +43,16 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 
 - **Planification, lot E (affectations, tableau des ressources, double affectation)** (2026-12-21 et 22), développé, **recette utilisateur en attente**, branche `feat/planification-affectations` (part du lot D, non fusionnée) :
   - affectation de personnes et de machines dans la fenêtre « Opération » par étiquettes et liste déroulante filtrable (demande de l'utilisateur du 2026-12-22, à la place des listes à cocher) ; tableau des ressources en consultation sous la frise ; repère de double affectation ; refus de supprimer une ressource affectée ; journal ;
-  - revue de code et audit de sécurité : aucun bloquant, aucun constat critique, élevé ou moyen ; deux défauts importants corrigés ; F-E1 et I-E3 à décider (`SECURITY.md`) ; dette DT-014 et DT-015 ;
+  - revue de code et audit de sécurité : aucun bloquant, aucun constat critique, élevé ou moyen ; deux défauts importants corrigés ; I-E3 à décider (`SECURITY.md`), F-E1 résolu depuis ; dette DT-014 et DT-015 ;
   - vérifié le 2026-12-22 : **699 tests PHP réussis (8906 assertions)**, Pint réussi, **249 tests Vitest**, **28 tests Playwright** (bureau et tablette tactile simulée), build réussi, `npm audit` et `composer audit` sans vulnérabilité (`league/commonmark` mise à jour) ;
   - mesure E-11 : ouverture environ 1,1 s (seuil 2 s), navigation 0,75 à 0,87 s (seuil 1 s) ; **cocher « Afficher les OF terminés » dépasse 1 s avec Xdebug** (environ 1,4 s ; 0,9 s sans), voir DT-013.
+
+- **Ajustements et refonte visuelle** (2026-12-22), développés, **recette utilisateur en attente**, branche `feat/refonte-visuelle` (part de `feat/planification-affectations`, contient donc les lots D et E, non fusionnée) :
+  - tableau des ressources en onglets « Machines » et « Ressources humaines » ; journal d'audit sans nom de personne (F-E1) ;
+  - charte révisée sur tous les écrans, menu « Anthracite », connexion en deux panneaux, paramétrage avec recherche et tri (`DESIGN_SYSTEM.md`) ;
+  - audit de sécurité et relecture : aucun bloquant, aucun constat critique, élevé ou moyen ; corrections appliquées ; R1, R3 et reliquat de F-E1 à décider (`SECURITY.md`) ;
+  - vérifié : **704 tests PHP réussis (8939 assertions)**, Pint réussi, **257 tests Vitest**, **44 tests Playwright**, build réussi, `npm audit` et `composer audit` sans vulnérabilité ;
+  - non fait : essai sur tablette et téléphone réels, lecteur d'écran réel.
 
 ## En cours
 

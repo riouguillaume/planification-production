@@ -150,6 +150,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Initiales du prénom et du nom, en majuscules (pastille du menu).
+     */
+    public function initials(): string
+    {
+        return Str::upper(Str::substr($this->first_name, 0, 1).Str::substr($this->last_name, 0, 1));
+    }
+
+    /**
      * Le compte a été activé par son titulaire (mot de passe choisi).
      */
     public function isActivated(): bool

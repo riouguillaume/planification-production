@@ -37,7 +37,7 @@ class MainNavigationTest extends TestCase
             ], false)
             ->assertDontSee('Accueil</a>', false)
             ->assertDontSee('sous-menu-administration', false)
-            ->assertDontSee('>Administration<', false)
+            ->assertDontSee('Administration</button>', false)
             ->assertDontSee('href="'.route('admin.accounts.index').'"', false)
             ->assertDontSee('href="'.route('admin.audit-log.index').'"', false);
     }
@@ -51,7 +51,7 @@ class MainNavigationTest extends TestCase
                 ->assertSeeInOrder([
                     'Paramétrage',
                     'aria-controls="sous-menu-administration"',
-                    '>Administration<',
+                    'Administration</button>',
                     'id="sous-menu-administration"',
                     'href="'.route('admin.accounts.index').'"', 'Comptes',
                     'href="'.route('admin.audit-log.index').'"', 'Journal',
@@ -71,7 +71,7 @@ class MainNavigationTest extends TestCase
             ->assertSeeInOrder(['aria-current="page"', 'Comptes'], false)
             ->getContent();
 
-        $this->assertMatchesRegularExpression('/aria-controls="sous-menu-administration"\s+data-actif\s*>Administration</', $html);
+        $this->assertMatchesRegularExpression('/aria-controls="sous-menu-administration"\s+data-actif\s*><svg\b.*?<\/svg>\s*Administration</s', $html);
 
         $this->actingAsConfirmed($admin)
             ->get(route('settings.operation-types.index'))
@@ -88,12 +88,13 @@ class MainNavigationTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder([
                 'data-nav-disclosure aria-expanded="false" aria-controls="sous-menu-compte"',
+                'class="menu-initiales" aria-hidden="true">'.e($user->initials()).'<',
                 e($user->fullName()),
                 'id="sous-menu-compte"',
                 'href="'.route('account.security').'"', 'Sécurité du compte',
                 '<form method="POST" action="'.route('logout').'">',
                 'name="_token"',
-                '<button type="submit" class="nav-lien">Se déconnecter</button>',
+                '<button type="submit" class="nav-lien">', 'Se déconnecter</button>',
             ], false);
     }
 

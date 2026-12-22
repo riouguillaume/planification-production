@@ -34,10 +34,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 
 ### Sécurité
 
+- Journal d'audit : plus aucun nom de personne planifiée ; un changement d'affectations est signalé sans citer les personnes (F-E1).
 - `league/commonmark` mise à jour en 2.11.1 (GHSA-3jp3-hwvj-8g9p).
 
 ### Modifié
 
+- Refonte visuelle (branche `feat/refonte-visuelle`, non fusionnée) : coins arrondis, casse normale, cartes à ombre douce, icônes ; menu « Anthracite » ; connexion, double authentification et réinitialisation en deux panneaux avec l'image de l'atelier ; paramétrage avec recherche, tri et nombre d'éléments.
+- Tableau des ressources en deux onglets, « Machines » et « Ressources humaines ».
 - Partie haute de la frise refondue : barre d'outils d'une ligne, page sans défilement, notifications en haut à droite, boutons compacts (LD14).
 - Lecture de la frise accélérée avec le tableau des ressources (affectations lues sans modèle Eloquent, lignes hors écran non dessinées).
 - Menu principal réorganisé : « Planification », « Paramétrage », « Administration » (Comptes, Journal) ; menu du compte (« Sécurité du compte », « Se déconnecter ») sous le nom de l'utilisateur ; repli derrière un bouton « Menu » sous 1024 px ; jamais de barre de défilement.

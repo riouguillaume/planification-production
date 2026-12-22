@@ -38,7 +38,7 @@ export default async function globalSetup() {
 
     await page.goto('/login');
     await page.getByLabel('Adresse e-mail').fill(EMAIL);
-    await page.getByLabel('Mot de passe').fill(process.env.E2E_PASSWORD);
+    await page.getByLabel('Mot de passe', { exact: true }).fill(process.env.E2E_PASSWORD);
     await page.getByRole('button', { name: /se connecter/i }).click();
     await page.waitForURL(/two-factor-challenge/);
 

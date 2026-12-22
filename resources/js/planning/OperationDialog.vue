@@ -28,6 +28,7 @@
  * cours de saisie. Informatif : l'enregistrement n'est jamais bloqué.
  */
 import { computed, ref, useId } from 'vue';
+import LineIcon from './LineIcon.vue';
 import ModalDialog from './ModalDialog.vue';
 import FieldError from './FieldError.vue';
 import AssignmentList from './AssignmentList.vue';
@@ -191,6 +192,7 @@ function submit() {
                             <AssignmentList
                                 v-model="selectedPeople"
                                 legend="Personnes"
+                                icon="people"
                                 filter-label="Filtrer les personnes"
                                 empty-text="Aucune personne dans le paramétrage."
                                 no-match-text="Aucune personne ne correspond au filtre."
@@ -203,6 +205,7 @@ function submit() {
                             <AssignmentList
                                 v-model="selectedMachines"
                                 legend="Machines"
+                                icon="machine"
                                 filter-label="Filtrer les machines"
                                 empty-text="Aucune machine dans le paramétrage."
                                 no-match-text="Aucune machine ne correspond au filtre."
@@ -237,6 +240,7 @@ function submit() {
                     :disabled="saving"
                     @click="emit('delete')"
                 >
+                    <LineIcon name="trash" />
                     Supprimer…
                 </button>
                 <button type="button" class="bouton bouton-secondaire" :disabled="saving" @click="emit('close')">

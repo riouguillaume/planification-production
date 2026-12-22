@@ -27,6 +27,7 @@
  * l'étiquette.
  */
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
+import LineIcon from './LineIcon.vue';
 import DoubleAssignmentMark from './DoubleAssignmentMark.vue';
 import FieldError from './FieldError.vue';
 import { doubleAssignmentLabel } from './resources.js';
@@ -34,6 +35,8 @@ import { normalizeSearchText, searchTerms } from './search.js';
 
 const props = defineProps({
     legend: { type: String, required: true },
+    /** Icône de la légende (LineIcon) : « people » ou « machine ». */
+    icon: { type: String, required: true },
     filterLabel: { type: String, required: true },
     emptyText: { type: String, required: true },
     noMatchText: { type: String, required: true },
@@ -269,6 +272,7 @@ async function remove(tag, index) {
 <template>
     <fieldset ref="root" class="planning-assign" :aria-describedby="error ? `${id}-erreur` : null">
         <legend class="libelle planning-assign__legend">
+            <LineIcon :name="icon" />
             {{ legend }} <span class="planning-assign__count">({{ countLabel }})</span>
         </legend>
 

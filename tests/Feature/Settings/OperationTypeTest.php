@@ -346,7 +346,7 @@ class OperationTypeTest extends TestCase
 
         $this->get(route('settings.operation-types.index'))
             ->assertOk()
-            ->assertSee('data-confirm="Confirmer la suppression du type d\'opération « Usinage » ?"', false);
+            ->assertSee('data-confirm="'.e("Confirmer la suppression du type d'opération « Usinage » ?").'"', false);
     }
 
     public function test_a11_an_archived_type_is_restored_even_if_an_active_type_has_its_color(): void

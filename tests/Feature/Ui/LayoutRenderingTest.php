@@ -29,12 +29,12 @@ class LayoutRenderingTest extends TestCase
             ->assertDontSee('checked', false);
     }
 
-    public function test_guest_layout_shows_the_application_name_in_title_and_under_the_logo(): void
+    public function test_guest_layout_shows_the_workshop_image_and_the_application_name(): void
     {
         $this->get(route('login'))
             ->assertOk()
             ->assertSee('<title>Connexion — Planification de production</title>', false)
-            ->assertSeeInOrder(['alt="Damsteel"', 'Planification de production</p>', '<main'], false);
+            ->assertSeeInOrder(['images/login-atelier.jpg', 'alt="Damsteel"', 'Chaudronnerie industrielle</p>', 'Planification de production</p>', '<main'], false);
     }
 
     public function test_login_button_uses_the_primary_button_style(): void
@@ -42,6 +42,45 @@ class LayoutRenderingTest extends TestCase
         $this->get(route('login'))
             ->assertOk()
             ->assertSee('class="bouton bouton-principal w-full"', false);
+    }
+
+    /**
+     * Connexion : exemple d'adresse, lien « Mot de passe oublié ? » à côté du
+     * libellé, œil masqué tant que le script ne l'a pas branché.
+     */
+    public function test_login_fields_have_example_forgotten_password_link_and_hidden_reveal_button(): void
+    {
+        $html = $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('placeholder="prenom.nom@damsteel.fr"', false)
+            ->assertSeeInOrder(['<label for="password"', 'type="password"', 'spellcheck="false"', 'href="'.route('password.request').'"', 'Mot de passe oublié ?', 'Rester connecté sur cet appareil (30 jours)', 'Se connecter'], false)
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/<button type="button"[^>]*data-password-reveal[^>]*aria-controls="password"[^>]*aria-label="Afficher le mot de passe"[^>]*\shidden>/', $html);
+    }
+
+    /**
+     * Même habillage pour le mot de passe oublié et la réinitialisation.
+     */
+    public function test_password_pages_share_the_workshop_layout(): void
+    {
+        foreach ([route('password.request'), route('password.reset', ['token' => 'jeton', 'email' => 'a@example.com'])] as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('images/login-atelier.jpg', false)
+                ->assertSee('class="accueil__contenu"', false);
+        }
+    }
+
+    public function test_guest_pages_have_no_inline_script_handler_or_style(): void
+    {
+        $this->withoutVite();
+
+        foreach ([route('login'), route('password.request')] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+
+            $this->assertDoesNotMatchRegularExpression('/<script\b|<style\b|\sstyle\s*=|\son[a-z]+\s*=/i', $html);
+        }
     }
 
     public function test_validation_error_is_shown_under_the_field_and_linked_to_it(): void

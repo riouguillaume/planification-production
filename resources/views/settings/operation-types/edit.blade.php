@@ -9,7 +9,7 @@
         <x-alerte type="info" role="status">Ce type est archivé : il reste modifiable et peut être rétabli depuis la liste.</x-alerte>
     @endif
 
-    <div class="max-w-xl">
+    <div class="carte max-w-xl">
         <form method="POST" action="{{ route('settings.operation-types.update', $operationType) }}">
             @csrf
             @method('PUT')

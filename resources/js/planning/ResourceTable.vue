@@ -19,6 +19,7 @@
  * flèches gauche et droite, Origine et Fin changent d'onglet.
  */
 import { computed, nextTick, ref, useId } from 'vue';
+import LineIcon from './LineIcon.vue';
 import ResourceRow from './ResourceRow.vue';
 
 const props = defineProps({
@@ -33,8 +34,8 @@ const props = defineProps({
 });
 
 const TABS = [
-    { key: 'machines', title: 'Machines', empty: 'Aucune machine dans le paramétrage.' },
-    { key: 'people', title: 'Ressources humaines', empty: 'Aucune personne dans le paramétrage.' },
+    { key: 'machines', icon: 'machine', title: 'Machines', empty: 'Aucune machine dans le paramétrage.' },
+    { key: 'people', icon: 'people', title: 'Ressources humaines', empty: 'Aucune personne dans le paramétrage.' },
 ];
 
 const id = useId();
@@ -45,6 +46,11 @@ const active = computed(() => TABS.find((tab) => tab.key === activeKey.value));
 const rows = computed(() => (activeKey.value === 'machines' ? props.machines : props.people));
 
 function onKeydown(event) {
+    // Raccourcis du navigateur (Alt + flèche gauche : page précédente).
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+    }
+
     const index = TABS.findIndex((tab) => tab.key === activeKey.value);
     const target = {
         ArrowRight: (index + 1) % TABS.length,
@@ -94,6 +100,7 @@ function onKeydown(event) {
                     :tabindex="tab.key === activeKey ? 0 : -1"
                     @click="activeKey = tab.key"
                 >
+                    <LineIcon :name="tab.icon" />
                     {{ tab.title }}
                 </button>
             </div>

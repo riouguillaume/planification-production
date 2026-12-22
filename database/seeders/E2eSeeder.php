@@ -60,7 +60,8 @@ class E2eSeeder extends Seeder
         $user->forceFill([
             'last_name' => 'Navigateur',
             'first_name' => 'Test',
-            'role' => Role::User,
+            // Administrateur : le menu « Administration » est vérifié au navigateur.
+            'role' => Role::Admin,
             'password' => Hash::make($password),
             'activated_at' => now(),
             'deactivated_at' => null,
