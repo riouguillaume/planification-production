@@ -97,6 +97,41 @@ class Operation extends Model
     }
 
     /**
+     * Identifiants d'affectation déjà lus en bloc (withAssignedIds), sinon null.
+     *
+     * @var array{people: list<int>, machines: list<int>}|null
+     */
+    private ?array $assignedIds = null;
+
+    /**
+     * Fournit les identifiants des ressources affectées, lus en bloc pour
+     * toute la fenêtre (PlanningWindowQuery) sans créer un modèle par
+     * affectation (E-11).
+     *
+     * @param  list<int>  $people  triés
+     * @param  list<int>  $machines  triés
+     */
+    public function withAssignedIds(array $people, array $machines): static
+    {
+        $this->assignedIds = ['people' => $people, 'machines' => $machines];
+
+        return $this;
+    }
+
+    /**
+     * Identifiants triés des ressources affectées ; lus par la relation si
+     * la lecture en bloc n'a pas eu lieu (opération isolée).
+     *
+     * @param  'people'|'machines'  $relation
+     * @return list<int>
+     */
+    public function assignedIds(string $relation): array
+    {
+        return $this->assignedIds[$relation]
+            ?? $this->{$relation}->map(fn (Model $model): int => (int) $model->getKey())->sort()->values()->all();
+    }
+
+    /**
      * Opérations qui chevauchent l'intervalle [start, end[ de demi-journées.
      *
      * @param  Builder<Operation>  $query

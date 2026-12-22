@@ -45,7 +45,7 @@ const EDGE_DELAY = 300;
 /*
  * Clic qui suit un toucher bref ayant ouvert la fenêtre « Opération » : le
  * navigateur l'envoie à l'endroit touché, donc dans la fenêtre tout juste
- * ouverte (case à cocher du lot E, par exemple). Il est ignoré s'il arrive
+ * ouverte (étiquette ou liste du lot E, par exemple). Il est ignoré s'il arrive
  * dans ce délai et à cet endroit ; tout autre clic passe.
  */
 const GHOST_CLICK_DELAY = 600;

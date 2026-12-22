@@ -52,15 +52,19 @@ class PlanningWindowQuery
                     'manufacturing_order_id',
                     ManufacturingOrder::query()->open()->select('id'),
                 ))
-                // Affectations (lot E) : identifiants seuls, une requête par
-                // table pivot pour toutes les opérations.
-                ->with([
-                    'people' => fn ($query) => $query->select('people.id'),
-                    'machines' => fn ($query) => $query->select('machines.id'),
-                ])
                 ->orderBy('start_half_day')
                 ->orderBy('id')
                 ->get(['id', 'manufacturing_order_id', 'operation_type_id', 'start_half_day', 'end_half_day', 'version']);
+
+            // Affectations (lot E) : identifiants seuls, une requête par
+            // table pivot pour toutes les opérations.
+            $operationIds = $operations->modelKeys();
+            $peopleIds = $this->assignedIds('operation_person', 'person_id', $operationIds);
+            $machineIds = $this->assignedIds('machine_operation', 'machine_id', $operationIds);
+            $operations->each(fn (Operation $operation) => $operation->withAssignedIds(
+                $peopleIds[$operation->id] ?? [],
+                $machineIds[$operation->id] ?? [],
+            ));
 
             // Tous les types actifs (palette, LD1) et les types archivés
             // référencés par les opérations renvoyées (C-42), avec leur nom
@@ -96,5 +100,24 @@ class PlanningWindowQuery
                 'machines' => $machines,
             ];
         });
+    }
+
+    /**
+     * Identifiants des ressources affectées, triés, par opération. Lecture
+     * directe de la table pivot, sans modèle Eloquent : avec le jeu de
+     * volume, leur création représentait l'essentiel du temps de réponse.
+     *
+     * @param  list<int>  $operationIds
+     * @return array<int, list<int>>
+     */
+    private function assignedIds(string $table, string $column, array $operationIds): array
+    {
+        $ids = [];
+
+        foreach (DB::table($table)->whereIntegerInRaw('operation_id', $operationIds)->orderBy($column)->get(['operation_id', $column]) as $row) {
+            $ids[(int) $row->operation_id][] = (int) $row->{$column};
+        }
+
+        return $ids;
     }
 }

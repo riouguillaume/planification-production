@@ -60,6 +60,8 @@ La sécurité est traitée dès la conception. Mécanismes en place (authentific
 | F3 | Faible | Les seeders de démonstration et de volume ne sont protégés que par `APP_ENV` (liste blanche `local`, `testing`) : un `APP_ENV=local` en production les autoriserait | À décider (second verrou ?) |
 | I5 | Information | Hôte canonique : une redirection 301 vers l'adresse officielle est à prévoir sur OVH | À traiter au déploiement |
 | I6 | Information | Le numéro et la description d'un OF, texte libre, sont recopiés en clair dans le journal, conservé 12 mois (RGPD si la description contient un nom) | À décider |
+| F-E1 | Faible | Une modification peut porter 200 personnes et 200 machines, avec tous les noms recopiés dans le journal (environ 60 ko au pire) : un compte malveillant pourrait faire grossir la base | À décider avant la mise en production (tronquer les noms journalisés, ou abaisser la limite) |
+| I-E3 | Information | La lecture de la frise, non limitée en fréquence, renvoie les noms de toutes les personnes à tout compte connecté (conforme à G1 et LE3) ; renforce F1 | À décider avec F1 |
 
 ## Données personnelles
 
@@ -70,6 +72,9 @@ La sécurité est traitée dès la conception. Mécanismes en place (authentific
 | Ressources humaines : nom, prénom de salariés, avec ou sans compte | `people` | Jusqu'à suppression (réelle) | Suppression par un utilisateur |
 | Ressources humaines dans le journal : nom et prénom, anciennes valeurs | `audit_logs.metadata` | **Au plus 12 mois** après l'événement (QA15) | Purge automatique uniquement |
 | OF : numéro et description, texte libre (lot C) | `manufacturing_orders`, `audit_logs.metadata` | Table : jusqu'à suppression de l'OF ; journal : 12 mois | Suppression de l'OF ; purge du journal (constat I6) |
+| Affectations : salarié relié à une opération datée (lot E) | `operation_person`, `audit_logs.metadata` | Table : jusqu'au retrait de l'affectation ou à la suppression de l'opération ; journal : 12 mois, même après suppression de la personne | Retrait de l'affectation ; purge du journal |
+
+**Registre des traitements** : l'affectation nominative de salariés à des tâches datées (lot E) est à y inscrire, en plus des noms (responsable : l'utilisateur).
 
 **Droit à l'effacement (AS2)** : aucun outil ne permet d'effacer avant 12 mois le nom et le prénom d'une personne dans le journal. Une demande d'effacement anticipé ne peut être traitée que par une intervention manuelle en base. Ce point est à inscrire au registre des traitements (responsable : l'utilisateur, commanditaire).
 
@@ -81,3 +86,4 @@ La sécurité est traitée dès la conception. Mécanismes en place (authentific
 | 2026-12-21 | Planification, lot A (paramétrage), `b00f816..b3a590a` | `security-auditor` (lecture seule) | Aucun constat critique, élevé ni moyen. Faible : ordre des middlewares (oracle d'existence d'identifiants pour un compte sans TOTP, antérieur au lot). Information : absence de limite d'écriture (décision AS1), droit à l'effacement (AS2). `composer audit` et `npm audit --omit=dev` : aucune vulnérabilité. |
 | 2026-12-21 | Planification, lot C (frise, OF), `b546a2d..39eb8a3` | `security-auditor` (lecture seule) | Aucun constat critique, élevé ni moyen. Faibles F1 à F3 et informations I5, I6 : voir ci-dessus, à décider. `npm audit` et `composer audit` : aucune vulnérabilité. |
 | 2026-12-21 | Planification, lot D (édition des opérations, outillage Playwright), `4b0df49..76080b0` | `security-auditor` (lecture seule) | Aucun constat critique, élevé ni moyen. Faibles F-D1 (migrations lancées avant la garde de base `_e2e`) et F-D2 (environnement du serveur de test non fixé) : **corrigés** (contrôle du nom de base avant `migrate`, `APP_ENV`, `APP_DEBUG` et `DB_URL` fixés). Information I-D6 : session et traces Playwright locales, ignorées par Git ; session supprimée en fin d'exécution. `composer audit` et `npm audit` : aucune vulnérabilité. |
+| 2026-12-22 | Planification, lot E (affectations, tableau des ressources), `788e4e1..4a82dff` | `security-auditor` (lecture seule) | Aucun constat critique, élevé ni moyen. Faible F-E1 et information I-E3 : voir ci-dessus, à décider. Le champ à liste déroulante et la lecture directe des tables pivots, écrits après l'audit, ont été relus par la session principale seulement (ni `v-html`, ni SQL concaténé). `npm audit` : aucune vulnérabilité. `composer audit` : `league/commonmark` (GHSA-3jp3-hwvj-8g9p, moyenne, publiée le 2026-12-22, dépendance indirecte de Laravel, Markdown non utilisé par l'application) **corrigée** par la version 2.11.1. |

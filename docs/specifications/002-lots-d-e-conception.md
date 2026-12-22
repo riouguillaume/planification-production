@@ -87,7 +87,7 @@ Journal (LD9, LE6) : `AuditEvent::OperationCreated = 'operation.created'`, `Oper
 - Découpage de `PlanningApp.vue` (choix par défaut 20 de la session 006, appliqué) : composables `useRowOrdering.js` (ordre des lignes, glisser de ligne), `useOrderActions.js` (fenêtres et actions sur les OF), `useOperationEditing.js` (gestes et fenêtres d'opération), `useNotifications.js`. `PlanningApp.vue` garde l'état partagé et l'assemblage.
 - `OperationPalette.vue` (LD1) : pastilles `pointerdown` → geste de création piloté par `useOperationEditing`.
 - `OperationBar.vue` : devient focalisable (`tabindex="0"`, `role="button"`), poignées de bord (`pointerdown`), Entrée → fenêtre, Suppr → confirmation ; `touch-action: none` sur barres, poignées et pastilles.
-- `OperationDialog.vue` : fenêtre « Opération » (début et fin : date + créneau ; lot E : listes à cocher filtrables), conflit affiché comme `OrderDialog`.
+- `OperationDialog.vue` : fenêtre « Opération » (début et fin : date + créneau ; lot E : étiquettes et liste déroulante filtrable, modèle combobox, `AssignmentList.vue`), conflit affiché comme `OrderDialog`.
 - `AddOperationDialog.vue` (LD7).
 - `ResourceTable.vue` (lot E) : sections Personnes / Machines, barres en lecture seule, repères de double affectation.
 

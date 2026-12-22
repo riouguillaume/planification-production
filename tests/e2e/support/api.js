@@ -84,6 +84,13 @@ async function submitForm(page, method, url, form = undefined) {
     }
 }
 
+// Un refus (ressource encore affectée) répond lui aussi par une redirection.
+async function assertDeleted(page, key, resource) {
+    if ((await readWindow(page))[key].some((item) => item.id === resource.id)) {
+        throw new Error(`Suppression refusée : ${key} n° ${resource.id}.`);
+    }
+}
+
 export async function createPerson(page, lastName, firstName) {
     await submitForm(page, 'POST', '/settings/people', { last_name: lastName, first_name: firstName });
     const person = (await readWindow(page)).people.find(
@@ -99,6 +106,7 @@ export async function createPerson(page, lastName, firstName) {
 
 export async function deletePerson(page, person) {
     await submitForm(page, 'DELETE', `/settings/people/${person.id}`);
+    await assertDeleted(page, 'people', person);
 }
 
 export async function createMachine(page, name, description = '') {
@@ -114,4 +122,5 @@ export async function createMachine(page, name, description = '') {
 
 export async function deleteMachine(page, machine) {
     await submitForm(page, 'DELETE', `/settings/machines/${machine.id}`);
+    await assertDeleted(page, 'machines', machine);
 }

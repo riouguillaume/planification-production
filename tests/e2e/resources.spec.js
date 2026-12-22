@@ -11,7 +11,7 @@ import {
     readWindow,
     updateOperation,
 } from './support/api.js';
-import { center, tap } from './support/gestures.js';
+import { center, tap, usesTouch } from './support/gestures.js';
 
 /*
  * Lot E : affectations dans la fenêtre « Opération » (E-1), tableau des
@@ -111,15 +111,55 @@ test('E-1 : affecter deux personnes et une machine dans la fenêtre « Opératio
     expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height);
     await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeInViewport();
 
-    // Filtre : seules les deux personnes du test restent affichées.
-    await dialog.getByLabel('Filtrer les personnes').fill(name.toLowerCase());
-    const peopleList = dialog.getByRole('list', { name: 'Personnes' });
-    await expect(peopleList.getByRole('checkbox')).toHaveCount(2);
-    await peopleList.getByRole('checkbox', { name: `${name}A Alice` }).check();
-    await peopleList.getByRole('checkbox', { name: `${name}B Alice` }).check();
-    await dialog.getByLabel('Filtrer les machines').fill(`${name}-presse`);
-    await dialog.getByRole('list', { name: 'Machines' }).getByRole('checkbox', { name: new RegExp(`^${name}-PRESSE`) }).check();
+    // Rien d'affecté : ni étiquette, ni liste affichée en permanence.
+    const peopleField = dialog.getByRole('combobox', { name: 'Filtrer les personnes' });
+    const machinesField = dialog.getByRole('combobox', { name: 'Filtrer les machines' });
+    const listbox = dialog.getByRole('listbox');
+    await expect(listbox).toHaveCount(0);
+    const activate = (locator) => (usesTouch(testInfo) ? locator.tap() : locator.click());
+
+    // Souris ou doigt : le champ ouvre la liste, un appui ajoute une étiquette.
+    await activate(peopleField);
+    await expect(listbox).toBeVisible();
+    await peopleField.fill(name.toLowerCase());
+    await expect(listbox.getByRole('option')).toHaveCount(2);
+
+    // Liste entière dans l'écran et au premier plan (non rognée par la fenêtre).
+    const listBox = await listbox.boundingBox();
+    expect(listBox.y).toBeGreaterThanOrEqual(0);
+    expect(listBox.y + listBox.height).toBeLessThanOrEqual(page.viewportSize().height);
+    expect(
+        await listbox.getByRole('option').last().evaluate((element) => {
+            const rect = element.getBoundingClientRect();
+
+            return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+        }),
+    ).toBe(true);
+
+    await activate(listbox.getByRole('option', { name: `${name}A Alice` }));
+    const peopleTags = dialog.getByRole('list', { name: 'Personnes sélectionnées' }).getByRole('listitem');
+    await expect(peopleTags).toHaveCount(1);
+    // Sélection multiple : la liste reste ouverte, sans la ressource déjà choisie.
+    await expect(listbox).toBeVisible();
+    await expect(listbox.getByRole('option', { name: `${name}A Alice` })).toHaveCount(0);
+
+    // Clavier : saisie, Entrée ajoute sans enregistrer, Échap ferme la liste seule.
+    await peopleField.fill(`${name}b`);
+    await peopleField.press('Enter');
+    await expect(peopleTags).toHaveCount(2);
+    await peopleField.press('Enter');
+    await expect(dialog).toBeVisible();
+    expect((await operationsOf(page, order.id))[0].version).toBe(saved.version);
+    await peopleField.press('Escape');
+    await expect(listbox).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+
+    await activate(machinesField);
+    await machinesField.fill(`${name}-presse`);
+    await activate(listbox.getByRole('option', { name: new RegExp(`^${name}-PRESSE`) }));
+    await machinesField.press('Escape');
     await expect(dialog.getByRole('group', { name: /Personnes/ })).toContainText('2 sélectionnées');
+    await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeInViewport();
 
     await dialog.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(dialog).toHaveCount(0);
@@ -129,7 +169,7 @@ test('E-1 : affecter deux personnes et une machine dans la fenêtre « Opératio
     expect(stored.people).toEqual([first.id, second.id].sort((a, b) => a - b));
     expect(stored.machines).toEqual([press.id]);
 
-    // Persistance : après rechargement, cases cochées et barres dans le tableau.
+    // Persistance : après rechargement, étiquettes et barres dans le tableau.
     await page.reload();
     await expect(resourceRow(page, `${name}A Alice`).locator('.planning-resource-bar')).toHaveCount(1);
     await expect(resourceRow(page, `${name}B Alice`).locator('.planning-resource-bar')).toHaveCount(1);
@@ -141,12 +181,11 @@ test('E-1 : affecter deux personnes et une machine dans la fenêtre « Opératio
         element.scrollLeft = 0;
     });
     await tap(page, testInfo, center(await reloadedRow.locator('.planning-bar').boundingBox()));
-    await expect(dialog.getByRole('checkbox', { name: `${name}A Alice` })).toBeChecked();
-    await expect(dialog.getByRole('checkbox', { name: `${name}B Alice` })).toBeChecked();
-    await expect(dialog.getByRole('checkbox', { name: new RegExp(`^${name}-PRESSE`) })).toBeChecked();
+    await expect(dialog.getByRole('button', { name: `Retirer ${name}A Alice` })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: `Retirer ${name}-PRESSE` })).toBeVisible();
 
-    // Décocher retire l'affectation.
-    await dialog.getByRole('checkbox', { name: `${name}B Alice` }).uncheck();
+    // La croix de l'étiquette retire l'affectation.
+    await activate(dialog.getByRole('button', { name: `Retirer ${name}B Alice` }));
     await dialog.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(dialog).toHaveCount(0);
     const [updated] = await operationsOf(page, order.id);
@@ -210,7 +249,7 @@ test('E-4 : tableau des ressources aligné sur la frise, défilement horizontal 
     expect(await page.locator('[data-resource-table]').locator('button, input, select, [tabindex]').count()).toBe(0);
 });
 
-test('E-6 : repère de double affectation pour un chevauchement, pas pour deux opérations contiguës', async ({ page }) => {
+test('E-6 : repère de double affectation pour un chevauchement, pas pour deux opérations contiguës', async ({ page }, testInfo) => {
     const { win, type } = await prepare(page);
     const name = token();
     const busy = await person(page, `${name}C`);
@@ -251,4 +290,10 @@ test('E-6 : repère de double affectation pour un chevauchement, pas pour deux o
     for (const op of [third, fourth]) {
         await expect(ofRow.locator(`.planning-bar[data-operation-id="${op.id}"] [data-double-assignment]`)).toHaveCount(0);
     }
+
+    // Étiquette de la ressource dans la fenêtre « Opération ».
+    await ofRow.scrollIntoViewIfNeeded();
+    await tap(page, testInfo, center(await ofRow.locator(`.planning-bar[data-operation-id="${first.id}"]`).boundingBox()));
+    const tag = page.getByRole('dialog', { name: 'Opération', exact: true }).locator(`[data-tag-id="${busy.id}"]`);
+    await expect(tag.locator('[data-double-assignment]')).toHaveAttribute('title', label);
 });

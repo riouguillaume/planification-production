@@ -4,8 +4,8 @@
  * type et OF en lecture seule (le type ne se change pas : supprimer puis
  * recréer), période modifiable par une date et un créneau pour le début et
  * pour la fin (alternative au clavier de l'étirement et du déplacement),
- * affectations par deux listes à cocher filtrables (« Personnes »,
- * « Machines »), bouton « Supprimer… » (LD6). Un seul bouton
+ * affectations par deux champs à liste déroulante (AssignmentList,
+ * « Personnes » et « Machines »), bouton « Supprimer… » (LD6). Un seul bouton
  * « Enregistrer » envoie la période et les affectations.
  *
  * La fin saisie est la dernière demi-journée incluse ; elle est convertie
@@ -20,14 +20,18 @@
  * à jour la version.
  *
  * Hauteur bornée (utilisable à 1024 × 768) : le résumé et les boutons
- * restent visibles, la zone de saisie défile et chaque liste défile dans
- * son cadre (planning.css, .planning-dialog--operation).
+ * restent visibles, la zone de saisie défile (planning.css,
+ * .planning-dialog--operation).
+ *
+ * Double affectation (LE4) : repère sur l'étiquette d'une ressource occupée
+ * par une autre opération chargée (`operations`) pendant la période en
+ * cours de saisie. Informatif : l'enregistrement n'est jamais bloqué.
  */
 import { computed, ref, useId } from 'vue';
 import ModalDialog from './ModalDialog.vue';
 import FieldError from './FieldError.vue';
 import AssignmentList from './AssignmentList.vue';
-import { machineLabel, personLabel } from './resources.js';
+import { busyResourceIds, machineLabel, personLabel } from './resources.js';
 import { indexFromIsoDate, isoDateOf, periodLabel, slotOf } from './time.js';
 
 const props = defineProps({
@@ -37,6 +41,8 @@ const props = defineProps({
     // Toutes les personnes et machines (lecture de la fenêtre, lot E).
     people: { type: Array, default: () => [] },
     machines: { type: Array, default: () => [] },
+    // Opérations chargées qui passent le filtre des OF terminés (LE4).
+    operations: { type: Array, default: () => [] },
     saving: { type: Boolean, default: false },
     errors: { type: Object, default: () => ({}) },
     message: { type: String, default: '' },
@@ -79,18 +85,31 @@ function describedBy(field) {
     return props.errors[field] ? `${id}-${field}-erreur` : null;
 }
 
+// Période saisie, fin exclusive ; null si une date est vide ou invalide.
+const period = computed(() => {
+    const last = indexFromIsoDate(endDate.value, Number(endSlot.value));
+
+    return {
+        id: props.operation.id,
+        start: indexFromIsoDate(startDate.value, Number(startSlot.value)),
+        end: last === null ? null : last + 1,
+    };
+});
+
+const busyPeople = computed(() => busyResourceIds(props.operations, 'people', period.value));
+const busyMachines = computed(() => busyResourceIds(props.operations, 'machines', period.value));
+
 function submit() {
     if (props.saving) {
         return;
     }
 
-    const start = indexFromIsoDate(startDate.value, Number(startSlot.value));
-    const last = indexFromIsoDate(endDate.value, Number(endSlot.value));
+    const { start, end } = period.value;
 
     // Date vide ou invalide : null, refusé par le serveur avec un message sous le champ.
     emit('submit', {
         start,
-        end: last === null ? null : last + 1,
+        end,
         people: [...selectedPeople.value],
         machines: [...selectedMachines.value],
     });
@@ -175,7 +194,9 @@ function submit() {
                                 filter-label="Filtrer les personnes"
                                 empty-text="Aucune personne dans le paramétrage."
                                 no-match-text="Aucune personne ne correspond au filtre."
+                                missing-label="Personne"
                                 :items="peopleItems"
+                                :conflict-ids="busyPeople"
                                 :error="errors.people ?? ''"
                                 :disabled="saving"
                             />
@@ -185,7 +206,9 @@ function submit() {
                                 filter-label="Filtrer les machines"
                                 empty-text="Aucune machine dans le paramétrage."
                                 no-match-text="Aucune machine ne correspond au filtre."
+                                missing-label="Machine"
                                 :items="machineItems"
+                                :conflict-ids="busyMachines"
                                 :error="errors.machines ?? ''"
                                 :disabled="saving"
                             />

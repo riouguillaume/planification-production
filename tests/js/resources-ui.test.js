@@ -129,12 +129,14 @@ const fieldset = (legend) =>
     [...dialog().querySelectorAll('fieldset')].find((element) =>
         element.querySelector('legend').textContent.trim().startsWith(legend),
     );
-const checkbox = (legend, label) =>
-    [...fieldset(legend).querySelectorAll('label')]
-        .find((element) => element.querySelector('.planning-assign__label')?.textContent === label)
-        ?.querySelector('input');
+const combobox = (legend) => fieldset(legend).querySelector('[role="combobox"]');
+const options = (legend) => [...fieldset(legend).querySelectorAll('[role="option"]')];
 const shownLabels = (legend) =>
-    [...fieldset(legend).querySelectorAll('.planning-assign__label')].map((element) => element.textContent);
+    options(legend).map((element) => element.querySelector('.planning-assign__label').textContent);
+const tags = (legend) => [...fieldset(legend).querySelectorAll('.planning-assign__tag')];
+const tagLabels = (legend) =>
+    tags(legend).map((element) => element.querySelector('.planning-assign__tag-label').textContent);
+const status = (legend) => fieldset(legend).querySelector('[role="status"]').textContent;
 const position = (element) => ({
     start: Number(element.style.getPropertyValue('--start')),
     span: Number(element.style.getPropertyValue('--span')),
@@ -150,6 +152,30 @@ function type(input, value) {
 function check(input, value) {
     input.checked = value;
     input.dispatchEvent(new Event('change'));
+}
+
+/** Ouvre la liste déroulante et clique sur une ressource. */
+async function add(legend, label) {
+    combobox(legend).focus();
+    await flush();
+    options(legend)
+        .find((element) => element.querySelector('.planning-assign__label').textContent === label)
+        .click();
+    await flush();
+}
+
+/** Retire une ressource par la croix de son étiquette. */
+async function remove(legend, label) {
+    fieldset(legend).querySelector(`button[aria-label="Retirer ${label}"]`).click();
+    await flush();
+}
+
+/** Comme une vraie saisie : le champ a le focus. */
+async function filterBy(legend, value) {
+    combobox(legend).focus();
+    combobox(legend).value = value;
+    combobox(legend).dispatchEvent(new Event('input'));
+    await flush();
 }
 
 function key(target, name) {
@@ -343,46 +369,59 @@ describe('Double affectation (E-6, LE4)', () => {
 });
 
 describe('Fenêtre « Opération » : affectations (E-1, LE1)', () => {
-    it('deux listes à cocher triées comme le serveur, affectations actuelles cochées', async () => {
+    it('seules les ressources affectées sont affichées, en étiquettes retirables', async () => {
         await mount();
         await openDialog(100);
-        expect(shownLabels('Personnes')).toEqual(['Durand Léa', 'Martin Paul', 'Petit Ana']);
-        expect(shownLabels('Machines')).toEqual(['Presse 1', 'Tour CN']);
-        expect(checkbox('Personnes', 'Durand Léa').checked).toBe(true);
-        expect(checkbox('Personnes', 'Martin Paul').checked).toBe(false);
-        expect(checkbox('Personnes', 'Petit Ana').checked).toBe(true);
-        expect(checkbox('Machines', 'Presse 1').checked).toBe(true);
+        expect(tagLabels('Personnes')).toEqual(['Durand Léa', 'Petit Ana']);
+        expect(tagLabels('Machines')).toEqual(['Presse 1']);
         expect(fieldset('Personnes').querySelector('legend').textContent).toContain('2 sélectionnées');
-        expect(fieldset('Machines').querySelector('.planning-assign__detail').textContent).toBe('Hydraulique 200 t');
+        expect(dialog().querySelector('[role="listbox"]')).toBeNull();
+        expect(combobox('Personnes').getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('cocher, décocher et filtrer, puis un seul « Enregistrer » envoie période et affectations', async () => {
+    it('le focus ouvre la liste des ressources non affectées, la perte du focus la ferme', async () => {
+        await mount();
+        await openDialog(101);
+        combobox('Personnes').focus();
+        await flush();
+        expect(shownLabels('Personnes')).toEqual(['Martin Paul', 'Petit Ana']);
+        const list = fieldset('Personnes').querySelector('[role="listbox"]');
+        expect(combobox('Personnes').getAttribute('aria-expanded')).toBe('true');
+        expect(combobox('Personnes').getAttribute('aria-controls')).toBe(list.id);
+        expect(status('Personnes')).toBe('2 propositions');
+
+        combobox('Machines').focus();
+        await flush();
+        expect(fieldset('Personnes').querySelector('[role="listbox"]')).toBeNull();
+        expect(shownLabels('Machines')).toEqual(['Presse 1', 'Tour CN']);
+        expect(options('Machines')[0].querySelector('.planning-assign__detail').textContent).toBe('Hydraulique 200 t');
+    });
+
+    it('ajouter, retirer et filtrer, puis un seul « Enregistrer » envoie période et affectations', async () => {
         await mount();
         await openDialog(101);
 
-        // Filtre sans accent ni majuscule ; la personne cochée et masquée reste cochée.
-        type(fieldset('Personnes').querySelector('input[type="search"]'), 'MAR');
-        await flush();
+        // Filtre sans accent ni majuscule ; les étiquettes restent affichées.
+        await filterBy('Personnes', 'MAR');
         expect(shownLabels('Personnes')).toEqual(['Martin Paul']);
-        check(checkbox('Personnes', 'Martin Paul'), true);
+        expect(tagLabels('Personnes')).toEqual(['Durand Léa']);
+        options('Personnes')[0].click();
         await flush();
-        type(fieldset('Personnes').querySelector('input[type="search"]'), 'zzz');
-        await flush();
-        expect(fieldset('Personnes').textContent).toContain('Aucune personne ne correspond au filtre.');
-        type(fieldset('Personnes').querySelector('input[type="search"]'), '');
-        await flush();
-        expect(checkbox('Personnes', 'Durand Léa').checked).toBe(true);
-        expect(checkbox('Personnes', 'Martin Paul').checked).toBe(true);
+        expect(tagLabels('Personnes')).toEqual(['Durand Léa', 'Martin Paul']);
+        // Sélection multiple : filtre vidé, liste encore ouverte.
+        expect(combobox('Personnes').value).toBe('');
+        expect(shownLabels('Personnes')).toEqual(['Petit Ana']);
 
-        type(fieldset('Machines').querySelector('input[type="search"]'), 'hydraulique');
-        await flush();
+        await filterBy('Personnes', 'zzz');
+        expect(fieldset('Personnes').textContent).toContain('Aucune personne ne correspond au filtre.');
+        expect(status('Personnes')).toBe('Aucune personne ne correspond au filtre.');
+        expect(combobox('Personnes').getAttribute('aria-expanded')).toBe('false');
+
+        await filterBy('Machines', 'hydraulique');
         expect(shownLabels('Machines')).toEqual(['Presse 1']);
-        check(checkbox('Machines', 'Presse 1'), true);
+        options('Machines')[0].click();
         await flush();
-        type(fieldset('Machines').querySelector('input[type="search"]'), '');
-        await flush();
-        check(checkbox('Personnes', 'Durand Léa'), false);
-        await flush();
+        await remove('Personnes', 'Durand Léa');
 
         const saved = { ...windowData().operations[1], people: [7], machines: [2], version: 2 };
         api.updateOperation.mockResolvedValue(saved);
@@ -405,40 +444,118 @@ describe('Fenêtre « Opération » : affectations (E-1, LE1)', () => {
         expect(resourceRow('Presse 1').querySelector('[data-double-assignment]')).not.toBeNull();
     });
 
-    it('au doigt, le clic qui suit le toucher d’une barre ne coche rien dans la fenêtre ouverte', async () => {
+    it('au clavier : flèches, Entrée, Échap ferme la liste puis la fenêtre', async () => {
+        await mount();
+        await openDialog(101);
+        const field = combobox('Personnes');
+        const active = () =>
+            document.getElementById(field.getAttribute('aria-activedescendant'))?.querySelector('.planning-assign__label')
+                .textContent;
+        field.focus();
+        await flush();
+        expect(field.getAttribute('aria-activedescendant')).toBeNull();
+
+        // Aucune option active : Entrée n'ajoute rien et n'enregistre pas.
+        const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+        field.dispatchEvent(enter);
+        expect(enter.defaultPrevented).toBe(true);
+        expect(tagLabels('Personnes')).toEqual(['Durand Léa']);
+
+        key(field, 'ArrowUp');
+        await flush();
+        expect(active()).toBe('Petit Ana');
+        key(field, 'ArrowDown');
+        await flush();
+        expect(active()).toBe('Martin Paul');
+        expect(fieldset('Personnes').querySelectorAll('[aria-selected="true"]')).toHaveLength(1);
+        key(field, 'Enter');
+        await flush();
+        expect(tagLabels('Personnes')).toEqual(['Durand Léa', 'Martin Paul']);
+        expect(status('Personnes')).toBe('Martin Paul : ajout. 2 sélectionnées.');
+        expect(document.activeElement).toBe(field);
+
+        // Pendant la saisie, la première proposition est active.
+        await filterBy('Personnes', 'petit');
+        expect(active()).toBe('Petit Ana');
+
+        key(field, 'Escape');
+        await flush();
+        expect(fieldset('Personnes').querySelector('[role="listbox"]')).toBeNull();
+        expect(dialog()).not.toBeNull();
+        key(field, 'ArrowDown');
+        await flush();
+        expect(active()).toBe('Petit Ana');
+        key(field, 'Escape');
+        await flush();
+        key(field, 'Escape');
+        await flush();
+        expect(dialog()).toBeNull();
+        expect(api.updateOperation).not.toHaveBeenCalled();
+    });
+
+    it('retirer une étiquette place le focus sur la voisine, puis sur le champ sans ouvrir la liste', async () => {
+        await mount();
+        await openDialog(100);
+        await remove('Personnes', 'Durand Léa');
+        expect(document.activeElement.getAttribute('aria-label')).toBe('Retirer Petit Ana');
+        expect(status('Personnes')).toBe('Durand Léa : retrait. 1 sélectionnée.');
+        await remove('Personnes', 'Petit Ana');
+        expect(document.activeElement).toBe(combobox('Personnes'));
+        expect(dialog().querySelector('[role="listbox"]')).toBeNull();
+    });
+
+    it('repère de double affectation sur l’étiquette, selon la période saisie (LE4)', async () => {
+        await mount();
+        await openDialog(100);
+        const marked = () =>
+            tags('Personnes')
+                .filter((tag) => tag.querySelector('[data-double-assignment]'))
+                .map((tag) => tag.querySelector('.planning-assign__tag-label').textContent);
+        // 100 [0, 10[ : Durand occupée par 101 ; Petit contiguë avec 103 [10, 14[.
+        expect(marked()).toEqual(['Durand Léa']);
+        expect(tags('Personnes')[0].textContent).toContain('double affectation : Durand Léa');
+
+        // Fin repoussée : Petit chevauche 103, et Martin, ajouté, aussi.
+        type(dialog().querySelectorAll('input[type="date"]')[1], '2027-01-10');
+        await add('Personnes', 'Martin Paul');
+        expect(marked()).toEqual(['Durand Léa', 'Martin Paul', 'Petit Ana']);
+        // Aucun blocage.
+        expect(dialog().querySelector('button[type="submit"]').disabled).toBe(false);
+    });
+
+    it('au doigt, le clic qui suit le toucher d’une barre n’a pas d’effet dans la fenêtre ouverte', async () => {
         await mount();
         pointer('pointerdown', bar(101), 250, 10, 'touch');
         pointer('pointerup', window, 250, 10, 'touch');
         await flush();
-        const martin = checkbox('Personnes', 'Martin Paul');
+        const removeButton = fieldset('Personnes').querySelector('[data-remove]');
 
         // Clic « fantôme » envoyé par le navigateur à l'endroit touché : ignoré.
-        martin.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 251, clientY: 11 }));
-        expect(martin.checked).toBe(false);
+        removeButton.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 251, clientY: 11 }));
+        await flush();
+        expect(tagLabels('Personnes')).toEqual(['Durand Léa']);
 
         // Un vrai clic ailleurs fonctionne.
-        martin.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 600, clientY: 300 }));
-        expect(martin.checked).toBe(true);
+        removeButton.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 600, clientY: 300 }));
+        await flush();
+        expect(tagLabels('Personnes')).toEqual([]);
     });
 
-    it('tout décocher envoie des listes vides', async () => {
+    it('tout retirer envoie des listes vides', async () => {
         await mount();
         await openDialog(100);
-        check(checkbox('Personnes', 'Durand Léa'), false);
-        await flush();
-        check(checkbox('Personnes', 'Petit Ana'), false);
-        check(checkbox('Machines', 'Presse 1'), false);
-        await flush();
+        await remove('Personnes', 'Durand Léa');
+        await remove('Personnes', 'Petit Ana');
+        await remove('Machines', 'Presse 1');
         api.updateOperation.mockResolvedValue({ ...windowData().operations[0], people: [], machines: [], version: 2 });
         await submit();
         expect(api.updateOperation.mock.calls[0][2]).toMatchObject({ people: [], machines: [] });
     });
 
-    it('refus du serveur (422) affiché sous la liste concernée, saisie conservée (E-2)', async () => {
+    it('refus du serveur (422) affiché sous le champ concerné, saisie conservée (E-2)', async () => {
         await mount();
         await openDialog(101);
-        check(checkbox('Personnes', 'Martin Paul'), true);
-        await flush();
+        await add('Personnes', 'Martin Paul');
         api.updateOperation.mockRejectedValue(
             apiError('validation', 'La saisie est invalide.', {
                 errors: { people: "Une personne sélectionnée n'existe plus." },
@@ -446,13 +563,37 @@ describe('Fenêtre « Opération » : affectations (E-1, LE1)', () => {
         );
         await submit();
 
-        const people = fieldset('Personnes');
-        const error = people.querySelector('.erreur-champ');
+        const error = fieldset('Personnes').querySelector('.erreur-champ');
         expect(error.textContent).toContain("Une personne sélectionnée n'existe plus.");
-        expect(people.getAttribute('aria-describedby')).toBe(error.id);
+        expect(combobox('Personnes').getAttribute('aria-describedby')).toBe(error.id);
+        expect(combobox('Personnes').getAttribute('aria-invalid')).toBe('true');
         expect(dialog().querySelector('.planning-dialog__alert')).toBeNull();
         expect(fieldset('Machines').querySelector('.erreur-champ')).toBeNull();
-        expect(checkbox('Personnes', 'Martin Paul').checked).toBe(true);
+        expect(tagLabels('Personnes')).toEqual(['Durand Léa', 'Martin Paul']);
+    });
+
+    it('ressource supprimée entre-temps : listes rechargées, étiquette explicite et retirable (E-2)', async () => {
+        await mount();
+        await openDialog(101);
+        const updated = windowData();
+        updated.people = updated.people.filter((person) => person.id !== 3);
+        api.fetchWindow.mockResolvedValue(updated);
+        api.updateOperation.mockRejectedValueOnce(
+            apiError('validation', 'La saisie est invalide.', {
+                errors: { people: "Une personne sélectionnée n'existe plus." },
+            }),
+        );
+        await submit();
+        await flush();
+
+        expect(tagLabels('Personnes')).toEqual(['Personne n° 3 (supprimée)']);
+        await add('Personnes', 'Martin Paul');
+        expect(tagLabels('Personnes')).toEqual(['Martin Paul', 'Personne n° 3 (supprimée)']);
+        await remove('Personnes', 'Personne n° 3 (supprimée)');
+        api.updateOperation.mockResolvedValue({ ...updated.operations.find((o) => o.id === 101), people: [7], version: 2 });
+        await submit();
+        expect(api.updateOperation.mock.lastCall[2].people).toEqual([7]);
+        expect(dialog()).toBeNull();
     });
 });
 
@@ -460,9 +601,8 @@ describe('Modifications simultanées (E-3, LE2)', () => {
     it('refus : saisie (période et affectations) conservée à côté des valeurs actuelles, noms lisibles', async () => {
         await mount();
         await openDialog(101);
-        check(checkbox('Personnes', 'Martin Paul'), true);
-        check(checkbox('Machines', 'Tour CN'), true);
-        await flush();
+        await add('Personnes', 'Martin Paul');
+        await add('Machines', 'Tour CN');
         const endDate = dialog().querySelectorAll('input[type="date"]')[1];
         type(endDate, '2027-01-08');
 
@@ -473,10 +613,8 @@ describe('Modifications simultanées (E-3, LE2)', () => {
         expect(dialog().querySelector('[role="alert"]').textContent).toContain(STALE);
         expect(dialog().querySelector('[data-conflict="people"]').textContent).toBe('Petit Ana, Durand Léa');
         expect(dialog().querySelector('[data-conflict="machines"]').textContent).toBe('Aucune');
-        expect(checkbox('Personnes', 'Durand Léa').checked).toBe(true);
-        expect(checkbox('Personnes', 'Martin Paul').checked).toBe(true);
-        expect(checkbox('Personnes', 'Petit Ana').checked).toBe(false);
-        expect(checkbox('Machines', 'Tour CN').checked).toBe(true);
+        expect(tagLabels('Personnes')).toEqual(['Durand Léa', 'Martin Paul']);
+        expect(tagLabels('Machines')).toEqual(['Tour CN']);
         expect(dialog().querySelectorAll('input[type="date"]')[1].value).toBe('2027-01-08');
 
         // Nouvel envoi avec la version à jour et la saisie conservée.

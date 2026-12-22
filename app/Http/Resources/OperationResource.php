@@ -3,7 +3,6 @@
 namespace App\Http\Resources;
 
 use App\Models\Operation;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -34,17 +33,8 @@ class OperationResource extends JsonResource
             'start' => $this->start_half_day,
             'end' => $this->end_half_day,
             'version' => $this->version,
-            'people' => $this->sortedIds($this->resource->people),
-            'machines' => $this->sortedIds($this->resource->machines),
+            'people' => $this->resource->assignedIds('people'),
+            'machines' => $this->resource->assignedIds('machines'),
         ];
-    }
-
-    /**
-     * @param  iterable<int, Model>  $models
-     * @return list<int>
-     */
-    private function sortedIds(iterable $models): array
-    {
-        return collect($models)->map(fn (Model $model): int => (int) $model->getKey())->sort()->values()->all();
     }
 }

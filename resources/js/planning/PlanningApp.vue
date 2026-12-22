@@ -739,6 +739,7 @@ onMounted(() => {
             :order="dialog.order"
             :people="data?.people ?? []"
             :machines="data?.machines ?? []"
+            :operations="filteredOperations"
             :saving="dialog.saving"
             :errors="dialog.errors"
             :message="dialog.message"

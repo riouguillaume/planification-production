@@ -1189,8 +1189,7 @@
     /*
      * Lot E — fenêtre « Opération » avec affectations (LE1) : hauteur
      * bornée à la fenêtre du navigateur (utilisable à 1024 × 768). Titre,
-     * résumé et boutons restent visibles ; la zone de saisie défile, et
-     * chaque liste à cocher défile dans son propre cadre.
+     * résumé et boutons restent visibles ; la zone de saisie défile.
      */
     .planning-dialog--operation[open] {
         display: flex;
@@ -1250,22 +1249,89 @@
         color: var(--color-texte-discret);
     }
 
-    .planning-assign__list {
-        max-height: 10rem;
-        margin: 0.375rem 0 0;
-        padding: 0.25rem 0;
-        overflow-y: auto;
+    /* Ressources affectées : étiquettes retirables. */
+    .planning-assign__tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+        margin: 0 0 0.5rem;
+        padding: 0;
         list-style: none;
+    }
+
+    .planning-assign__tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        max-width: 100%;
+        min-height: 2rem;
+        padding-left: 0.5rem;
         border: 1px solid var(--color-bordure);
         border-radius: 2px;
+        background-color: var(--color-fond-alt);
+        color: var(--color-texte);
+    }
+
+    .planning-assign__tag.is-missing {
+        border-color: var(--color-erreur);
+        color: var(--color-erreur);
+    }
+
+    .planning-assign__tag-label {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .planning-assign__remove {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        align-self: stretch;
+        width: 2rem;
+        cursor: pointer;
+    }
+
+    .planning-assign__remove:hover {
+        background-color: var(--color-bordure);
+    }
+
+    .planning-assign__remove svg {
+        width: 0.875rem;
+        height: 0.875rem;
+    }
+
+    /*
+     * Liste déroulante : position fixe calculée par AssignmentList, pour ne
+     * pas être rognée par la zone de saisie qui défile.
+     */
+    .planning-assign__list {
+        position: fixed;
+        top: var(--list-top);
+        bottom: var(--list-bottom);
+        left: var(--list-left);
+        z-index: 10;
+        width: var(--list-width);
+        max-height: var(--list-height);
+        margin: 0;
+        padding: 0.25rem 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        list-style: none;
+        border: 1px solid var(--color-encre);
+        border-radius: 2px;
+        background-color: var(--color-fond);
+        box-shadow: 0 4px 12px rgb(17 17 17 / 0.2);
     }
 
     .planning-assign__option {
         display: flex;
-        align-items: baseline;
+        align-items: center;
         gap: 0.5rem;
         min-height: 2rem;
-        padding: 0.25rem 0.5rem;
+        padding: 0.25rem 0.75rem;
         cursor: pointer;
     }
 
@@ -1273,12 +1339,11 @@
         background-color: var(--color-fond-alt);
     }
 
-    .planning-assign__option input {
-        flex: none;
-        width: 1rem;
-        height: 1rem;
-        align-self: center;
-        accent-color: var(--color-marque-fonce);
+    /* Option active au clavier : fond et filet, jamais la couleur seule. */
+    .planning-assign__option[data-active] {
+        background-color: var(--color-fond-alt);
+        outline: 2px solid var(--color-encre);
+        outline-offset: -2px;
     }
 
     .planning-assign__label {
@@ -1299,15 +1364,21 @@
     }
 
     .planning-assign__empty {
-        margin-top: 0.375rem;
+        padding: 0.5rem 0.75rem;
         font-size: 0.875rem;
         font-style: italic;
         color: var(--color-texte-discret);
     }
 
+    /* Cible tactile de 40 px (design system, § 8). */
     @media (pointer: coarse) {
-        .planning-assign__option {
+        .planning-assign__option,
+        .planning-assign__tag {
             min-height: 2.5rem;
+        }
+
+        .planning-assign__remove {
+            width: 2.5rem;
         }
     }
 
@@ -1362,6 +1433,9 @@
     .planning-resource-row {
         display: flex;
         border-bottom: 1px solid var(--color-bordure);
+        /* Lignes hors écran non dessinées (E-11) ; hauteur réservée exacte. */
+        content-visibility: auto;
+        contain-intrinsic-height: max(calc(var(--tracks, 1) * var(--planning-track-height) + 0.5rem), var(--planning-row-min-height));
     }
 
     .planning-resource-row__label {

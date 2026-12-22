@@ -119,6 +119,12 @@ export function useOperationDialogs({ props, reload, notifications, orderActions
                 // Erreur rattachée à un champ ou à une liste : affichée dessous seulement.
                 const placed = ['start', 'end', 'people', 'machines'].some((field) => error.errors[field]);
                 current.message = placed ? '' : error.message;
+
+                // Ressource supprimée entre-temps : listes à jour, la fenêtre
+                // montre alors laquelle retirer (AssignmentList).
+                if (error.errors.people || error.errors.machines) {
+                    reload();
+                }
             } else if (error.kind === 'conflict') {
                 // LD8 (comme C-26) : saisie conservée, nouvelles valeurs à côté, version à jour.
                 if (error.operation) {

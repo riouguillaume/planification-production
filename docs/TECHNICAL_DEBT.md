@@ -88,9 +88,24 @@
 ### DT-013 — Marges faibles de performance : recherche et OF terminés
 - Créée le : 2026-12-21 (mesure C-43, session 006)
 - Description : la recherche reste sous 0,2 s par caractère, mais un retour arrière qui fait passer de 10 à 80 lignes coûte 127 à 150 ms ; cocher « Afficher les OF terminés » prend environ 0,79 s pour un seuil de 1 s. La réponse de lecture contient tous les OF terminés et grossit avec les années (constat de sécurité F1).
-- Raison du compromis : seuils respectés sur le poste local au volume maximal annoncé (80 OF ouverts).
+- Mise à jour du 2026-12-22 (mesure E-11) : avec le tableau des ressources, cocher « Afficher les OF terminés » prend environ 1,4 s avec Xdebug (seuil de 1 s dépassé) et 0,9 s sans.
+- Raison du compromis : seuils respectés sur le poste local au volume maximal annoncé (80 OF ouverts), sauf ce cas avec Xdebug.
 - Risque si non traitée : dépassement des seuils sur OVH, sur un poste plus lent, ou quand les OF terminés s'accumuleront.
 - Piste de résolution : refaire la mesure par HTTP réel puis sur OVH ; si nécessaire, `v-memo` par ligne, cache de l'empilement par ligne, ou limitation des OF terminés renvoyés.
+
+### DT-014 — Duplications du lot E
+- Créée le : 2026-12-22 (revue du lot E, M-4)
+- Description : `ResourceBar.vue` reprend d'`OperationBar.vue` le calcul de la période affichée, le texte de débordement et la classe de couleur ; `DeletePerson` et `DeleteMachine` sont presque identiques.
+- Raison du compromis : code court et testé ; extraction reportée pour ne pas toucher aux gestes du lot D.
+- Risque si non traitée : correction faite à un seul des deux endroits.
+- Piste de résolution : module pur commun pour la description et la période d'une barre ; action commune de suppression d'une ressource.
+
+### DT-015 — Focus après un refus dans la fenêtre « Opération »
+- Créée le : 2026-12-22 (revue du lot E, M-1 et M-2)
+- Description : les champs sont désactivés pendant l'enregistrement ; après un refus (422, 409), le focus n'est pas replacé et l'erreur affichée sous un champ n'est pas annoncée aux lecteurs d'écran.
+- Raison du compromis : même comportement que les autres fenêtres de la frise (lots C et D) ; à traiter pour toutes à la fois.
+- Risque si non traitée : perte de repère au clavier ou au lecteur d'écran.
+- Piste de résolution : dans `ModalDialog`, après un refus, focus sur le premier champ en erreur ou sur l'alerte.
 
 ## Format
 

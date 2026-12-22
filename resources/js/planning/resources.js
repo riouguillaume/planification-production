@@ -131,6 +131,34 @@ export function conflictsByOperation(rows) {
     return result;
 }
 
+/**
+ * Ressources qu'une autre opération chargée occupe pendant la période
+ * donnée (fenêtre « Opération », LE4) : même règle que overlappingIds(),
+ * appliquée à la période en cours de saisie. Période invalide : aucune.
+ *
+ * @param {Array<object>} operations
+ * @param {'people'|'machines'} key
+ * @param {{ id: number, start: number|null, end: number|null }} edited
+ * @returns {Set<number>}
+ */
+export function busyResourceIds(operations, key, { id, start, end }) {
+    const result = new Set();
+
+    if (start === null || end === null || end <= start) {
+        return result;
+    }
+
+    for (const operation of operations) {
+        if (operation.id !== id && operation.start < end && operation.end > start) {
+            for (const resourceId of operation[key] ?? []) {
+                result.add(resourceId);
+            }
+        }
+    }
+
+    return result;
+}
+
 /** Texte accessible du repère (LE4) : « double affectation : Nom Prénom, Presse 1 ». */
 export function doubleAssignmentLabel(labels) {
     return labels?.length ? `double affectation : ${labels.join(', ')}` : '';
