@@ -157,6 +157,25 @@ describe('Actualisation automatique (C-28, C-23)', () => {
         expect(numbers()).toEqual(['OF-2', 'OF-30']);
     });
 
+    it('conserve le tri personnel, y compris quand l’ordre partagé change ensuite (D-20)', async () => {
+        await mount({ userId: '7' });
+        const header = root.querySelector('.planning-scale__corner button');
+        header.click();
+        header.click();
+        await nextTick();
+        expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10']);
+
+        // Un autre utilisateur déplace OF-10 en tête et crée un OF.
+        const state = serverState({ extra: [{ ...otherOrder, number: 'OF-1' }] });
+        state.manufacturing_orders.sort((a, b) => (b.number === 'OF-10') - (a.number === 'OF-10'));
+        api.fetchWindow.mockResolvedValue(state);
+        await advance(MINUTE);
+        expect(passiveCalls()).toHaveLength(1);
+        expect(numbers()).toEqual(['OF-1', 'OF-2', 'of-3', 'OF-10']);
+        expect(header.dataset.direction).toBe('asc');
+        localStorage.clear();
+    });
+
     it('conserve le défilement du cadre et le focus', async () => {
         await mount();
         const scroller = root.querySelector('.planning-scroll');

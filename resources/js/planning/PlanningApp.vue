@@ -85,6 +85,8 @@ const props = defineProps({
     // Aperçu et confirmation d'un import Altior (003) : administrateurs seulement. Absentes : bouton « Importer » masqué.
     importPreviewUrl: { type: String, default: '' },
     importUrl: { type: String, default: '' },
+    // Utilisateur connecté : clé du tri personnel mémorisé (D-20). Absent : tri non mémorisé.
+    userId: { type: String, default: '' },
 });
 
 const data = ref(null);
@@ -293,8 +295,11 @@ const filteredOrders = computed(() =>
     (data.value?.manufacturing_orders ?? []).filter((order) => showCompleted.value || !order.completed),
 );
 
-// Tri personnel par numéro, depuis l'en-tête « OF » (D-20).
-const { direction: sortDirection, sortActive, sortedOrders, toggleSort, clearSort } = useOrderSort(filteredOrders);
+// Tri personnel par numéro, depuis l'en-tête « OF », mémorisé par utilisateur (D-20).
+const { direction: sortDirection, sortChosen, sortActive, sortedOrders, toggleSort, clearSort } = useOrderSort(
+    filteredOrders,
+    props.userId,
+);
 
 // Lignes affichées : filtre ET recherche (C-45), dans l'ordre enregistré
 // (C-46) ou trié.
@@ -624,7 +629,7 @@ onMounted(() => {
             :reset-blocked="orderingBlocked"
             :reorder-disabled="searchActive"
             :reorder-hint-id="reorderHintId"
-            :sorted="sortActive"
+            :sorted="sortChosen"
             :last-refresh="lastRefresh"
             :refresh-failed="refreshFailed"
             @refresh="refreshNow"

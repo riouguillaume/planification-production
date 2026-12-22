@@ -13,7 +13,9 @@
  * QC39, QC40) : boutons aria-disabled, glisser impossible, aucune requête.
  * De même pendant un tri personnel (D-20) : l'ancre serait prise dans un
  * ordre qui n'est pas celui enregistré. « Rétablir le tri par numéro » reste
- * alors possible et retire le tri personnel.
+ * alors possible et retire le tri personnel. Un tri choisi qui coïncide avec
+ * l'ordre enregistré ne bloque rien, mais un déplacement réussi le retire :
+ * sinon la ligne reviendrait aussitôt à sa place.
  *
  * Glisser d'une ligne (C-21) par Pointer Events : le pointeur est capturé
  * par la poignée ; la ligne visée et la moitié survolée donnent l'ancre.
@@ -127,6 +129,7 @@ export function useRowOrdering({
 
         try {
             const positions = await moveOrder(props.ordersUrl, order, target);
+            clearSort();
             applyOrder(positions);
             const rank = displayedRank(visibleIds.value, order.id);
             announce(rank === null ? `OF ${order.number} déplacé.` : `OF ${order.number} déplacé en position ${rank}.`);

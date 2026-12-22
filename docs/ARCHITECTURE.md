@@ -152,6 +152,7 @@ Ajouts des lots D et E (dans `main` depuis le 2026-12-22) :
 |---|---|
 | `gestures.js`, `resources.js` | Modules purs : calcul des gestes ; regroupement par ressource et double affectation |
 | `useOrderActions.js`, `useRowOrdering.js`, `useNotifications.js`, `useDisclosureMenu.js` | Composables issus du découpage de `PlanningApp.vue` : fenêtres et actions des OF, ordre des lignes, notifications, menus |
+| `useOrderSort.js`, `sortStorage.js` | Tri personnel des OF par numéro (D-20) et sa mémorisation dans le navigateur (`localStorage`, une clé par utilisateur) |
 | `useOperationEditing.js`, `useOperationData.js`, `useOperationGestures.js`, `useOperationDialogs.js` | Édition des opérations : assemblage, données locales, gestes (Pointer Events), fenêtres |
 | `OperationPalette.vue`, `GestureTip.vue`, `PlanningToast.vue` | Palette des types, info-bulle d'un geste, notifications |
 | `OperationDialog.vue`, `AddOperationDialog.vue`, `AssignmentList.vue` | Fenêtre « Opération », ajout au clavier, affectation (étiquettes et combobox) |

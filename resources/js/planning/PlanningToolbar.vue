@@ -40,7 +40,7 @@ const props = defineProps({
     resetBlocked: { type: Boolean, default: false },
     reorderDisabled: { type: Boolean, default: false },
     reorderHintId: { type: String, default: null },
-    // Tri personnel actif (D-20) : le menu « ⋮ » permet de le retirer.
+    // Tri personnel choisi (D-20) : le menu « ⋮ » permet de le retirer.
     sorted: { type: Boolean, default: false },
     // Heure de la dernière actualisation (« 10:15 ») ; vide avant la première.
     lastRefresh: { type: String, default: '' },

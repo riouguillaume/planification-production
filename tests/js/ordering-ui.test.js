@@ -101,6 +101,7 @@ beforeEach(() => {
 afterEach(() => {
     app?.unmount();
     root?.remove();
+    localStorage.clear();
 });
 
 describe('Monter et descendre (C-22, QC21)', () => {
@@ -451,6 +452,83 @@ describe('Tri personnel depuis l’en-tête « OF » (D-20)', () => {
         expect(api.resetOrder).toHaveBeenCalledTimes(1);
         expect(arrow()).toBe('▲');
         expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10']);
+    });
+
+    describe('tri mémorisé par utilisateur', () => {
+        const reopen = async (props) => {
+            app.unmount();
+            root.remove();
+            await mount(props);
+        };
+
+        it('réappliqué au chargement, pour cet utilisateur seulement ; oublié par « Revenir à l’ordre manuel »', async () => {
+            manualOrder();
+            await mount({ userId: '7' });
+            expect(numbers()).toEqual(['OF-10', 'OF-2', 'of-3']);
+            await sortBy();
+            await sortBy();
+
+            await reopen({ userId: '7' });
+            expect(arrow()).toBe('▼');
+            expect(numbers()).toEqual(['OF-10', 'of-3', 'OF-2']);
+
+            await reopen({ userId: '8' });
+            expect(arrow()).toBe('▲▼');
+            expect(numbers()).toEqual(['OF-10', 'OF-2', 'of-3']);
+
+            await reopen({ userId: '7' });
+            button(root, "Revenir à l'ordre manuel").click();
+            await flush();
+            await reopen({ userId: '7' });
+            expect(arrow()).toBe('▲▼');
+            expect(numbers()).toEqual(['OF-10', 'OF-2', 'of-3']);
+            expect(localStorage).toHaveLength(0);
+        });
+
+        it('gardé quand il coïncide avec l’ordre partagé, que quelqu’un modifie ensuite', async () => {
+            await mount({ userId: '7' });
+            await sortBy();
+            await sortBy();
+            expect(arrow()).toBe('▲');
+            expect(moveButton('OF-2', 'down').getAttribute('aria-disabled')).toBeNull();
+            expect(button(root, "Revenir à l'ordre manuel")).toBeDefined();
+
+            manualOrder();
+            await reopen({ userId: '7' });
+            expect(arrow()).toBe('▲');
+            expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10']);
+            expect(moveButton('OF-2', 'down').getAttribute('aria-disabled')).toBe('true');
+        });
+
+        it('déplacer une ligne quand il coïncide avec l’ordre partagé le retire', async () => {
+            await mount({ userId: '7' });
+            await sortBy();
+            await sortBy();
+            api.moveOrder.mockResolvedValue(positions([11, 10, 12, 13]));
+            moveButton('OF-2', 'down').click();
+            await flush();
+            expect(numbers()).toEqual(['of-3', 'OF-2', 'OF-10']);
+            expect(arrow()).toBe('▲▼');
+            expect(localStorage).toHaveLength(0);
+        });
+
+        it('valeur inconnue ignorée ; stockage refusé : le tri fonctionne sans être mémorisé', async () => {
+            manualOrder();
+            localStorage.setItem('planning.order-sort.7', 'autre');
+            await mount({ userId: '7' });
+            expect(arrow()).toBe('▲▼');
+
+            const refuse = () => {
+                throw new Error('refusé');
+            };
+            const spies = ['getItem', 'setItem', 'removeItem'].map((name) =>
+                vi.spyOn(Storage.prototype, name).mockImplementation(refuse),
+            );
+            await reopen({ userId: '7' });
+            await sortBy();
+            expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10']);
+            spies.forEach((spy) => spy.mockRestore());
+        });
     });
 });
 

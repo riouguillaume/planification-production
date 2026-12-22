@@ -3,7 +3,8 @@
     Le composant Vue (resources/js/planning/main.js) se monte sur
     #planning-app et charge les données en JSON depuis data-window-url.
     Aucune donnée ni aucun script en ligne (CSP, ADR 0008) : seules des URL
-    générées par route() sont transmises, en attributs data-*.
+    générées par route() et l'identifiant de l'utilisateur (clé du tri
+    personnel mémorisé, D-20) sont transmis, en attributs data-*.
 
     Mise en page LD14 (sous-lot D.0) : la page occupe la hauteur de la
     fenêtre sans défiler (classes page-frise, page-frise__contenu et
@@ -25,6 +26,7 @@
 
 @section('content')
     <div id="planning-app" class="planning-app"
+         data-user-id="{{ auth()->id() }}"
          data-window-url="{{ route('planning.window') }}"
          data-refresh-url="{{ route('planning.window.refresh') }}"
          data-orders-url="{{ route('planning.orders.store') }}"

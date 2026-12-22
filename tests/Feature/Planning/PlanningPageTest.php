@@ -20,9 +20,12 @@ class PlanningPageTest extends TestCase
     {
         $this->withoutVite();
 
-        $this->actingAs($this->accountWithRole(Role::User))
+        $user = $this->accountWithRole(Role::User);
+
+        $this->actingAs($user)
             ->get(route('planning.index'))
             ->assertOk()
+            ->assertSee('data-user-id="'.$user->id.'"', false)
             ->assertSee('<title>Planification — Planification de production</title>', false)
             ->assertSee('<div id="planning-app"', false)
             ->assertSee('data-window-url="'.route('planning.window').'"', false)
