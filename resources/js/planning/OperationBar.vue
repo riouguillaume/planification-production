@@ -23,6 +23,11 @@
  * (« double affectation : Nom Prénom »), ajouté à l'info-bulle et au texte
  * accessible ; pastille ocre au début de la barre (DoubleAssignmentMark).
  *
+ * Commentaire (LG2) : coin replié en haut à droite, sans prendre de place
+ * au nom (visible même sur une demi-journée) ; texte complet dans
+ * l'info-bulle, simple mention dans le texte accessible, pour que le nom de
+ * la barre reste court (l'info-bulle le complète comme description).
+ *
  * Position : variables CSS posées par :style en objet, que Vue applique par
  * le CSSOM (style.setProperty) et non par un attribut style : compatible
  * avec la CSP style-src 'self' (ADR 0008, 0009).
@@ -83,6 +88,9 @@ const description = computed(() => {
     return props.conflict ? `${text}, ${props.conflict}` : text;
 });
 
+const comment = computed(() => props.bar.operation.comment ?? '');
+const title = computed(() => (comment.value ? `${description.value}\nCommentaire : ${comment.value}` : description.value));
+
 const position = computed(() => ({
     '--start': shown.value.start - props.windowStart,
     '--span': Math.max(0, shown.value.end - shown.value.start),
@@ -135,7 +143,7 @@ function onKeydown(event) {
             },
         ]"
         :style="position"
-        :title="description"
+        :title="title"
         :role="editable ? 'button' : null"
         :tabindex="editable ? 0 : null"
         :aria-disabled="editable && busy ? 'true' : null"
@@ -153,7 +161,8 @@ function onKeydown(event) {
         <span v-if="shown.continuesBefore" class="planning-bar__marker" aria-hidden="true">◀</span>
         <DoubleAssignmentMark v-if="conflict" :label="conflict" :announce="false" />
         <span class="planning-bar__name" aria-hidden="true">{{ name }}</span>
-        <span class="sr-only">{{ description }}</span>
+        <span class="sr-only">{{ description }}<template v-if="comment">, avec un commentaire</template></span>
+        <span v-if="comment" class="planning-bar__comment" data-comment-mark aria-hidden="true"></span>
         <span v-if="shown.continuesAfter" class="planning-bar__marker" aria-hidden="true">▶</span>
         <span
             v-if="handles && !shown.continuesAfter"

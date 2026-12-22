@@ -66,6 +66,7 @@ class OperationConcurrencyTest extends TestCase
                     'operation_type_id' => $operation->operation_type_id,
                     'start' => self::MONDAY,
                     'end' => self::MONDAY + 4,
+                    'comment' => null,
                     'version' => 2,
                     'people' => [],
                     'machines' => [],

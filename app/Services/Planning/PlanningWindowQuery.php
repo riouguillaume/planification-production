@@ -54,7 +54,7 @@ class PlanningWindowQuery
                 ))
                 ->orderBy('start_half_day')
                 ->orderBy('id')
-                ->get(['id', 'manufacturing_order_id', 'operation_type_id', 'start_half_day', 'end_half_day', 'version']);
+                ->get(['id', 'manufacturing_order_id', 'operation_type_id', 'start_half_day', 'end_half_day', 'comment', 'version']);
 
             // Affectations (lot E) : identifiants seuls, une requête par
             // table pivot pour toutes les opérations.

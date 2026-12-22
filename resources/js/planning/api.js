@@ -266,9 +266,10 @@ export async function createOperation(operationsUrl, { manufacturingOrderId, ope
  * Nouvelle période d'une opération (LD3 à LD5), avec sa version (LD8).
  * Lot E (LE1) : `people` et `machines`, listes d'identifiants, envoyées
  * seulement si elles sont fournies (absentes : affectations inchangées ;
- * liste vide : toutes retirées).
+ * liste vide : toutes retirées). De même pour `comment` (LG1) : absent,
+ * inchangé ; vide, retiré.
  */
-export async function updateOperation(operationsUrl, operation, { start, end, people, machines }) {
+export async function updateOperation(operationsUrl, operation, { start, end, people, machines, comment }) {
     const body = { start, end, version: operation.version };
 
     if (Array.isArray(people)) {
@@ -277,6 +278,10 @@ export async function updateOperation(operationsUrl, operation, { start, end, pe
 
     if (Array.isArray(machines)) {
         body.machines = machines;
+    }
+
+    if (typeof comment === 'string') {
+        body.comment = comment;
     }
 
     const data = await send(() => client.put(operationUrl(operationsUrl, operation.id), body));

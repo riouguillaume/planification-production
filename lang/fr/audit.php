@@ -17,6 +17,9 @@ return [
         'assignments' => [
             'changed' => 'modifiées',
         ],
+        'comment' => [
+            'changed' => 'modifié',
+        ],
         'scope' => [
             'all' => 'toutes les sessions',
             'others' => 'autres sessions',

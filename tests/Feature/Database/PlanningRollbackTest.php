@@ -19,6 +19,8 @@ class PlanningRollbackTest extends TestCase
 
     private const FIRST_MIGRATION = '2026_12_21_120000_create_manufacturing_orders_table';
 
+    private const COMMENT_MIGRATION = '2026_12_22_110000_add_comment_to_operations_table';
+
     private const CUSTOMER_MIGRATION = '2026_12_22_100000_add_customer_and_delivery_date_to_manufacturing_orders_table';
 
     public function test_migrations_can_be_rolled_back_and_replayed(): void
@@ -29,9 +31,15 @@ class PlanningRollbackTest extends TestCase
 
         try {
             $this->assertTrue(Schema::hasColumns('manufacturing_orders', ['id', 'number', 'description', 'customer', 'delivery_date', 'completed_at', 'position', 'version', 'created_at', 'updated_at']));
-            $this->assertTrue(Schema::hasColumns('operations', ['id', 'manufacturing_order_id', 'operation_type_id', 'start_half_day', 'end_half_day', 'version', 'created_at', 'updated_at']));
+            $this->assertTrue(Schema::hasColumns('operations', ['id', 'manufacturing_order_id', 'operation_type_id', 'start_half_day', 'end_half_day', 'comment', 'version', 'created_at', 'updated_at']));
             $this->assertTrue(Schema::hasColumns('operation_person', ['operation_id', 'person_id']));
             $this->assertTrue(Schema::hasColumns('machine_operation', ['machine_id', 'operation_id']));
+
+            // Commentaire (LG1) : seule sa colonne disparaît.
+            $this->rollBackThrough(self::COMMENT_MIGRATION);
+            $this->assertFalse(Schema::hasColumn('operations', 'comment'));
+            $this->assertTrue(Schema::hasColumn('operations', 'end_half_day'));
+            $this->assertTrue(Schema::hasColumn('manufacturing_orders', 'customer'));
 
             // Client et délai (003, lot 1) : seules leurs colonnes disparaissent.
             $this->rollBackThrough(self::CUSTOMER_MIGRATION);

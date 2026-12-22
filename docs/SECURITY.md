@@ -95,13 +95,13 @@ La sécurité est traitée dès la conception. Mécanismes en place (authentific
 
 | Rubrique | Contenu |
 |---|---|
-| Données | Nom et prénom des salariés planifiés (`people`) ; affectation nominative à des opérations datées (`operation_person`) |
-| Journal d'audit | Aucun nom de personne planifiée : numéro interne seulement, et mention « affectations modifiées » sans désigner les personnes. L'auteur de l'action (compte utilisateur), son adresse IP et son navigateur restent enregistrés |
+| Données | Nom et prénom des salariés planifiés (`people`) ; affectation nominative à des opérations datées (`operation_person`) ; commentaire libre d'une opération (`operations.comment`), qui peut contenir un nom |
+| Journal d'audit | Aucun nom de personne planifiée : numéro interne seulement, et mention « affectations modifiées » sans désigner les personnes ; mention « commentaire modifié » sans le texte. L'auteur de l'action (compte utilisateur), son adresse IP et son navigateur restent enregistrés |
 | Accès | Tout compte connecté lit et modifie la planification et le paramétrage ; journal réservé aux administrateurs |
-| Conservation | Personnes et affectations : jusqu'à leur suppression ; journal : 12 mois |
+| Conservation | Personnes, affectations et commentaires : jusqu'à leur suppression ; journal : 12 mois |
 | Base légale, information des salariés | À compléter par l'utilisateur (QA15) |
 
-**Droit à l'effacement (AS2)** : supprimer une personne du paramétrage, une fois ses affectations retirées, efface son nom du planning et du paramétrage ; dans le journal d'audit, seul son numéro interne reste, 12 mois au plus (donnée pseudonymisée tant que la fiche existe). Si la personne a aussi un compte, son nom reste dans `users`. Exception : les entrées écrites avant le 2026-12-22 contiennent encore des noms (base de développement seulement, aucune mise en production n'ayant eu lieu) ; elles n'ont pas été réécrites. Limites : les textes libres recopiés dans le journal (numéro et description d'OF, nom et descriptif des machines, nom des types) peuvent contenir un nom (constat I6) ; le journal technique (constat R1) et les sauvegardes aussi. La page Journal affiche le nom de l'auteur et du compte concerné, lu dans `users` : le journal n'en stocke que l'identifiant.
+**Droit à l'effacement (AS2)** : supprimer une personne du paramétrage, une fois ses affectations retirées, efface son nom du planning et du paramétrage, sauf s'il a été écrit dans un commentaire d'opération, à corriger à la main ; dans le journal d'audit, seul son numéro interne reste, 12 mois au plus (donnée pseudonymisée tant que la fiche existe). Si la personne a aussi un compte, son nom reste dans `users`. Exception : les entrées écrites avant le 2026-12-22 contiennent encore des noms (base de développement seulement, aucune mise en production n'ayant eu lieu) ; elles n'ont pas été réécrites. Limites : les textes libres recopiés dans le journal (numéro et description d'OF, nom et descriptif des machines, nom des types) peuvent contenir un nom (constat I6) ; le journal technique (constat R1) et les sauvegardes aussi. La page Journal affiche le nom de l'auteur et du compte concerné, lu dans `users` : le journal n'en stocke que l'identifiant.
 
 ## Journal des revues de sécurité
 

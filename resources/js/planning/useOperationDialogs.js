@@ -3,8 +3,8 @@
  * partagent `dialog` avec les OF (useOrderActions) :
  *
  * - « Opération » (kind 'operation', LD5, LE1) : période par date et
- *   créneau, personnes et machines affectées ; refus pour modification
- *   concurrente : saisie (période et affectations) conservée à côté des
+ *   créneau, personnes et machines affectées, commentaire (LG1) ; refus pour
+ *   modification concurrente : saisie entière conservée à côté des
  *   nouvelles valeurs, version à jour (LD8, LE2, comme C-26) ;
  * - confirmation de suppression ('operation-delete', LD6) ;
  * - « Ajouter une opération… » ('operation-add', LD7).
@@ -89,7 +89,7 @@ export function useOperationDialogs({ props, reload, notifications, orderActions
         }
     }
 
-    /** Enregistrement de la fenêtre « Opération » : { start, end, people, machines }. */
+    /** Enregistrement de la fenêtre « Opération » : { start, end, people, machines, comment }. */
     async function submitOperation(values) {
         const current = dialog.value;
 
@@ -117,7 +117,7 @@ export function useOperationDialogs({ props, reload, notifications, orderActions
             if (error.kind === 'validation') {
                 current.errors = error.errors;
                 // Erreur rattachée à un champ ou à une liste : affichée dessous seulement.
-                const placed = ['start', 'end', 'people', 'machines'].some((field) => error.errors[field]);
+                const placed = ['start', 'end', 'people', 'machines', 'comment'].some((field) => error.errors[field]);
                 current.message = placed ? '' : error.message;
 
                 // Ressource supprimée entre-temps : listes à jour, la fenêtre

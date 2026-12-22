@@ -192,6 +192,15 @@ describe('api.js — actions sur les opérations (lot D, § 3)', () => {
         expect(client.put).toHaveBeenLastCalledWith(`${OPERATIONS}/7`, { start: 10, end: 14, version: 4 });
     });
 
+    it('envoie le commentaire seulement s’il est fourni, même vide (LG1)', async () => {
+        client.put.mockResolvedValue({ data: { operation: { ...operation, version: 5 } } });
+        await api.updateOperation(OPERATIONS, operation, { start: 10, end: 14, comment: '4 personnes' });
+        expect(client.put).toHaveBeenLastCalledWith(`${OPERATIONS}/7`, { start: 10, end: 14, version: 4, comment: '4 personnes' });
+
+        await api.updateOperation(OPERATIONS, operation, { start: 10, end: 14, comment: '' });
+        expect(client.put).toHaveBeenLastCalledWith(`${OPERATIONS}/7`, { start: 10, end: 14, version: 4, comment: '' });
+    });
+
     it('supprime par DELETE avec la version', async () => {
         client.delete.mockResolvedValue({ data: { deleted: true } });
         expect(await api.deleteOperation(OPERATIONS, operation)).toBe(true);

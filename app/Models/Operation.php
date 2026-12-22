@@ -26,13 +26,14 @@ use Illuminate\Support\Carbon;
  * @property int $operation_type_id
  * @property int $start_half_day
  * @property int $end_half_day
+ * @property string|null $comment
  * @property int $version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, Person> $people
  * @property-read Collection<int, Machine> $machines
  */
-#[Fillable(['operation_type_id', 'start_half_day', 'end_half_day'])]
+#[Fillable(['operation_type_id', 'start_half_day', 'end_half_day', 'comment'])]
 class Operation extends Model
 {
     /** @use HasFactory<OperationFactory> */
@@ -43,6 +44,12 @@ class Operation extends Model
      * traduit en 365 jours (LD3, choix par défaut).
      */
     public const MAX_HALF_DAYS = 730;
+
+    /**
+     * Longueur maximale du commentaire, en caractères (LG1), égale à celle
+     * de la colonne.
+     */
+    public const COMMENT_MAX_LENGTH = 500;
 
     /**
      * Get the attributes that should be cast.

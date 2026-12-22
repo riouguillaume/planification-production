@@ -319,7 +319,8 @@ users ─< audit_logs.actor_id   (auteur des modifications des OF)
 | `operation_type_id` | `BIGINT UNSIGNED` | non | — | Type, FK `operation_types.id` **ON DELETE RESTRICT** (filet de l'archivage d'un type utilisé, C-42) |
 | `start_half_day` | `INT` (signé) | non | — | Première demi-journée occupée |
 | `end_half_day` | `INT` (signé) | non | — | Demi-journée qui suit la dernière (borne **exclusive**) |
-| `version` | `INT UNSIGNED` | non | 1 | Concurrence optimiste des opérations (LD8, LE2) : incrémentée quand la période ou les affectations changent |
+| `comment` | `VARCHAR(500)` | oui | `NULL` | Commentaire libre, sur plusieurs lignes (LG1), en texte brut. Migration `2026_12_22_110000_add_comment_to_operations_table`, `down()` : suppression de la colonne et des commentaires |
+| `version` | `INT UNSIGNED` | non | 1 | Concurrence optimiste des opérations (LD8, LE2, LG5) : incrémentée quand la période, les affectations ou le commentaire changent |
 | `created_at`, `updated_at` | `TIMESTAMP` | oui | `NULL` | Horodatages Eloquent |
 
 | Élément | Définition | Justification |
@@ -390,6 +391,7 @@ Lot D : aucune table ni migration (la table `operations` du lot C suffit). Lot E
 | `users` | `last_name`, `first_name`, `email` ; indirectement `role`, dates d'activation et de désactivation | Pendant la vie du compte. Comptes désactivés conservés (P9) : **durée non fixée** (Q3) |
 | `audit_logs` | `actor_id`, `target_user_id` (liens vers une personne), `ip_address`, `user_agent`, éventuellement une adresse e-mail saisie (Q5) ; numéro des personnes du planning dans `metadata` (`label` « Personne n° … »), sans nom depuis le 2026-12-22 ; les entrées plus anciennes gardent nom et prénom jusqu'à leur purge | **12 mois**, puis purge automatique (C8, validé ; QA15 pour les personnes) |
 | `people` (lot A) | `last_name`, `first_name` de salariés sans compte (E14 bis) | Jusqu'à la suppression réelle (QA15), elle-même impossible tant que la personne est affectée (G3). Base légale et inscription au registre des traitements : à confirmer par l'utilisateur (QA15) |
+| `operations` (commentaire, LG1) | `comment` : texte libre, qui peut contenir un nom. Jamais recopié dans `audit_logs` (LG3) | Jusqu'au retrait du commentaire ou à la suppression de l'opération |
 | `operation_person` (lot E) | Salarié relié à une opération datée | Jusqu'au retrait de l'affectation ou à la suppression de l'opération |
 | `manufacturing_orders` (lot C ; client et délai, 003) | `customer` : nom du client ; `number`, `description` : texte libre, qui peut contenir un nom de client ou de personne. Recopiés dans `audit_logs.metadata` (libellé, anciennes et nouvelles valeurs) | Table : jusqu'à suppression de l'OF. Journal : 12 mois (constat I6 du contrôle de sécurité, à décider, `SECURITY.md`) |
 | `sessions` | `user_id`, `ip_address`, `user_agent`, `payload` (dont `last_user_activity_at`, lot C) | Jusqu'à expiration : suppression par le ramasse-miettes de Laravel après la durée d'inactivité ; recréée par le cookie « Rester connecté » au plus 30 jours |

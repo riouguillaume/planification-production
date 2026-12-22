@@ -11,6 +11,7 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 - [ ] **Recette de la page « Sécurité du compte » refondue**
 - [ ] **Recette : tri personnel depuis l'en-tête « OF », conservé au rechargement** (D-20)
 - [ ] **Recette : quatre semaines affichées et largeur de la colonne des OF** (C-3 révisé, D-21)
+- [ ] **Recette : commentaire d'une opération** (section 16 de `002-planification.md`, `003-recette.md` B5)
 - [ ] Refaire la mesure C-43 : la fenêtre et le jeu de volume ont changé (quatre semaines, 2026-12-22)
 - [ ] Essais sur tablette réelle : décider comment y accéder, le site local étant réservé au poste (`Require local`)
 - [ ] Menu fixe de la frise : à confirmer sur tablette réelle, barre d'adresse du navigateur visible

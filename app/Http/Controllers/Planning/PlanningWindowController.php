@@ -16,7 +16,8 @@ use Illuminate\Http\JsonResponse;
 /**
  * Lecture d'une fenêtre de la frise en JSON (contrat figé, conception du
  * lot C, § 3.2, étendu par la conception des lots D et E, § 2). Sert les routes planning.window (action de l'utilisateur)
- * et planning.window.refresh (actualisation automatique, § 3.4).
+ * et planning.window.refresh (actualisation automatique, § 3.4). Les textes
+ * libres (commentaire, LG4) y sont échappés : < > & ' " en séquences \u.
  */
 class PlanningWindowController extends Controller
 {
@@ -37,6 +38,6 @@ class PlanningWindowController extends Controller
             'operations' => OperationResource::collection($data['operations']),
             'people' => PersonResource::collection($data['people']),
             'machines' => MachineResource::collection($data['machines']),
-        ]);
+        ], options: JsonResponse::DEFAULT_ENCODING_OPTIONS);
     }
 }

@@ -621,3 +621,27 @@ Même source et même consigne que la section 14.
 - **E-10** — Le tableau des ressources respecte le filtre des OF terminés et ignore la recherche.
 - **E-11** (C-43 étendu) **[défaut]** — Avec le jeu de volume enrichi de 30 personnes et 20 machines affectées, l'ouverture reste sous 2 s et la navigation sous 1 s sur le poste local.
 - **E-12** (C-36) — Chaque critère est couvert par un test automatisé réellement exécuté, sauf la mesure de E-11, consignée avec ses conditions.
+
+## 16. Commentaire d'une opération
+
+Demande du client transmise par l'utilisateur le 2026-12-22. Points marqués **[défaut]** : choix à valider à la recette.
+
+### 16.1 Décisions
+
+| # | Décision |
+|---|---|
+| LG1 | **Saisie** : la fenêtre « Opération » (LD5) a un champ « Commentaire », libre, sur plusieurs lignes et facultatif (exemple : « opération nécessitant 4 personnes »), de **500 caractères** au plus, enregistré par le même bouton que la période et les affectations. Le vider le retire. Étirer ou déplacer la barre ne le change pas. Il n'est pas proposé à la création de l'opération **[défaut]**. |
+| LG2 | **Repère** : sur la frise, un petit coin replié en haut à droite de la barre signale un commentaire, y compris sur une demi-journée ; le texte complet s'affiche au survol et dans la fenêtre. Au toucher, sans survol, il se lit dans la fenêtre. Un lecteur d'écran annonce « avec un commentaire ». Ni repère ni texte dans le tableau des ressources, et la recherche ignore le commentaire **[défaut]**. |
+| LG3 | **Journal** : ajouter, modifier ou retirer un commentaire produit une entrée « Opération modifiée » qui dit seulement que le commentaire a changé. Le texte, qui peut contenir des noms, n'y est jamais recopié. |
+| LG4 | **Contrôle par le serveur** : longueur, et refus des caractères de contrôle autres que le saut de ligne et la tabulation **[défaut]**. Le texte est conservé tel que saisi (espaces de début et de fin retirés) et échappé dans les réponses ; l'interface l'affiche comme du texte, jamais comme du HTML. |
+| LG5 | **Modifications simultanées** : le commentaire fait partie de l'opération (version de LD8) : même refus, saisie conservée à côté du commentaire enregistré. |
+
+### 16.2 Critères d'acceptation
+
+- **CO-1** (LG1) — Un commentaire de plusieurs lignes saisi dans la fenêtre « Opération » est retrouvé après rechargement ; vidé, il est retiré ; une opération s'enregistre sans commentaire ; un étirement ou un déplacement le conserve.
+- **CO-2** (LG2) — Seules les barres dont l'opération a un commentaire portent le repère, visible sur une demi-journée ; l'info-bulle donne le texte complet.
+- **CO-3** (LG1, LG4) — 500 caractères sont acceptés ; 501 caractères ou un caractère de contrôle sont refusés (422) avec un message sous le champ, et rien n'est enregistré.
+- **CO-4** (LG4) — Un commentaire contenant des balises s'affiche tel quel, sans être interprété ; les réponses du serveur l'échappent.
+- **CO-5** (LG3) — L'ajout, la modification et le retrait d'un commentaire produisent une entrée « Opération modifiée » avec « Commentaire : modifié », sans aucun texte du commentaire ; un enregistrement sans changement n'en produit pas.
+- **CO-6** (LG5) — Un enregistrement sur une opération modifiée entre-temps est refusé ; la saisie reste affichée à côté du commentaire enregistré.
+- **CO-7** (C-36) — Chaque critère est couvert par un test automatisé réellement exécuté.

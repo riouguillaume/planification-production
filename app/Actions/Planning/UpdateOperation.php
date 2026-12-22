@@ -23,11 +23,14 @@ use Illuminate\Validation\ValidationException;
  * machines (lot E : LE1, LE2, LE6), avec concurrence optimiste (LD8, D-10,
  * E-3) et journal (LD9, D-12, E-8). Le journal dit que les affectations ont
  * changé, sans citer les personnes ; seules les machines sont nommées (LE6).
+ * De même, il dit que le commentaire a changé, sans en recopier le texte, qui
+ * peut contenir des noms (LG3).
  *
  * - Affectations : null = inchangées ; liste (éventuellement vide) = état
  *   complet demandé, synchronisé dans la transaction.
- * - Enregistrement sans changement de période ni d'affectations : succès,
- *   ni nouvelle version ni journal.
+ * - Commentaire : null = inchangé ; chaîne vide = retiré.
+ * - Enregistrement sans aucun changement : succès, ni nouvelle version ni
+ *   journal.
  * - Le type et l'OF d'une opération ne changent pas (LD4, LD5).
  * - La version de l'OF n'est pas modifiée (C-26, D-11).
  *
@@ -53,13 +56,20 @@ class UpdateOperation
         User $actor,
         ?array $peopleIds = null,
         ?array $machineIds = null,
+        ?string $comment = null,
     ): Operation {
-        return DB::transaction(function () use ($operation, $start, $end, $version, $actor, $peopleIds, $machineIds): Operation {
+        return DB::transaction(function () use ($operation, $start, $end, $version, $actor, $peopleIds, $machineIds, $comment): Operation {
             $current = LockedOperation::at($operation, $version);
             $oldPeriod = HalfDay::periodLabel($current->start_half_day, $current->end_half_day);
 
             $current->fill(['start_half_day' => $start, 'end_half_day' => $end]);
             $periodChanged = $current->isDirty();
+
+            if ($comment !== null) {
+                $current->comment = $comment === '' ? null : $comment;
+            }
+
+            $commentChanged = $current->isDirty('comment');
 
             $people = $peopleIds === null ? null : $this->sync(
                 $current->people(),
@@ -78,7 +88,7 @@ class UpdateOperation
 
             $assignmentsChanged = $this->changed($people) || $this->changed($machines);
 
-            if (! $periodChanged && ! $assignmentsChanged) {
+            if (! $periodChanged && ! $assignmentsChanged && ! $commentChanged) {
                 return $current;
             }
 
@@ -94,6 +104,8 @@ class UpdateOperation
                     : ['period' => $newPeriod]),
                 // Aucun nom ni identifiant de personne dans le journal (LE6).
                 'assignments' => $assignmentsChanged ? 'changed' : '',
+                // Ni l'ancien texte ni le nouveau (LG3).
+                'comment' => $commentChanged ? 'changed' : '',
                 'machines_added' => $this->machineNames($machines['attached'] ?? []),
                 'machines_removed' => $this->machineNames($machines['detached'] ?? []),
             ], fn (mixed $value): bool => $value !== ''));

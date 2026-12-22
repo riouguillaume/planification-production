@@ -248,6 +248,7 @@ class OperationAssignmentTest extends TestCase
                     'operation_type_id' => $this->operation->operation_type_id,
                     'start' => self::MONDAY,
                     'end' => self::MONDAY + 2,
+                    'comment' => null,
                     'version' => 2,
                     'people' => [$this->martin->id],
                     'machines' => [],

@@ -16,9 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Édition des opérations sur la frise (lot D : LD2 à LD7 ; conception des
- * lots D et E, § 3) : création, modification de la période et des
- * affectations (lot E, LE1), suppression, en JSON. Tous les rôles y ont accès (G1, D-17) : pas de Policy, l'accès
- * est contrôlé par le middleware auth et les contrôles globaux.
+ * lots D et E, § 3) : création, modification de la période, des affectations
+ * (lot E, LE1) et du commentaire (LG1), suppression, en JSON. Tous les rôles
+ * y ont accès (G1, D-17) : pas de Policy, l'accès est contrôlé par le middleware auth et les contrôles globaux.
  */
 class OperationController extends Controller
 {
@@ -39,6 +39,7 @@ class OperationController extends Controller
             $request->user(),
             $request->peopleIds(),
             $request->machineIds(),
+            $request->comment(),
         );
 
         return $this->operationResponse($operation);
@@ -53,6 +54,11 @@ class OperationController extends Controller
 
     private function operationResponse(Operation $operation, int $status = Response::HTTP_OK): JsonResponse
     {
-        return response()->json(['operation' => (new OperationResource($operation))->resolve()], $status);
+        // Commentaire échappé (< > & ' " en séquences \u, LG4).
+        return response()->json(
+            ['operation' => (new OperationResource($operation))->resolve()],
+            $status,
+            options: JsonResponse::DEFAULT_ENCODING_OPTIONS,
+        );
     }
 }

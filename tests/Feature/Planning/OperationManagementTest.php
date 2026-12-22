@@ -66,6 +66,7 @@ class OperationManagementTest extends TestCase
             'operation_type_id' => $this->type->id,
             'start' => self::MONDAY + 3,
             'end' => self::MONDAY + 4,
+            'comment' => null,
             'version' => 1,
             'people' => [],
             'machines' => [],

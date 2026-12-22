@@ -28,12 +28,12 @@ Pas d'horodatage dans les pivots. `DeletePerson` et `DeleteMachine` (lot A) : so
 `GET /planning/window` et `/planning/window/refresh` : mêmes paramètres. Changements :
 
 - `operation_types` : **tous les types actifs** (palette, LD1) **plus** les types archivés référencés par les opérations renvoyées ; triés par `name` ; champ `archived` inchangé.
-- Chaque opération gagne `version` (lot D) et `people`, `machines` : listes d'identifiants triées (lot E).
+- Chaque opération gagne `version` (lot D) et `people`, `machines` : listes d'identifiants triées (lot E), puis `comment` : texte brut ou `null` (section 16 de `002-planification.md`, LG1).
 - Nouvelles clés (lot E) : `people: [{ id, last_name, first_name }]` triées par `last_name, first_name, id` ; `machines: [{ id, name, description }]` triées par `name, id`. Toutes les ressources, affectées ou non (LE3).
 
 ```json
 { "id": 5, "manufacturing_order_id": 12, "operation_type_id": 2, "start": 19350, "end": 19360,
-  "version": 1, "people": [3, 7], "machines": [2] }
+  "comment": null, "version": 1, "people": [3, 7], "machines": [2] }
 ```
 
 Requêtes : affectations chargées en deux requêtes (`whereIn operation_id`), sans N+1.
@@ -45,7 +45,7 @@ JSON, CSRF par axios, limiteur **`planning-operation-writes` : 300 par minute et
 | Action | Méthode et URL (nom) | Corps | Succès |
 |---|---|---|---|
 | Créer | `POST /planning/operations` (`planning.operations.store`) | `{ manufacturing_order_id, operation_type_id, start }` | 201 `{ operation }` ; `end = start + 1` (E8) |
-| Modifier | `PUT /planning/operations/{operation}` (`planning.operations.update`) | `{ start, end, version }` ; lot E : `people: [ids]`, `machines: [ids]` facultatifs (absents = inchangés) | 200 `{ operation }` |
+| Modifier | `PUT /planning/operations/{operation}` (`planning.operations.update`) | `{ start, end, version }` ; lot E : `people: [ids]`, `machines: [ids]` facultatifs (absents = inchangés) ; `comment` facultatif (absent = inchangé, vide = retiré ; LG1) | 200 `{ operation }` |
 | Supprimer | `DELETE /planning/operations/{operation}` (`planning.operations.destroy`) | `{ version }` | 200 `{ deleted: true }` |
 
 Validation (Form Requests) : `start`, `end` entiers dans [−1 000 000, 1 000 000] ; `end > start` ; `end - start <= 730` ; `operation_type_id` existant et **non archivé** (création seule) ; `manufacturing_order_id` entier ; `people.*` et `machines.*` entiers distincts, existants. Messages en français (attributs « début », « fin », « type d'opération », « personnes », « machines »).

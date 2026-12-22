@@ -38,6 +38,6 @@ class OperationStale extends RuntimeException implements ShouldntReport
             'message' => self::MESSAGE,
             'code' => 'stale',
             'operation' => (new OperationResource($this->current))->toArray($request),
-        ], Response::HTTP_CONFLICT);
+        ], Response::HTTP_CONFLICT, options: JsonResponse::DEFAULT_ENCODING_OPTIONS);
     }
 }

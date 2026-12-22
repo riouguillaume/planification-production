@@ -8,7 +8,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Représentation JSON d'une opération sur la frise (conception du lot C,
- * § 3.2 ; lots D et E, § 2) : demi-journées réelles, end exclusif, version
+ * § 3.2 ; lots D et E, § 2) : demi-journées réelles, end exclusif,
+ * commentaire en texte brut ou null (LG1), version
  * pour la concurrence optimiste (LD8), identifiants triés des personnes et
  * des machines affectées (lot E, LE1). Partagée par la lecture de la
  * fenêtre et les actions sur les opérations.
@@ -32,6 +33,7 @@ class OperationResource extends JsonResource
             'operation_type_id' => $this->operation_type_id,
             'start' => $this->start_half_day,
             'end' => $this->end_half_day,
+            'comment' => $this->comment,
             'version' => $this->version,
             'people' => $this->resource->assignedIds('people'),
             'machines' => $this->resource->assignedIds('machines'),

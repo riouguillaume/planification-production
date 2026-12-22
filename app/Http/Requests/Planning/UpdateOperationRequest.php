@@ -5,6 +5,7 @@ namespace App\Http\Requests\Planning;
 use App\Models\Machine;
 use App\Models\Operation;
 use App\Models\Person;
+use App\Rules\MultiLineText;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
@@ -22,7 +23,10 @@ use Illuminate\Foundation\Http\FormRequest;
  *   liste vide : toutes retirées. Les erreurs sont rattachées à la liste
  *   (clés « people » et « machines »), pas à ses éléments. L'existence est
  *   revérifiée sous verrou par UpdateOperation (ressource supprimée entre
- *   la validation et l'écriture).
+ *   la validation et l'écriture) ;
+ * - commentaire (LG1) : texte libre facultatif, sur plusieurs lignes. Absent :
+ *   inchangé (étirement, déplacement) ; vide : retiré. Conservé en texte brut :
+ *   l'échappement se fait à l'affichage (JSON, puis Vue).
  */
 class UpdateOperationRequest extends FormRequest
 {
@@ -54,6 +58,17 @@ class UpdateOperationRequest extends FormRequest
     }
 
     /**
+     * Sauts de ligne ramenés à « \n » : un saut compte pour un caractère,
+     * dans le navigateur comme ici.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('comment'))) {
+            $this->merge(['comment' => str_replace(["\r\n", "\r"], "\n", $this->input('comment'))]);
+        }
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
@@ -62,6 +77,7 @@ class UpdateOperationRequest extends FormRequest
             'start' => OperationPeriodRules::halfDay(),
             'end' => [...OperationPeriodRules::halfDay(), $this->periodRule()],
             'version' => VersionRequest::versionRules(),
+            'comment' => ['sometimes', 'bail', 'nullable', 'string', 'max:'.Operation::COMMENT_MAX_LENGTH, new MultiLineText],
             'people' => $this->assignmentRules(Person::class, self::INVALID_PEOPLE_MESSAGE, self::DUPLICATE_PEOPLE_MESSAGE, self::MISSING_PEOPLE_MESSAGE),
             'machines' => $this->assignmentRules(Machine::class, self::INVALID_MACHINES_MESSAGE, self::DUPLICATE_MACHINES_MESSAGE, self::MISSING_MACHINES_MESSAGE),
         ];
@@ -74,6 +90,7 @@ class UpdateOperationRequest extends FormRequest
     {
         return [
             ...OperationPeriodRules::attributes(),
+            'comment' => 'commentaire',
             'people' => 'personnes',
             'machines' => 'machines',
         ];
@@ -92,6 +109,17 @@ class UpdateOperationRequest extends FormRequest
     public function displayedVersion(): int
     {
         return (int) $this->validated('version');
+    }
+
+    /**
+     * Commentaire demandé : null si le champ est absent (inchangé), chaîne
+     * vide s'il est vidé (retiré).
+     */
+    public function comment(): ?string
+    {
+        $data = $this->validated();
+
+        return array_key_exists('comment', $data) ? (string) $data['comment'] : null;
     }
 
     /**

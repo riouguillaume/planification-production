@@ -116,7 +116,7 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 
 ## 5. Opérations, affectations, ressources (lots D et E)
 
-Résumé des sections 14 et 15 de la spécification 002. Recette non faite : les choix marqués **[défaut]** dans la spécification restent à valider.
+Résumé des sections 14 à 16 de la spécification 002. Recette non faite : les choix marqués **[défaut]** dans la spécification restent à valider.
 
 - Création : déposer un type actif sur la ligne d'un OF, ou « Ajouter une opération… » ; durée initiale d'une demi-journée (LD2, LD7).
 - Étirement et déplacement par demi-journée, sur la même ligne d'OF ; durée d'une demi-journée à 730 demi-journées **[défaut]** (LD3, LD4). Le type d'une opération ne se change pas **[défaut]** (LD5).
@@ -126,6 +126,7 @@ Résumé des sections 14 et 15 de la spécification 002. Recette non faite : les
 - Double affectation (au moins une demi-journée commune) : signalée, jamais bloquée (LE4).
 - Tableau des ressources : onglets « Machines » (par défaut) et « Ressources humaines » ; consultation seule ; suit la période et le filtre des OF terminés, pas la recherche **[défaut]** (LE3).
 - Une personne ou une machine affectée ne peut pas être supprimée, même si l'OF est terminé (LE5). Supprimer une opération retire ses affectations (LE7).
+- Commentaire libre et facultatif sur une opération, 500 caractères au plus, saisi dans la fenêtre « Opération » ; repère sur la barre, texte complet au survol et dans la fenêtre ; le journal signale le changement sans recopier le texte (LG1 à LG5, demande du client du 2026-12-22).
 - Journal : opération créée, modifiée, supprimée (LD9). Un changement d'affectations est signalé sans citer les personnes ; les machines sont nommées (LE6). Au plus 300 écritures d'opérations par minute et par utilisateur **[défaut]** (LD10).
 
 ## 6. Règles en attente

@@ -141,6 +141,16 @@ Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peu
 | B4-4 | Recharger la page (F5) | Largeur conservée | D-21 | |
 | B4-5 | Au clavier : Tab jusqu'à la poignée, flèches gauche et droite | Largeur modifiée pas à pas ; contour de focus visible | D-21 | |
 
+### B5. Commentaire d'une opération
+
+| # | Action | Résultat attendu | Critères | OK / KO |
+|---|---|---|---|---|
+| B5-1 | Cliquer une barre, saisir deux lignes dans « Commentaire », « Enregistrer » | Petit coin en haut à droite de la barre | CO-1, CO-2 | |
+| B5-2 | Survoler la barre, puis recharger la page (F5) et rouvrir la fenêtre | Texte complet au survol et dans la fenêtre | CO-1, CO-2 | |
+| B5-3 | Déplacer la barre | Commentaire conservé | CO-1 | |
+| B5-4 | Vider le champ, « Enregistrer » | Le coin disparaît | CO-1 | |
+| B5-5 | Administration > Journal, « Opération modifiée » | « Commentaire : modifié », sans le texte | CO-5 | |
+
 ## C. « Sécurité du compte »
 
 À faire en dernier : ces étapes changent le mot de passe, remplacent les codes de secours et annulent « Rester connecté ». Garder le téléphone de l'application d'authentification à portée. Page : menu du compte, en haut à droite.

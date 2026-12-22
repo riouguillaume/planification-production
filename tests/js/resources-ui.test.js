@@ -501,6 +501,7 @@ describe('Fenêtre « Opération » : affectations (E-1, LE1)', () => {
             end: START + 8,
             people: [7],
             machines: [2],
+            comment: '',
         });
         expect(dialog()).toBeNull();
 
@@ -712,6 +713,7 @@ describe('Modifications simultanées (E-3, LE2)', () => {
             end: START + 10,
             people: [3, 7],
             machines: [4],
+            comment: '',
         });
         expect(dialog()).toBeNull();
     });

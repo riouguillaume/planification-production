@@ -451,6 +451,7 @@ describe('Clic, clavier et fenêtre « Opération » (D-6, D-7, LD5)', () => {
             end: START + 10,
             people: [],
             machines: [],
+            comment: '',
         });
         expect(dialog()).toBeNull();
         expect(position(bar(101))).toEqual({ start: 5, span: 5 });
@@ -468,10 +469,103 @@ describe('Clic, clavier et fenêtre « Opération » (D-6, D-7, LD5)', () => {
         const endDate = dialog().querySelectorAll('input[type="date"]')[1];
         type(endDate, '2027-01-05');
         await submit();
-        expect(api.updateOperation.mock.calls[0][2]).toEqual({ start: START + 4, end: START + 4, people: [], machines: [] });
+        expect(api.updateOperation.mock.calls[0][2]).toEqual({ start: START + 4, end: START + 4, people: [], machines: [], comment: '' });
         expect(dialog().querySelector('.erreur-champ').textContent).toContain('La fin doit être postérieure au début.');
         expect(endDate.getAttribute('aria-invalid')).toBe('true');
         expect(endDate.getAttribute('aria-describedby')).toBe(dialog().querySelector('.erreur-champ').id);
+    });
+});
+
+describe('Commentaire (LG1, LG2)', () => {
+    const TEXT = 'Nécessite 4 personnes\n<b>pont roulant</b>';
+    const textarea = () => dialog().querySelector('textarea');
+    const mark = (id) => bar(id).querySelector('[data-comment-mark]');
+
+    function withComment(comment = TEXT) {
+        const data = windowData();
+        data.operations[1].comment = comment;
+
+        return data;
+    }
+
+    async function open() {
+        bar(101).focus();
+        key(bar(101), 'Enter');
+        await flush();
+    }
+
+    it('repère, texte complet au survol et mention accessible, seulement avec un commentaire', async () => {
+        api.fetchWindow.mockResolvedValue(withComment());
+        await mount();
+        expect(mark(101)).not.toBeNull();
+        expect(bar(101).title).toContain(`\nCommentaire : ${TEXT}`);
+        expect(bar(101).querySelector('.sr-only').textContent).toContain(', avec un commentaire');
+        expect(bar(101).querySelector('b')).toBeNull();
+        expect(mark(100)).toBeNull();
+        expect(bar(100).title).not.toContain('Commentaire');
+        expect(bar(100).querySelector('.sr-only').textContent).not.toContain('commentaire');
+    });
+
+    it('champ multiligne facultatif, prérempli ; l’enregistrement met le repère à jour', async () => {
+        await mount();
+        await open();
+        expect(textarea().value).toBe('');
+        expect(textarea().required).toBe(false);
+        expect(textarea().maxLength).toBe(500);
+        type(textarea(), TEXT);
+        await nextTick();
+        expect(dialog().querySelector('.planning-dialog__comment .aide').textContent).toContain(`${TEXT.length} saisis`);
+
+        api.updateOperation.mockResolvedValueOnce({ ...withComment().operations[1], version: 2 });
+        await submit();
+        expect(api.updateOperation.mock.calls[0][2].comment).toBe(TEXT);
+        expect(dialog()).toBeNull();
+        expect(mark(101)).not.toBeNull();
+
+        await open();
+        expect(textarea().value).toBe(TEXT);
+        type(textarea(), '');
+        api.updateOperation.mockResolvedValueOnce({ ...withComment(null).operations[1], version: 3 });
+        await submit();
+        expect(api.updateOperation.mock.lastCall[2].comment).toBe('');
+        expect(mark(101)).toBeNull();
+    });
+
+    it('refus du serveur (422) affiché sous le champ, saisie conservée', async () => {
+        await mount();
+        await open();
+        type(textarea(), 'Trop long');
+        const message = 'Le texte de commentaire ne peut contenir plus de 500 caractères.';
+        api.updateOperation.mockRejectedValue(apiError('validation', 'La saisie est invalide.', { errors: { comment: message } }));
+        await submit();
+        const error = dialog().querySelector('.planning-dialog__comment .erreur-champ');
+        expect(error.textContent).toContain(message);
+        expect(textarea().getAttribute('aria-describedby')).toContain(error.id);
+        expect(textarea().getAttribute('aria-invalid')).toBe('true');
+        expect(textarea().value).toBe('Trop long');
+        expect(dialog().querySelector('.planning-dialog__alert')).toBeNull();
+    });
+
+    it('modification simultanée : saisie conservée à côté du commentaire enregistré', async () => {
+        await mount();
+        await open();
+        type(textarea(), 'Ma saisie');
+        api.updateOperation.mockRejectedValueOnce(
+            apiError('conflict', 'Modifiée.', { code: 'stale', operation: { ...withComment().operations[1], version: 5 } }),
+        );
+        await submit();
+        expect(textarea().value).toBe('Ma saisie');
+        expect(dialog().querySelector('[data-conflict="comment"]').textContent).toBe(TEXT);
+    });
+
+    it('déplacer la barre n’envoie pas le commentaire', async () => {
+        api.fetchWindow.mockResolvedValue(withComment());
+        await mount();
+        api.updateOperation.mockResolvedValue({ ...withComment().operations[1], start: START + 6, end: START + 10, version: 2 });
+        await gesture(bar(101), { x: 250, y: 10 }, { x: 270, y: 10 });
+        expect(api.updateOperation).toHaveBeenCalledTimes(1);
+        expect(api.updateOperation.mock.calls[0][2]).not.toHaveProperty('comment');
+        expect(mark(101)).not.toBeNull();
     });
 });
 
@@ -600,6 +694,7 @@ describe('Modifications simultanées (D-10, LD8)', () => {
             end: START + 10,
             people: [],
             machines: [],
+            comment: '',
         });
         expect(dialog()).toBeNull();
     });

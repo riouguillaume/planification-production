@@ -75,7 +75,7 @@ class PlanningWindowTest extends TestCase
                 ],
                 'operations' => [
                     ['id' => $operation->id, 'manufacturing_order_id' => $order->id, 'operation_type_id' => $type->id,
-                        'start' => self::MONDAY - 2, 'end' => self::MONDAY + 8, 'version' => 1,
+                        'start' => self::MONDAY - 2, 'end' => self::MONDAY + 8, 'comment' => null, 'version' => 1,
                         'people' => [$durand->id, $martin->id], 'machines' => [$lathe->id]],
                 ],
                 // Toutes les ressources, affectées ou non, triées (lot E, § 2).

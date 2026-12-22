@@ -1292,6 +1292,23 @@
     }
 
     /*
+     * Commentaire (LG2) : coin replié en haut à droite, de la couleur du
+     * texte de la barre (contraste déjà vérifié pour chaque type). Ne reçoit
+     * pas le pointeur : la poignée d'étirement reste saisissable dessous.
+     */
+    .planning-bar__comment {
+        position: absolute;
+        top: 0;
+        right: 0;
+        z-index: 2;
+        width: 0.5rem;
+        height: 0.5rem;
+        background-color: currentColor;
+        clip-path: polygon(0 0, 100% 0, 100% 100%);
+        pointer-events: none;
+    }
+
+    /*
      * Édition des opérations (lot D). Barre focalisable (LD5, LD6) ;
      * poignées de bord pour l'étirement (LD3), cachées si le bord est hors
      * de la période affichée ; touch-action: none sur la barre et les
@@ -1584,6 +1601,20 @@
 
     .planning-dialog__assignments {
         margin-top: 1rem;
+    }
+
+    .planning-dialog__comment {
+        margin-top: 1rem;
+    }
+
+    .planning-dialog__comment textarea {
+        min-height: 5rem;
+        resize: vertical;
+    }
+
+    /* Sauts de ligne du commentaire conservés. */
+    .planning-dialog__value--lines {
+        white-space: pre-line;
     }
 
     .planning-dialog__entry {

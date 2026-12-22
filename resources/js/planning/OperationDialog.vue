@@ -5,8 +5,9 @@
  * recréer), période modifiable par une date et un créneau pour le début et
  * pour la fin (alternative au clavier de l'étirement et du déplacement),
  * affectations par deux champs à liste déroulante (AssignmentList,
- * « Personnes » et « Machines »), bouton « Supprimer… » (LD6). Un seul bouton
- * « Enregistrer » envoie la période et les affectations.
+ * « Personnes » et « Machines »), commentaire libre facultatif sur plusieurs
+ * lignes (LG1), bouton « Supprimer… » (LD6). Un seul bouton « Enregistrer »
+ * envoie la période, les affectations et le commentaire.
  *
  * La fin saisie est la dernière demi-journée incluse ; elle est convertie
  * en fin exclusive (convention de time.js) avant l'envoi. Les règles (fin
@@ -15,7 +16,7 @@
  * les listes.
  *
  * Refus pour modification concurrente (LD8, LE2, comme C-26) : la saisie
- * (période et affectations) reste dans les champs, à côté des valeurs
+ * (période, affectations, commentaire) reste dans les champs, à côté des valeurs
  * enregistrées entre-temps (prop conflict, noms lisibles) ; le parent a mis
  * à jour la version.
  *
@@ -33,6 +34,7 @@ import ModalDialog from './ModalDialog.vue';
 import FieldError from './FieldError.vue';
 import AssignmentList from './AssignmentList.vue';
 import { busyResourceIds, machineLabel, personLabel } from './resources.js';
+import { COMMENT_MAX_LENGTH } from './comments.js';
 import { indexFromIsoDate, isoDateOf, periodLabel, slotOf } from './time.js';
 
 const props = defineProps({
@@ -58,6 +60,7 @@ const endDate = ref(isoDateOf(props.operation.end - 1));
 const endSlot = ref(String(slotOf(props.operation.end - 1)));
 const selectedPeople = ref([...(props.operation.people ?? [])]);
 const selectedMachines = ref([...(props.operation.machines ?? [])]);
+const comment = ref(props.operation.comment ?? '');
 
 const id = useId();
 const typeName = computed(() => props.type?.name ?? 'Type inconnu');
@@ -113,6 +116,7 @@ function submit() {
         end,
         people: [...selectedPeople.value],
         machines: [...selectedMachines.value],
+        comment: comment.value,
     });
 }
 </script>
@@ -216,6 +220,23 @@ function submit() {
                                 :disabled="saving"
                             />
                         </div>
+
+                        <div class="planning-dialog__comment">
+                            <label :for="`${id}-comment`" class="libelle">Commentaire</label>
+                            <p :id="`${id}-comment-aide`" class="aide">
+                                Facultatif, {{ COMMENT_MAX_LENGTH }} caractères au maximum ({{ comment.length }} saisis).
+                            </p>
+                            <textarea
+                                :id="`${id}-comment`"
+                                v-model="comment"
+                                class="champ"
+                                rows="3"
+                                :maxlength="COMMENT_MAX_LENGTH"
+                                :aria-invalid="errors.comment ? 'true' : null"
+                                :aria-describedby="[`${id}-comment-aide`, describedBy('comment')].filter(Boolean).join(' ')"
+                            ></textarea>
+                            <FieldError v-if="errors.comment" :id="`${id}-comment-erreur`" :message="errors.comment" />
+                        </div>
                     </div>
 
                     <section v-if="conflict" class="planning-dialog__current" :aria-labelledby="`${id}-current`">
@@ -227,6 +248,8 @@ function submit() {
                             <dd class="planning-dialog__value" data-conflict="people">{{ conflictPeople }}</dd>
                             <dt>Machines</dt>
                             <dd class="planning-dialog__value" data-conflict="machines">{{ conflictMachines }}</dd>
+                            <dt>Commentaire</dt>
+                            <dd class="planning-dialog__value planning-dialog__value--lines" data-conflict="comment">{{ conflict.comment || 'Aucun' }}</dd>
                         </dl>
                         <p class="aide">Corrigez votre saisie si besoin, puis enregistrez de nouveau.</p>
                     </section>
