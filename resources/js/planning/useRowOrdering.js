@@ -15,7 +15,8 @@
  * ordre qui n'est pas celui enregistré. « Rétablir le tri par numéro » reste
  * alors possible et retire le tri personnel. Un tri choisi qui coïncide avec
  * l'ordre enregistré ne bloque rien, mais un déplacement réussi le retire :
- * sinon la ligne reviendrait aussitôt à sa place.
+ * sinon la ligne reviendrait aussitôt à sa place. Un tri choisi pendant
+ * l'enregistrement, ou dans un autre onglet, est conservé.
  *
  * Glisser d'une ligne (C-21) par Pointer Events : le pointeur est capturé
  * par la poignée ; la ligne visée et la moitié survolée donnent l'ancre.
@@ -46,7 +47,9 @@ const SCROLL_STEP = 16;
  * @param {import('vue').ComputedRef<Array>} options.rows       lignes affichées
  * @param {import('vue').ComputedRef<boolean>} options.searchActive
  * @param {import('vue').ComputedRef<boolean>} options.sortActive  tri personnel (useOrderSort.js)
- * @param {() => void} options.clearSort
+ * @param {import('vue').ComputedRef<'asc'|'desc'|null>} options.chosenSort  sens choisi dans cet onglet
+ * @param {() => void} options.clearSort    retour à l'ordre commun
+ * @param {() => void} options.releaseSort  retrait du tri après un déplacement
  * @param {import('vue').Ref<boolean>} options.loading
  * @param {import('vue').Ref<HTMLElement|null>} options.rowsList  liste des lignes
  * @param {import('vue').Ref<HTMLElement|null>} options.scroller  cadre de la frise
@@ -61,7 +64,9 @@ export function useRowOrdering({
     rows,
     searchActive,
     sortActive,
+    chosenSort,
     clearSort,
+    releaseSort,
     loading,
     rowsList,
     scroller,
@@ -124,14 +129,20 @@ export function useRowOrdering({
             return;
         }
 
+        const sortBefore = chosenSort.value;
         ordering.value = true;
         clearNotice();
 
         try {
             const positions = await moveOrder(props.ordersUrl, order, target);
-            clearSort();
+
+            if (sortBefore !== null && chosenSort.value === sortBefore) {
+                releaseSort();
+            }
+
             applyOrder(positions);
-            const rank = displayedRank(visibleIds.value, order.id);
+            // Tri choisi entre-temps : le rang affiché n'est pas celui de l'ordre commun.
+            const rank = sortActive.value ? null : displayedRank(visibleIds.value, order.id);
             announce(rank === null ? `OF ${order.number} déplacé.` : `OF ${order.number} déplacé en position ${rank}.`);
         } catch (error) {
             handleOrderError(error, order);

@@ -95,6 +95,7 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 ### Ordre des lignes
 
 - Lignes triées par numéro en **tri naturel** (valeur numérique, zéros de tête compris ; insensible à la casse et aux accents) ; ordre manuel commun à tous ; un bouton « Rétablir le tri par numéro », avec confirmation, s'applique à tous les OF (E2 quinquies, QC17, QC22, C-20, C-58). *Choix par défaut à valider : à valeur égale, le numéro sans zéro de tête d'abord.*
+- Tri personnel par l'en-tête « OF » (numéro croissant ou décroissant) : affichage de l'utilisateur seulement, mémorisé dans son navigateur, sans effet sur l'ordre commun ; réordonnancement impossible tant qu'il diffère de cet ordre (D-20).
 - Réordonner : glisser la ligne, ou boutons « monter » / « descendre » utilisables au clavier et au toucher, d'un cran parmi les lignes affichées (LC4, QC21).
 - Chaque action ne déplace qu'un OF par rapport à ses voisins dans l'ordre enregistré au moment de l'action ; si deux utilisateurs déplacent le même OF, le second l'emporte (QC23, C-25).
 - Un OF créé ou renuméroté (au sens de G6) va **en fin de liste** ; un changement de casse, d'espaces ou de description ne le déplace pas (QC15, QC16, LC10).

@@ -52,8 +52,8 @@ test('en-tête « OF » : ▲ puis ▼, en haut de liste, sans changer l’ordre
     expect(await saved(page)).toEqual(manual);
 
     // Réordonnancement expliqué, puis possible après le retour à l'ordre manuel.
-    const up = page.locator(`[data-order-id="${order.id}"] [data-move="down"]`);
-    await expect(up).toHaveAttribute('aria-disabled', 'true');
+    const down = page.locator(`[data-order-id="${order.id}"] [data-move="down"]`);
+    await expect(down).toHaveAttribute('aria-disabled', 'true');
     await expect(page.locator('.planning-strip__hint')).toBeVisible();
     await page.getByRole('button', { name: 'Autres actions' }).click();
     await expect(page.getByRole('button', { name: 'Rétablir le tri par numéro' })).toBeVisible();

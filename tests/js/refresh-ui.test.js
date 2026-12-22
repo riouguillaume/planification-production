@@ -106,6 +106,7 @@ beforeEach(() => {
 afterEach(() => {
     app?.unmount();
     root?.remove();
+    localStorage.clear();
     vi.useRealTimers();
 });
 
@@ -173,7 +174,6 @@ describe('Actualisation automatique (C-28, C-23)', () => {
         expect(passiveCalls()).toHaveLength(1);
         expect(numbers()).toEqual(['OF-1', 'OF-2', 'of-3', 'OF-10']);
         expect(header.dataset.direction).toBe('asc');
-        localStorage.clear();
     });
 
     it('conserve le défilement du cadre et le focus', async () => {

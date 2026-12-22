@@ -101,6 +101,7 @@ beforeEach(() => {
 afterEach(() => {
     app?.unmount();
     root?.remove();
+    vi.restoreAllMocks();
     localStorage.clear();
 });
 
@@ -440,7 +441,7 @@ describe('Tri personnel depuis l’en-tête « OF » (D-20)', () => {
 
     it('« Rétablir le tri par numéro » reste possible pendant le tri et le retire', async () => {
         manualOrder();
-        await mount();
+        await mount({ userId: '7' });
         await sortBy();
         await sortBy();
         expect(arrow()).toBe('▼');
@@ -452,6 +453,7 @@ describe('Tri personnel depuis l’en-tête « OF » (D-20)', () => {
         expect(api.resetOrder).toHaveBeenCalledTimes(1);
         expect(arrow()).toBe('▲');
         expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10']);
+        expect(localStorage).toHaveLength(0);
     });
 
     describe('tri mémorisé par utilisateur', () => {
@@ -512,6 +514,44 @@ describe('Tri personnel depuis l’en-tête « OF » (D-20)', () => {
             expect(localStorage).toHaveLength(0);
         });
 
+        it.each([
+            ['sans tri dans cet onglet', 0],
+            ['avec un tri identique à l’ordre partagé dans cet onglet', 2],
+        ])('déplacer une ligne n’efface pas un tri choisi dans un autre onglet, %s', async (_, clicks) => {
+            await mount({ userId: '7' });
+            for (let i = 0; i < clicks; i++) {
+                await sortBy();
+            }
+            localStorage.setItem('planning.order-sort.7', 'desc');
+            api.moveOrder.mockResolvedValue(positions([11, 10, 12, 13]));
+            moveButton('OF-2', 'down').click();
+            await flush();
+            expect(numbers()).toEqual(['of-3', 'OF-2', 'OF-10']);
+            expect(localStorage.getItem('planning.order-sort.7')).toBe('desc');
+        });
+
+        it.each([
+            ['sans tri au départ', 1],
+            ['avec un tri identique à l’ordre partagé au départ', 3],
+        ])('un tri choisi pendant l’enregistrement d’un déplacement est conservé, %s', async (_, clicks) => {
+            await mount({ userId: '7' });
+            for (let i = 1; i < clicks; i++) {
+                await sortBy();
+            }
+
+            const move = deferred();
+            api.moveOrder.mockReturnValue(move.promise);
+            moveButton('OF-2', 'down').click();
+            await sortBy();
+            expect(arrow()).toBe('▼');
+            move.resolve(positions([11, 10, 12, 13]));
+            await flush();
+            expect(arrow()).toBe('▼');
+            expect(numbers()).toEqual(['OF-10', 'of-3', 'OF-2']);
+            expect(localStorage.getItem('planning.order-sort.7')).toBe('desc');
+            expect(root.querySelector('[aria-live="polite"]').textContent).toContain('OF OF-2 déplacé.');
+        });
+
         it('valeur inconnue ignorée ; stockage refusé : le tri fonctionne sans être mémorisé', async () => {
             manualOrder();
             localStorage.setItem('planning.order-sort.7', 'autre');
@@ -521,13 +561,13 @@ describe('Tri personnel depuis l’en-tête « OF » (D-20)', () => {
             const refuse = () => {
                 throw new Error('refusé');
             };
-            const spies = ['getItem', 'setItem', 'removeItem'].map((name) =>
+            // Rétablis par afterEach, même si une assertion échoue.
+            ['getItem', 'setItem', 'removeItem'].forEach((name) =>
                 vi.spyOn(Storage.prototype, name).mockImplementation(refuse),
             );
             await reopen({ userId: '7' });
             await sortBy();
             expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10']);
-            spies.forEach((spy) => spy.mockRestore());
         });
     });
 });

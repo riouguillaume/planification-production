@@ -121,7 +121,7 @@ Prérequis : plus de 10 OF affichés, « OF terminés » décoché, recherche vi
 | 33 | Descendre le premier OF d'un cran (flèche de sa ligne), si l'en-tête n'affiche pas déjà ▲▼ | L'en-tête affiche ▲▼ en gris : l'ordre manuel ne suit pas les numéros | D-20 | |
 | 34 | Défiler vers le bas, cliquer l'en-tête « OF » | ▲, numéros croissants, liste revenue en haut | D-20 | |
 | 35 | Cliquer de nouveau | ▼, du plus récent au plus ancien | D-20 | |
-| 36 | Survoler une flèche ou la poignée d'une ligne, puis cliquer la flèche | « Revenez à l'ordre manuel (menu ⋮) pour réordonner les lignes » ; rien ne bouge | D-20 | |
+| 36 | Survoler une flèche ou la poignée d'une ligne, puis cliquer la flèche | « Revenez à l'ordre manuel (menu ⋮ de la barre d'outils) pour réordonner les lignes » ; rien ne bouge | D-20 | |
 | 37 | Pendant le tri, recharger la page (F5), puis attendre une actualisation automatique (60 s) | Le tri est conservé dans les deux cas | D-20 | |
 | 38 | Menu « ⋮ » de la barre d'outils, « Revenir à l'ordre manuel » | Ordre de l'étape 33 ; flèches de nouveau actives | D-20 | |
 | 39 | Recharger la page (F5) | Toujours l'ordre manuel : le retour a effacé le tri mémorisé | D-20 | |

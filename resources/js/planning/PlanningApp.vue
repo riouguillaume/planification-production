@@ -297,7 +297,7 @@ const filteredOrders = computed(() =>
 );
 
 // Tri personnel par numéro, depuis l'en-tête « OF », mémorisé par utilisateur (D-20).
-const { direction: sortDirection, sortChosen, sortActive, sortedOrders, toggleSort, clearSort } = useOrderSort(
+const { direction: sortDirection, chosenSort, sortActive, sortedOrders, toggleSort, clearSort, releaseSort } = useOrderSort(
     filteredOrders,
     props.userId,
 );
@@ -462,7 +462,9 @@ const {
     rows,
     searchActive,
     sortActive,
+    chosenSort,
     clearSort,
+    releaseSort,
     loading,
     rowsList,
     scroller,
@@ -630,7 +632,7 @@ onMounted(() => {
             :reset-blocked="orderingBlocked"
             :reorder-disabled="searchActive"
             :reorder-hint-id="reorderHintId"
-            :sorted="sortChosen"
+            :sorted="chosenSort !== null"
             :last-refresh="lastRefresh"
             :refresh-failed="refreshFailed"
             @refresh="refreshNow"

@@ -13,7 +13,7 @@
 export const REORDER_DISABLED_HINT = 'Effacez la recherche pour réordonner les lignes';
 
 /** Même explication pendant un tri personnel (D-20). */
-export const REORDER_SORTED_HINT = "Revenez à l'ordre manuel (menu ⋮) pour réordonner les lignes";
+export const REORDER_SORTED_HINT = "Revenez à l'ordre manuel (menu ⋮ de la barre d'outils) pour réordonner les lignes";
 
 /** Suites de chiffres et de non-chiffres d'un numéro, sans casse ni accents. */
 function numberParts(number) {
@@ -25,7 +25,9 @@ const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 /*
  * Tri naturel (C-20, C-58), mêmes règles que le serveur
  * (ManufacturingOrderPositions::compareNumbers) : valeur numérique des
- * suites de chiffres, puis le moins de zéros de tête à valeur égale.
+ * suites de chiffres, puis le moins de zéros de tête à valeur égale. Seul
+ * écart : le serveur convertit aussi les lettres sans décomposition (« œ » en
+ * « oe »), absentes des numéros d'Altior.
  */
 function compareParts(first, second) {
     let zeros = 0;

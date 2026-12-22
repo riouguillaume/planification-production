@@ -8,7 +8,7 @@
  * `direction` est le sens montré par la flèche : celui choisi ou, sans choix,
  * celui de l'ordre enregistré s'il suit déjà les numéros.
  *
- * `sortChosen` : un sens est mémorisé. `sortActive` : ce sens diffère de
+ * `chosenSort` : sens choisi, ou null. `sortActive` : ce sens diffère de
  * l'ordre enregistré, le réordonnancement est donc impossible. Quand les deux
  * ordres coïncident, le choix est gardé (un collègue peut déplacer une ligne
  * ensuite) mais le réordonnancement reste possible ; il retire alors le tri
@@ -35,9 +35,9 @@ export function useOrderSort(orders, userId = '') {
         () => DIRECTIONS.find((direction) => sameOrder(orders.value, sortByNumber(orders.value, direction))) ?? null,
     );
     const direction = computed(() => sort.value ?? savedDirection.value);
-    const sortChosen = computed(() => sort.value !== null);
+    const chosenSort = computed(() => sort.value);
     const sortedOrders = computed(() => (sort.value ? sortByNumber(orders.value, sort.value) : orders.value));
-    const sortActive = computed(() => sortChosen.value && !sameOrder(orders.value, sortedOrders.value));
+    const sortActive = computed(() => sort.value !== null && !sameOrder(orders.value, sortedOrders.value));
 
     function setSort(value) {
         sort.value = value;
@@ -55,5 +55,17 @@ export function useOrderSort(orders, userId = '') {
         setSort(null);
     }
 
-    return { direction, sortChosen, sortActive, sortedOrders, toggleSort, clearSort };
+    /*
+     * Retrait après un déplacement : la préférence n'est effacée que si elle
+     * est encore celle de cet onglet, pas si un autre onglet l'a changée.
+     */
+    function releaseSort() {
+        if (readPreference(PREFERENCE, userId) === sort.value) {
+            clearSort();
+        } else {
+            sort.value = null;
+        }
+    }
+
+    return { direction, chosenSort, sortActive, sortedOrders, toggleSort, clearSort, releaseSort };
 }
