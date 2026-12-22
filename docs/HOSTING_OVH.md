@@ -40,6 +40,7 @@ Dernière mise à jour : 2026-12-21. Audit **presque complet** (voir « Inconnu 
 - Version de MySQL proposée pour les bases incluses (visible à la création d'une base)
 - Sites déclarés dans « Mes sites » et domaine ou sous-domaine cible de l'application
 - Rétention des sauvegardes de fichiers et de base
+- Extensions PHP `zip` et `xmlreader`, `upload_max_filesize` et `post_max_size` : nécessaires à l'import Altior (ADR 0012, 2 Mo au moins), à relever avant la mise en production
 - Limites des tâches planifiées (une durée maximale de 60 minutes est évoquée sur le forum OVHcloud, à confirmer dans la documentation officielle)
 
 ## Conséquences

@@ -70,8 +70,8 @@ Alimenter la liste des OF à partir d'un fichier `.xlsx` exporté de l'ERP Altio
 | # | Règle |
 |---|---|
 | R15 | **Aucun stockage du fichier** : le navigateur l'envoie pour l'aperçu, puis de nouveau à la confirmation. Le serveur le lit depuis le dossier temporaire de PHP, hors de la racine web, supprimé à la fin de chaque requête, et vérifie qu'il s'agit du même fichier. Aucun reliquat en cas d'abandon, aucune purge à prévoir **[défaut]**. |
-| R16 | Contrôles côté serveur : extension `.xlsx`, contenu réellement au format attendu, absence de macros (y compris dans un `.xlsm` renommé), 2 Mo et 2 000 lignes au plus **[défaut]**. |
-| R17 | Protection contre les fichiers piégés : taille décompressée plafonnée, entités XML externes interdites, aucun lien externe suivi. |
+| R16 | Contrôles côté serveur : extension `.xlsx`, contenu réellement au format attendu, absence de macros (y compris dans un `.xlsm` renommé), 2 Mo et 500 lignes au plus **[défaut]** (2 000 à l'origine ; abaissé le 2026-12-22 à la demande de l'utilisateur d'une limite cohérente avec 80 OF). |
+| R17 | Protection contre les fichiers piégés : taille décompressée (10 Mo) et ratio de compression (100) plafonnés, nombre de cellules lues plafonné (20 000, vides comprises), 32 767 caractères par cellule, `DOCTYPE` et entités XML interdits, aucun lien externe suivi. Détail : ADR 0012. |
 | R18 | Au plus 10 envois par minute et par utilisateur **[défaut]**. |
 | R19 | Une seule entrée de journal par import, « OF importés » : auteur, date, nombres d'OF créés, mis à jour et inchangés, et de lignes ignorées. Ni numéro, ni client, ni nom de fichier **[défaut]**. Conséquence : le journal ne permet pas de retrouver la valeur qu'un import a remplacée. |
 | R20 | Aperçu et import abandonné ou refusé : non journalisés (QA14). Import sans aucun changement : non journalisé **[défaut]**. |
@@ -89,7 +89,7 @@ Alimenter la liste des OF à partir d'un fichier `.xlsx` exporté de l'ERP Altio
 | Q1 | Qui peut importer ? | **Administrateurs et super administrateurs** seulement : l'import modifie de nombreux OF d'un coup, sans annulation. Bouton masqué pour le rôle utilisateur, et refus côté serveur. Dérogation à G1, limitée à l'import. |
 | Q2 | Cellule Client, Délai ou Désignation vide pour un OF existant | La valeur actuelle est **gardée**. |
 | Q3 | Délai vide sur un nouvel OF | L'OF est **créé sans délai** ; seule une date présente mais illisible fait ignorer la ligne. |
-| Q4 | Doublon dans le fichier | La **première ligne** est gardée ; les suivantes sont ignorées et listées. |
+| Q4 | Doublon dans le fichier | La **première ligne** est gardée ; les suivantes sont ignorées et listées. Précision du lot 2 **[défaut, à valider]** : « première » s'entend de la première ligne exploitable ; si elle est elle-même ignorée (date illisible, par exemple), la suivante est reprise. |
 | Q5 | Recherche sur le client | **Oui** ; révise QC35 et QC43, limitées au numéro et à la description. |
 | Q6 | Volume et OF clos | Environ **30 OF, 80 au maximum** (cohérent avec QC24). L'export contiendra de préférence les seuls OF ouverts. L'import ne change jamais l'état terminé ou ouvert (R11). |
 | Q7 | Affichage du client et du délai | **Option A** de la section 5. Un repère visuel « délai dépassé ou proche » est souhaité **plus tard**, pas dans cette version. |
@@ -153,4 +153,4 @@ Dans les trois cas, la fenêtre de l'OF présente les deux champs, date complèt
 | 2 | Lecture et contrôle du fichier, aperçu, bouton « Importer » (aucune écriture) | Aperçu d'un export réel |
 | 3 | Confirmation, écriture, journal, revue de code et audit de sécurité | Import complet, puis réimport |
 
-Le choix de la bibliothèque de lecture `.xlsx` (ou d'une lecture limitée écrite en interne) fera l'objet d'un ADR au début du lot 2, avec vérification de la compatibilité OVH (`HOSTING_OVH.md`). Les limites d'envoi et les extensions PHP `zip` et `xmlreader` restent à relever sur OVH ; en local, les extensions sont présentes et l'envoi est limité à 2 Mo.
+Lecture `.xlsx` : lecteur interne limité, ADR 0012. Les limites d'envoi et les extensions PHP `zip` et `xmlreader` restent à relever sur OVH ; en local, les extensions sont présentes et l'envoi est limité à 2 Mo.

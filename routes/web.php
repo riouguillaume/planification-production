@@ -17,6 +17,7 @@ use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\InstallationController;
 use App\Http\Controllers\Planning\ManufacturingOrderCompletionController;
 use App\Http\Controllers\Planning\ManufacturingOrderController;
+use App\Http\Controllers\Planning\ManufacturingOrderImportPreviewController;
 use App\Http\Controllers\Planning\ManufacturingOrderPositionController;
 use App\Http\Controllers\Planning\ManufacturingOrderSortingController;
 use App\Http\Controllers\Planning\OperationController;
@@ -113,6 +114,13 @@ Route::middleware('auth')->group(function () {
                 ->missing($missingOrder)
                 ->name('orders.reopen');
         });
+
+        // Import des OF depuis un export Altior (spécification 003) :
+        // administrateurs seulement (ManufacturingOrderPolicy, Q1), 10 envois
+        // par minute et par utilisateur (R18). L'aperçu n'écrit rien (I6).
+        Route::post('/manufacturing-orders/import/preview', ManufacturingOrderImportPreviewController::class)
+            ->middleware('throttle:planning-imports')
+            ->name('orders.import.preview');
 
         // Ordre manuel des lignes (E2 quinquies, C-21 à C-25 ; conception,
         // § 2.3 et § 3.3) : déplacement d'un OF par rapport à une ancre et

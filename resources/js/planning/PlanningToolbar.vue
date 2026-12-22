@@ -6,6 +6,7 @@
  * - titre « Planification » (h1 de la page : le gabarit ne l'affiche pas sur
  *   cette page) ;
  * - « Nouvel OF » (C-13, LC3), bouton principal compact ;
+ * - « Importer » (003, I3), pour les administrateurs seulement (Q1) ;
  * - navigation par semaine sans borne (C-5) : flèche précédente,
  *   « Aujourd'hui », flèche suivante ; période en texte court, complète
  *   pour les lecteurs d'écran et en info-bulle (C-7) ;
@@ -30,6 +31,8 @@ const props = defineProps({
     windowEnd: { type: Number, required: true },
     showCompleted: { type: Boolean, required: true },
     busy: { type: Boolean, default: false },
+    // Bouton « Importer » affiché seulement si l'URL d'aperçu est fournie.
+    canImport: { type: Boolean, default: false },
     // Menu « ⋮ » affiché seulement si l'URL de rétablissement est fournie.
     canResetOrder: { type: Boolean, default: false },
     // Requête d'ordre en cours ou réordonnancement interdit : clic ignoré.
@@ -41,7 +44,7 @@ const props = defineProps({
     refreshFailed: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['previous', 'next', 'today', 'update:showCompleted', 'create', 'reset-order', 'refresh']);
+const emit = defineEmits(['previous', 'next', 'today', 'update:showCompleted', 'create', 'import', 'reset-order', 'refresh']);
 
 const REFRESH_FAILED = 'Actualisation automatique impossible ; nouvelle tentative dans une minute.';
 
@@ -74,6 +77,9 @@ const shortPeriod = computed(() => shortWindowLabel(props.windowStart, props.win
                 <path d="M12 5v14M5 12h14" />
             </svg>
             Nouvel OF
+        </button>
+        <button v-if="canImport" type="button" class="bouton bouton-secondaire bouton-compact" @click="emit('import')">
+            Importer
         </button>
 
         <div class="planning-toolbar__nav" role="group" aria-label="Navigation dans le temps">

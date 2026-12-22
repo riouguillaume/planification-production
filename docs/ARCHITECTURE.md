@@ -21,8 +21,9 @@ Stack et justification : `TECH_STACK.md` et ADR 0003.
 | `app/Providers` | Fournisseurs de services | `AppServiceProvider` par défaut |
 | `app/Actions/Accounts`, `app/Actions/Auth`, `app/Actions/Fortify` | Logique métier : une action par opération (créer, activer, désactiver, réactiver, changer de rôle, réinitialiser le TOTP, fermer les sessions, anonymiser…) | Réutilisées par les contrôleurs et les commandes |
 | `app/Services` | Services transverses : `AuditLogger`, limiteurs (`LoginRateLimiter`, `TwoFactorAccountRateLimiter`), `InstallationAccess`, `DeferredNotifier` | |
+| `app/Services/Altior` | Import des OF (spécification 003, ADR 0012) : `XlsxArchive` (contrôles du fichier), `XlsxSheetReader` (cellules), `AltiorExport` (lignes de l'export), `ManufacturingOrderImportPlan` (rapprochement avec les OF, sans écriture) | |
 | `app/Enums` | `Role`, `AuditEvent` | |
-| `app/Policies` | `UserPolicy`, `AuditLogPolicy` (ADR 0007) | |
+| `app/Policies` | `UserPolicy`, `AuditLogPolicy` (ADR 0007), `ManufacturingOrderPolicy` (import, 003-Q1) | |
 | `app/Http/Middleware` | `SecurityHeaders` (global), `EnsureAccountIsActive`, `EnforceTwoFactor` (groupe web, refus par défaut) | |
 | `app/Http/Responses` | Réponses Fortify propres au projet (connexion, mot de passe oublié et nouveau mot de passe à réponse unique) | |
 | `app/Console/Commands` | `app:create-super-admin`, `app:reset-two-factor`, `app:anonymize-deactivated-accounts`, `app:daily-maintenance` | |
@@ -111,6 +112,7 @@ Routes (groupe `auth`, préfixe `/planning`, nom `planning.*`, tous les rôles, 
 | `POST` / `DELETE /planning/manufacturing-orders/{id}/completion` | `planning.orders.complete` / `.reopen` | Terminer / rouvrir | idem |
 | `PUT /planning/manufacturing-orders/{id}/position` | `planning.orders.move` | Déplacer par rapport à une ancre | `planning-order-writes` (300/min) |
 | `POST /planning/order/reset` | `planning.order.reset` | Rétablir le tri par numéro | idem |
+| `POST /planning/manufacturing-orders/import/preview` | `planning.orders.import.preview` | Aperçu d'un import Altior, sans écriture | administrateurs, `planning-imports`, 10/min |
 
 L'adresse `/` (`home`) redirige un utilisateur connecté vers `/planning` (LC15) ; l'ancienne page d'accueil (`DashboardController`, `dashboard.blade.php`) est supprimée. Les trois limiteurs d'écriture (`settings-writes`, `planning-of-writes`, `planning-order-writes`) sont déclarés dans `AppServiceProvider`, chacun avec son compteur par utilisateur et un message de dépassement commun. Erreurs JSON en français : 422 (validation), 409 `stale` / `order_changed`, 404 `missing`, 429, 401 / 419.
 

@@ -31,6 +31,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 - Tests en navigateur avec Playwright et le Chrome installé (ADR 0011, à confirmer), script `npm run test:e2e`, base dédiée `planification_e2e`.
 - Planification, lot E (dans `main` depuis le 2026-12-22) : affectation de personnes et de machines aux opérations (étiquettes et liste déroulante filtrable, clavier et tactile) ; tableau des ressources en consultation sous la frise ; repère de double affectation, sans blocage ; suppression refusée d'une ressource affectée ; affectations journalisées.
 - Import Altior, lot 1 (branche `feat/import-altior`, non fusionnée) : client et délai (date de livraison) d'un OF, facultatifs, saisis dans la fenêtre de l'OF ; délai affiché à côté du numéro ; recherche étendue au client.
+- Import Altior, lot 2 (branche `feat/import-altior`, non fusionnée) : bouton « Importer » réservé aux administrateurs ; lecture et contrôle d'un export `.xlsx` ; aperçu des OF à créer, à mettre à jour et inchangés, et des lignes ignorées avec leur raison. Aucune écriture à ce stade.
 - Tests JavaScript avec Vitest et jsdom (ADR 0010), script `npm test`.
 
 ### Sécurité

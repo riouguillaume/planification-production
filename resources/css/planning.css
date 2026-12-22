@@ -1241,6 +1241,7 @@
      * bornée à la fenêtre du navigateur (utilisable à 1024 × 768). Titre,
      * résumé et boutons restent visibles ; la zone de saisie défile.
      */
+    .planning-dialog--import[open],
     .planning-dialog--operation[open] {
         display: flex;
         flex-direction: column;
@@ -1267,8 +1268,78 @@
         margin: -0.25rem;
     }
 
+    .planning-dialog--import .planning-dialog__actions,
     .planning-dialog--operation .planning-dialog__actions {
         flex: none;
+        margin-top: 1rem;
+    }
+
+    /* Import Altior (003) : aperçu. */
+    .planning-dialog--import input[type='file']::file-selector-button {
+        margin-right: 0.75rem;
+        padding: 0 0.75rem;
+        border: 1px solid var(--color-bordure);
+        border-radius: var(--radius-champ);
+        background-color: var(--color-fond-page);
+        color: var(--color-texte);
+        cursor: pointer;
+    }
+
+    .planning-import__status:not(:empty) {
+        margin-top: 1rem;
+    }
+
+    .planning-import__title {
+        margin-top: 1.25rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .planning-import__counts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+        gap: 0.75rem;
+        margin-top: 0.75rem;
+    }
+
+    .planning-import__counts > div {
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--color-bordure);
+        border-radius: var(--radius-champ);
+    }
+
+    .planning-import__counts dt,
+    .planning-import__note {
+        font-size: 0.875rem;
+        color: var(--color-texte-discret);
+    }
+
+    .planning-import__counts dd {
+        font-size: 1.5rem;
+        font-weight: 600;
+    }
+
+    .planning-import__ignored {
+        width: 100%;
+        margin-top: 1.25rem;
+        font-size: 0.875rem;
+        text-align: left;
+    }
+
+    .planning-import__ignored caption {
+        padding-bottom: 0.25rem;
+        font-weight: 600;
+        text-align: left;
+    }
+
+    .planning-import__ignored th,
+    .planning-import__ignored td {
+        padding: 0.375rem 0.5rem;
+        border-bottom: 1px solid var(--color-bordure);
+        overflow-wrap: anywhere;
+    }
+
+    .planning-import__note {
         margin-top: 1rem;
     }
 

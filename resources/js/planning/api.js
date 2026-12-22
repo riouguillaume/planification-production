@@ -74,6 +74,11 @@ export function toApiError(error) {
         return new ApiError('server', 'Le serveur a rencontré une erreur. Réessayez dans un instant.', status);
     }
 
+    if (status === 413) {
+        // Envoi supérieur à la limite de PHP : refusé avant l'application.
+        return new ApiError('client', 'Le fichier est trop volumineux.', status);
+    }
+
     if (status === 422) {
         return new ApiError('validation', serverMessage || 'La saisie est invalide.', status, {
             errors: firstErrors(body.errors),
@@ -139,6 +144,17 @@ export function fetchWindow(url, { start = null, completed = false } = {}) {
  */
 export const orderUrl = (ordersUrl, id) => `${ordersUrl}/${encodeURIComponent(id)}`;
 export const completionUrl = (ordersUrl, id) => `${orderUrl(ordersUrl, id)}/completion`;
+
+/**
+ * Aperçu d'un import Altior (spécification 003, I6) : rien n'est enregistré.
+ * Renvoie { created, updated, unchanged, ignored: [{ line, number, reason }] }.
+ */
+export function previewImport(url, file) {
+    const form = new FormData();
+    form.append('file', file);
+
+    return send(() => client.post(url, form));
+}
 
 /** Création : 201 { manufacturing_order } (placé en fin de liste par le serveur). */
 export async function createOrder(ordersUrl, { number, description, customer, delivery_date }) {

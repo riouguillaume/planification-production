@@ -42,6 +42,12 @@ class AppServiceProvider extends ServiceProvider
     public const PLANNING_OPERATION_WRITES_PER_MINUTE = 300;
 
     /**
+     * Limite technique des envois de fichier d'import des OF, par utilisateur
+     * (003, R18), indépendante des quatre autres.
+     */
+    public const PLANNING_IMPORTS_PER_MINUTE = 10;
+
+    /**
      * Register any application services.
      */
     public function register(): void
@@ -77,7 +83,9 @@ class AppServiceProvider extends ServiceProvider
      * - planning-order-writes : déplacement d'une ligne d'OF et
      *   rétablissement du tri (C-33), 300 par minute ;
      * - planning-operation-writes : création, modification et suppression
-     *   d'une opération (LD10, D-13), 300 par minute.
+     *   d'une opération (LD10, D-13), 300 par minute ;
+     * - planning-imports : envoi d'un fichier d'import (003, R18), 10 par
+     *   minute.
      */
     private function configureWriteLimiters(): void
     {
@@ -86,6 +94,7 @@ class AppServiceProvider extends ServiceProvider
             'planning-of-writes' => self::PLANNING_OF_WRITES_PER_MINUTE,
             'planning-order-writes' => self::PLANNING_ORDER_WRITES_PER_MINUTE,
             'planning-operation-writes' => self::PLANNING_OPERATION_WRITES_PER_MINUTE,
+            'planning-imports' => self::PLANNING_IMPORTS_PER_MINUTE,
         ];
 
         foreach ($limiters as $name => $perMinute) {

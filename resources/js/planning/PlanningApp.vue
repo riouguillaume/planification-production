@@ -60,6 +60,7 @@ import OrderDialog from './OrderDialog.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
 import OperationDialog from './OperationDialog.vue';
 import AddOperationDialog from './AddOperationDialog.vue';
+import ImportDialog from './ImportDialog.vue';
 import GestureTip from './GestureTip.vue';
 import ResourceTable from './ResourceTable.vue';
 
@@ -74,6 +75,8 @@ const props = defineProps({
     refreshUrl: { type: String, default: '' },
     // Actions sur les opérations (lot D) : data-operations-url. Absente : frise en lecture seule.
     operationsUrl: { type: String, default: '' },
+    // Aperçu d'un import Altior (003) : administrateurs seulement. Absente : bouton « Importer » masqué.
+    importPreviewUrl: { type: String, default: '' },
 });
 
 const data = ref(null);
@@ -385,6 +388,7 @@ const orderActions = useOrderActions({ props, data, root, reload, markMutated, h
 const {
     dialog,
     acting,
+    openDialog,
     closeDialog,
     restoreFocus,
     openCreate,
@@ -422,6 +426,12 @@ const {
     notifications,
     orderActions,
 });
+
+/* ---------- Import depuis Altior (spécification 003) ---------- */
+
+function importSessionExpired() {
+    window.location.assign(sessionExpiredUrl(props.loginUrl));
+}
 
 /* ---------- Édition des opérations (lot D) ---------- */
 
@@ -558,6 +568,7 @@ onMounted(() => {
             :window-end="data.window.end"
             :show-completed="showCompleted"
             :busy="loading"
+            :can-import="importPreviewUrl !== ''"
             :can-reset-order="orderResetUrl !== ''"
             :reset-blocked="orderingBlocked"
             :reorder-disabled="reorderDisabled"
@@ -570,6 +581,7 @@ onMounted(() => {
             @today="today"
             @update:show-completed="toggleCompleted"
             @create="openCreate"
+            @import="openDialog('import')"
             @reset-order="openReset"
         >
             <template #search>
@@ -772,6 +784,13 @@ onMounted(() => {
             :errors="dialog.errors"
             :message="dialog.message"
             @submit="editing.submitAddOperation"
+            @close="closeDialog"
+        />
+
+        <ImportDialog
+            v-if="dialog && dialog.kind === 'import'"
+            :preview-url="importPreviewUrl"
+            @session-expired="importSessionExpired"
             @close="closeDialog"
         />
 

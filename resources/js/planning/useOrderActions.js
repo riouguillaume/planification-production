@@ -31,7 +31,7 @@ const ORDER_FIELDS = ['number', 'description', 'customer', 'delivery_date'];
 export function useOrderActions({ props, data, root, reload, markMutated, hiddenBySearch, notifications }) {
     const { success, failure, clearNotice } = notifications;
 
-    // Fenêtre ouverte : { kind: 'create' | 'edit' | 'delete' | 'reset', order,
+    // Fenêtre ouverte : { kind: 'create' | 'edit' | 'delete' | 'reset' | 'import', order,
     // returnTo, saving, errors, message, conflict }.
     const dialog = ref(null);
     // Action sans fenêtre en cours (marquer terminé, rouvrir).
