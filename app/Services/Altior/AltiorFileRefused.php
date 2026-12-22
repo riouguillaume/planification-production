@@ -6,8 +6,8 @@ use RuntimeException;
 
 /**
  * Fichier d'import refusé en entier (spécification 003, R2, R16, R17). Le
- * message, en français, est montré à l'utilisateur : il ne contient jamais de
- * contenu du fichier.
+ * message, en français, est montré à l'utilisateur : il ne reprend du
+ * fichier qu'une référence d'OF, et n'est jamais consigné dans un journal.
  */
 class AltiorFileRefused extends RuntimeException
 {

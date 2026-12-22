@@ -30,7 +30,7 @@
          data-orders-url="{{ route('planning.orders.store') }}"
          data-order-reset-url="{{ route('planning.order.reset') }}"
          data-operations-url="{{ route('planning.operations.store') }}"
-         @can('import', App\Models\ManufacturingOrder::class) data-import-preview-url="{{ route('planning.orders.import.preview') }}" @endcan
+         @can('import', App\Models\ManufacturingOrder::class) data-import-preview-url="{{ route('planning.orders.import.preview') }}" data-import-url="{{ route('planning.orders.import') }}" @endcan
          data-login-url="{{ route('login') }}">
         <h1 class="titre-page">Planification</h1>
         <p class="text-sm">Chargement de la frise…</p>

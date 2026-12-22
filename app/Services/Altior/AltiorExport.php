@@ -30,8 +30,9 @@ final readonly class AltiorExport
     /**
      * @param  list<AltiorOrder>  $orders
      * @param  list<IgnoredLine>  $ignored
+     * @param  string  $fileHash  SHA-256 du fichier lu
      */
-    private function __construct(public array $orders, public array $ignored) {}
+    private function __construct(public array $orders, public array $ignored, public string $fileHash) {}
 
     /**
      * @throws AltiorFileRefused
@@ -101,7 +102,7 @@ final readonly class AltiorExport
             throw new AltiorFileRefused('Le fichier ne contient aucune ligne de données.');
         }
 
-        return new self($orders, $ignored);
+        return new self($orders, $ignored, (string) hash_file('sha256', $path));
     }
 
     /**

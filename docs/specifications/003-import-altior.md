@@ -63,7 +63,7 @@ Alimenter la liste des OF à partir d'un fichier `.xlsx` exporté de l'ERP Altio
 | R11 | L'import ne modifie **jamais** l'état terminé ou ouvert d'un OF : un OF terminé présent dans le fichier est mis à jour et reste terminé (Q6). |
 | R12 | OF créés placés en fin de liste (QC15), dans l'ordre du fichier **[défaut]**. L'ordre des autres lignes ne change pas. |
 | R13 | Tout ou rien : si une écriture échoue, aucun OF n'est créé ni modifié. Les lignes ignorées à l'aperçu ne bloquent pas les autres **[défaut]**. |
-| R14 | Si un OF concerné a changé entre l'aperçu et la confirmation, rien n'est écrit et un nouvel aperçu est présenté (même principe que G8) **[défaut]**. |
+| R14 | Si un OF concerné a changé entre l'aperçu et la confirmation, rien n'est écrit et un nouvel aperçu est présenté (même principe que G8) **[défaut]**. « Concerné » : tout OF présent dans le fichier, même inchangé. |
 
 ### Sécurité et journal
 
@@ -89,7 +89,7 @@ Alimenter la liste des OF à partir d'un fichier `.xlsx` exporté de l'ERP Altio
 | Q1 | Qui peut importer ? | **Administrateurs et super administrateurs** seulement : l'import modifie de nombreux OF d'un coup, sans annulation. Bouton masqué pour le rôle utilisateur, et refus côté serveur. Dérogation à G1, limitée à l'import. |
 | Q2 | Cellule Client, Délai ou Désignation vide pour un OF existant | La valeur actuelle est **gardée**. |
 | Q3 | Délai vide sur un nouvel OF | L'OF est **créé sans délai** ; seule une date présente mais illisible fait ignorer la ligne. |
-| Q4 | Doublon dans le fichier | La **première ligne** est gardée ; les suivantes sont ignorées et listées. Précision du lot 2 **[défaut, à valider]** : « première » s'entend de la première ligne exploitable ; si elle est elle-même ignorée (date illisible, par exemple), la suivante est reprise. |
+| Q4 | Doublon dans le fichier | La **première ligne** est gardée ; les suivantes sont ignorées et listées. « Première » s'entend de la première ligne exploitable (validé le 2026-12-22) : si la première est elle-même ignorée (date illisible, par exemple), la suivante est importée, et la ligne ignorée reste listée avec sa raison. |
 | Q5 | Recherche sur le client | **Oui** ; révise QC35 et QC43, limitées au numéro et à la description. |
 | Q6 | Volume et OF clos | Environ **30 OF, 80 au maximum** (cohérent avec QC24). L'export contiendra de préférence les seuls OF ouverts. L'import ne change jamais l'état terminé ou ouvert (R11). |
 | Q7 | Affichage du client et du délai | **Option A** de la section 5. Un repère visuel « délai dépassé ou proche » est souhaité **plus tard**, pas dans cette version. |

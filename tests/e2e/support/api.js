@@ -32,6 +32,14 @@ export async function createOrder(page, number = uniqueNumber(), description = '
     return (await send(page, 'POST', '/planning/manufacturing-orders', { number, description })).manufacturing_order;
 }
 
+export async function updateOrder(page, order, changes) {
+    const { number, description, version } = order;
+
+    return (
+        await send(page, 'PUT', `/planning/manufacturing-orders/${order.id}`, { number, description, version, ...changes })
+    ).manufacturing_order;
+}
+
 export async function deleteOrder(page, order) {
     return send(page, 'DELETE', `/planning/manufacturing-orders/${order.id}`, { version: order.version });
 }

@@ -27,6 +27,11 @@ final class XlsxArchive
 
     private const MAX_ENTRIES = 1000;
 
+    private const MAX_DECLARATION_LENGTH = 200;
+
+    /** Attributs par balise : une balise d'Excel en porte une vingtaine au plus. */
+    private const MAX_ATTRIBUTES = 64;
+
     private const ZIP_SIGNATURE = "PK\x03\x04";
 
     /** Signature des anciens .xls et des classeurs protégés par mot de passe. */
@@ -147,16 +152,40 @@ final class XlsxArchive
         }
     }
 
+    /**
+     * Seule une déclaration XML courte et complète est admise : une
+     * déclaration démesurée pourrait cacher un autre encodage, et avec lui un
+     * DOCTYPE. Le lecteur impose aussi l'UTF-8 et refuse tout DOCTYPE.
+     */
     private static function safeXml(string $content): string
     {
-        $utf8 = mb_check_encoding($content, 'UTF-8') && ! str_contains($content, "\0");
-        $otherEncoding = preg_match('/^(?:\xEF\xBB\xBF)?\s*<\?xml[^>]*?encoding\s*=\s*["\'](?!utf-8["\'])/i', $content) === 1;
+        $start = str_starts_with($content, "\xEF\xBB\xBF") ? 3 : 0;
+        $declaration = substr($content, $start, self::MAX_DECLARATION_LENGTH);
+        $safeStart = str_starts_with($declaration, '<?xml')
+            ? preg_match('/^<\?xml\s[^<>?]*\?>/', $declaration, $matches) === 1
+                && preg_match('/encoding\s*=\s*["\'](?!utf-8["\'])/i', $matches[0]) === 0
+            : trim($content) !== '';
 
-        if (trim($content) === '' || ! $utf8 || $otherEncoding || stripos($content, '<!DOCTYPE') !== false) {
+        if (! $safeStart
+            || str_contains($content, "\0")
+            || ! mb_check_encoding($content, 'UTF-8')
+            || stripos($content, '<!DOCTYPE') !== false
+            || self::hasOversizedTag($content)) {
             throw AltiorFileRefused::unreadable();
         }
 
         return $content;
+    }
+
+    /**
+     * Balise aux attributs trop nombreux : leur lecture par libxml prend un
+     * temps proportionnel au carré de leur nombre. Un échec du motif vaut refus.
+     */
+    private static function hasOversizedTag(string $content): bool
+    {
+        $attribute = '\s++[^\s=<>]++\s*+=\s*+(?:"[^"<]*+"|\'[^\'<]*+\')';
+
+        return preg_match('/<[^\s<>\/!?]++(?:'.$attribute.'){'.(self::MAX_ATTRIBUTES + 1).'}/', $content) !== 0;
     }
 
     private static function macros(): AltiorFileRefused

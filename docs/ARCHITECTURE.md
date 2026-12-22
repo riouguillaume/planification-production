@@ -113,6 +113,7 @@ Routes (groupe `auth`, préfixe `/planning`, nom `planning.*`, tous les rôles, 
 | `PUT /planning/manufacturing-orders/{id}/position` | `planning.orders.move` | Déplacer par rapport à une ancre | `planning-order-writes` (300/min) |
 | `POST /planning/order/reset` | `planning.order.reset` | Rétablir le tri par numéro | idem |
 | `POST /planning/manufacturing-orders/import/preview` | `planning.orders.import.preview` | Aperçu d'un import Altior, sans écriture | administrateurs, `planning-imports`, 10/min |
+| `POST /planning/manufacturing-orders/import` | `planning.orders.import` | Import confirmé : même fichier et empreinte de l'aperçu ; tous les OF verrouillés, rapprochement refait, 409 `import_changed` avec un nouvel aperçu s'il diffère ; tout ou rien (`ImportManufacturingOrders`) | idem |
 
 L'adresse `/` (`home`) redirige un utilisateur connecté vers `/planning` (LC15) ; l'ancienne page d'accueil (`DashboardController`, `dashboard.blade.php`) est supprimée. Les trois limiteurs d'écriture (`settings-writes`, `planning-of-writes`, `planning-order-writes`) sont déclarés dans `AppServiceProvider`, chacun avec son compteur par utilisateur et un message de dépassement commun. Erreurs JSON en français : 422 (validation), 409 `stale` / `order_changed`, 404 `missing`, 429, 401 / 419.
 

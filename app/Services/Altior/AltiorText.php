@@ -12,13 +12,16 @@ final class AltiorText
 {
     /**
      * Clé de comparaison : casse, accents et tous les espaces ignorés, y
-     * compris à l'intérieur (R7). La ponctuation reste significative.
+     * compris à l'intérieur (R7). La ponctuation reste significative. « œ » et
+     * « ß » valent « oe » et « ss », comme dans la base (index UNIQUE).
      */
     public static function key(string $text): string
     {
         $decomposed = Normalizer::normalize($text, Normalizer::FORM_KD) ?: $text;
 
-        return mb_strtolower((string) preg_replace('/[\p{M}\p{Z}\p{C}]+/u', '', $decomposed));
+        $key = mb_strtolower((string) preg_replace('/[\p{M}\p{Z}\p{C}]+/u', '', $decomposed));
+
+        return strtr($key, ['œ' => 'oe', 'ß' => 'ss']);
     }
 
     /**

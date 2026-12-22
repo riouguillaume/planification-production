@@ -1296,6 +1296,10 @@
         cursor: pointer;
     }
 
+    .planning-dialog--import .planning-dialog__alert {
+        margin: 1rem 0 0;
+    }
+
     .planning-import__status:not(:empty) {
         margin-top: 1rem;
     }

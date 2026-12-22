@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-22 (fusion de la refonte visuelle et des lots D et E, après la session 007, Claude Code)
+Dernière mise à jour : 2026-12-22 (lot 3 de l'import Altior et menu fixe de la frise, Claude Code)
 
 ## Phase courante
 
@@ -58,7 +58,7 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 
 ## En cours
 
-- **Import des OF depuis Altior** : spécification 003 validée le 2026-12-22 ; **lot 1 (champs client et délai) développé, recette utilisateur en attente** : **719 tests PHP réussis (9063 assertions)**, Pint réussi, **265 tests Vitest**, **46 tests Playwright**, build réussi ; relecture faite (aucun bloquant, un constat important corrigé) ; migration appliquée en développement. **Lot 2 (lecture, contrôle du fichier, aperçu, aucune écriture) développé le 2026-12-22, recette utilisateur en attente** : lecteur interne (ADR 0012), relecture indépendante faite, constats bloquants et importants corrigés. Vérifié : **767 tests PHP réussis (9199 assertions)**, Pint réussi, **270 tests Vitest**, **66 tests Playwright**, build réussi ; export réel lu en entier (27 OF, aucune ligne ignorée). Lot 3 (écriture, journal, audit de sécurité) non commencé. Branche `feat/import-altior`.
+- **Import des OF depuis Altior** : spécification 003 validée le 2026-12-22 ; **lot 1 (champs client et délai) développé, recette utilisateur en attente** : **719 tests PHP réussis (9063 assertions)**, Pint réussi, **265 tests Vitest**, **46 tests Playwright**, build réussi ; relecture faite (aucun bloquant, un constat important corrigé) ; migration appliquée en développement. **Lot 2 (lecture, contrôle du fichier, aperçu, aucune écriture) développé le 2026-12-22, recette utilisateur en attente** : lecteur interne (ADR 0012), relecture indépendante faite, constats bloquants et importants corrigés. Vérifié : **767 tests PHP réussis (9199 assertions)**, Pint réussi, **270 tests Vitest**, **66 tests Playwright**, build réussi ; export réel lu en entier (27 OF, aucune ligne ignorée). **Lot 3 (confirmation, écriture, journal) développé le 2026-12-22, recette utilisateur en attente** : relecture indépendante et audit de sécurité faits, constats importants et moyens corrigés ; imports simultanés éprouvés (36 manches, aucune incohérence). Menu principal de la frise verrouillé en haut de page (même branche). Vérifié : **788 tests PHP réussis (9364 assertions)**, Pint réussi, **277 tests Vitest**, **72 tests Playwright**, build réussi. Non fait : tablette réelle, lecteur d'écran. Branche `feat/import-altior`, non fusionnée.
 - **Lot C** : recette utilisateur (reportée) (procédure : `sessions/2026-12-21-006-planification-consultation.md`) et validation des **24 choix par défaut** listés dans ce compte rendu.
 - Lot F à instruire.
 
@@ -107,7 +107,7 @@ Aucun.
 
 ## Prochaine action recommandée
 
-Priorité donnée par l'utilisateur le 2026-12-22 : développer les lots 1 à 3 de la spécification 003 (import Altior). Recettes en attente :
+Priorité donnée par l'utilisateur le 2026-12-22 : développer les lots 1 à 3 de la spécification 003 (import Altior) : fait, recette des trois lots en attente, puis fusion de `feat/import-altior` sur accord. Autres recettes en attente :
 
 1. Recette du lot C (procédure et 24 choix par défaut : `sessions/2026-12-21-006-planification-consultation.md`).
 2. Recette des lots D et E (procédure : `sessions/2026-12-22-007-planification-edition-affectations.md` ; choix marqués [défaut], sections 14 et 15 de `002-planification.md`), dont un essai sur tablette réelle, et recette de la refonte visuelle ; puis sort de `spike/frise`.

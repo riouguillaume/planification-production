@@ -6,6 +6,7 @@ import fixture from './fixtures/window.json';
 vi.mock('../../resources/js/planning/api.js', () => ({
     fetchWindow: vi.fn(),
     previewImport: vi.fn(),
+    importOrders: vi.fn(),
     sessionExpiredUrl: (url) => `${url}?session=expired`,
 }));
 
@@ -20,6 +21,7 @@ HTMLDialogElement.prototype.close ??= function close() {
 };
 
 const PREVIEW_URL = '/planning/manufacturing-orders/import/preview';
+const IMPORT_URL = '/planning/manufacturing-orders/import';
 let app;
 let root;
 
@@ -33,7 +35,7 @@ const dialog = () => root.querySelector('dialog');
 async function mount(importPreviewUrl = PREVIEW_URL) {
     root = document.createElement('div');
     document.body.appendChild(root);
-    app = createApp(PlanningApp, { windowUrl: '/w', ordersUrl: '/o', loginUrl: '/login', importPreviewUrl });
+    app = createApp(PlanningApp, { windowUrl: '/w', ordersUrl: '/o', loginUrl: '/login', importPreviewUrl, importUrl: IMPORT_URL });
     app.mount(root);
     await flush();
 }
@@ -84,13 +86,14 @@ describe('Import Altior : aperçu (003, lot 2)', () => {
         const file = workbook();
         await choose(file);
 
-        expect(api.previewImport).toHaveBeenCalledWith(PREVIEW_URL, file);
+        const [url, sent] = api.previewImport.mock.calls[0];
+        expect([url, sent.name, sent.size]).toEqual([PREVIEW_URL, file.name, file.size]);
         expect([...dialog().querySelectorAll('dd')].map((item) => item.textContent)).toEqual(['3', '2', '1', '1']);
         expect([...dialog().querySelectorAll('tbody td')].map((item) => item.textContent)).toEqual(['7', '—', 'Référence vide']);
-        expect(dialog().textContent).toContain('aucun OF n\'a été créé ni modifié');
+        expect(dialog().textContent).toContain("Rien n'est encore enregistré");
         expect(document.activeElement.textContent).toContain('Aperçu de export.xlsx');
 
-        button('Fermer').click();
+        button('Annuler').click();
         await flush();
         expect(dialog()).toBeNull();
         expect(document.activeElement).toBe(button('Importer'));
@@ -113,6 +116,108 @@ describe('Import Altior : aperçu (003, lot 2)', () => {
         await choose(workbook());
         expect(dialog().querySelector('.erreur-champ')).toBeNull();
         expect(dialog().querySelector('table')).toBeNull();
+        expect(dialog().textContent).toContain('Rien à importer');
+        expect(button("Confirmer l'import")).toBeUndefined();
+    });
+
+    const PREVIEW = { fingerprint: 'a', created: 2, updated: 1, unchanged: 1, ignored: [] };
+
+    async function previewed() {
+        await mount();
+        await openImport();
+        api.previewImport.mockResolvedValue(PREVIEW);
+        await choose(workbook());
+    }
+
+    it('confirme avec le même fichier et l’empreinte, puis ferme, annonce et recharge', async () => {
+        await previewed();
+        api.importOrders.mockResolvedValue({ created: 2, updated: 1, unchanged: 1, ignored: 0 });
+        button("Confirmer l'import").click();
+        await flush();
+
+        expect(api.importOrders).toHaveBeenCalledWith(IMPORT_URL, api.previewImport.mock.calls[0][1], 'a');
+        expect(dialog()).toBeNull();
+        expect(root.textContent).toContain('Import terminé : 2 OF créés, 1 mis à jour, 1 inchangé, 0 ligne ignorée.');
+        expect(api.fetchWindow).toHaveBeenCalledTimes(2);
+        expect(document.activeElement).toBe(button('Importer'));
+    });
+
+    it('trop de demandes : l’aperçu reste valable et le focus revient sur la confirmation', async () => {
+        await previewed();
+        api.importOrders.mockRejectedValueOnce(Object.assign(new Error('Patientez.'), { kind: 'throttled' }));
+        button("Confirmer l'import").click();
+        await flush();
+
+        expect(dialog().querySelector('[role=alert]').textContent).toBe('Patientez.');
+        expect(document.activeElement).toBe(button("Confirmer l'import"));
+    });
+
+    it('un fichier lent à lire ne remplace pas le fichier choisi ensuite', async () => {
+        await mount();
+        await openImport();
+        const slow = workbook('lent.xlsx');
+        let finishReading;
+        slow.arrayBuffer = () => new Promise((resolve) => (finishReading = resolve));
+        await choose(slow);
+        api.previewImport.mockResolvedValue(PREVIEW);
+        await choose(workbook('second.xlsx'));
+        finishReading(new ArrayBuffer(1));
+        await flush();
+
+        api.importOrders.mockResolvedValue({ created: 2, updated: 1, unchanged: 1, ignored: 0 });
+        button("Confirmer l'import").click();
+        await flush();
+        expect(api.previewImport).toHaveBeenCalledTimes(1);
+        expect(api.importOrders.mock.calls[0][1].name).toBe('second.xlsx');
+    });
+
+    it('un double clic n’envoie qu’un import, et la fenêtre ne se ferme pas pendant l’envoi', async () => {
+        await previewed();
+        api.importOrders.mockReturnValue(new Promise(() => {}));
+        const confirm = button("Confirmer l'import");
+        confirm.click();
+        confirm.click();
+        await flush();
+
+        expect(api.importOrders).toHaveBeenCalledTimes(1);
+        expect(confirm.disabled).toBe(true);
+        expect(button('Annuler').disabled).toBe(true);
+        dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+        await flush();
+        expect(dialog()).not.toBeNull();
+
+        // Fermeture imposée par le navigateur : la fenêtre est rouverte.
+        dialog().removeAttribute('open');
+        dialog().dispatchEvent(new Event('close'));
+        await flush();
+        expect(dialog().hasAttribute('open')).toBe(true);
+    });
+
+    it('I-12 : un changement entre-temps affiche le nouvel aperçu, à confirmer de nouveau', async () => {
+        await previewed();
+        api.importOrders.mockRejectedValueOnce(
+            Object.assign(new Error('Des OF ont changé.'), { kind: 'import_changed', preview: { ...PREVIEW, fingerprint: 'b', created: 7 } }),
+        );
+        button("Confirmer l'import").click();
+        await flush();
+
+        expect(dialog().querySelector('[role=alert]').textContent).toBe('Des OF ont changé.');
+        expect(dialog().querySelector('dd').textContent).toBe('7');
+
+        api.importOrders.mockResolvedValueOnce({ created: 7, updated: 1, unchanged: 1, ignored: 0 });
+        button("Confirmer l'import").click();
+        await flush();
+        expect(api.importOrders.mock.calls[1][2]).toBe('b');
+    });
+
+    it.each(['network', 'server'])('réponse perdue (%s) : l’aperçu est retiré et la vérification proposée', async (kind) => {
+        await previewed();
+        api.importOrders.mockRejectedValueOnce(Object.assign(new Error('x'), { kind }));
+        button("Confirmer l'import").click();
+        await flush();
+
+        expect(dialog().textContent).toContain('il a peut-être été enregistré');
+        expect(button("Confirmer l'import")).toBeUndefined();
     });
 
     it('R16 : un fichier de plus de 2 Mo n’est pas envoyé', async () => {

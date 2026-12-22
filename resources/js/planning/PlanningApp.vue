@@ -75,8 +75,9 @@ const props = defineProps({
     refreshUrl: { type: String, default: '' },
     // Actions sur les opérations (lot D) : data-operations-url. Absente : frise en lecture seule.
     operationsUrl: { type: String, default: '' },
-    // Aperçu d'un import Altior (003) : administrateurs seulement. Absente : bouton « Importer » masqué.
+    // Aperçu et confirmation d'un import Altior (003) : administrateurs seulement. Absentes : bouton « Importer » masqué.
     importPreviewUrl: { type: String, default: '' },
+    importUrl: { type: String, default: '' },
 });
 
 const data = ref(null);
@@ -428,6 +429,18 @@ const {
 });
 
 /* ---------- Import depuis Altior (spécification 003) ---------- */
+
+function imported({ created, updated, unchanged, ignored }) {
+    const count = (number, one, many) => `${number} ${number > 1 ? many : one}`;
+
+    markMutated();
+    closeDialog();
+    notifications.success(
+        `Import terminé : ${count(created, 'OF créé', 'OF créés')}, ${updated} mis à jour, ` +
+            `${count(unchanged, 'inchangé', 'inchangés')}, ${count(ignored, 'ligne ignorée', 'lignes ignorées')}.`,
+    );
+    reload();
+}
 
 function importSessionExpired() {
     window.location.assign(sessionExpiredUrl(props.loginUrl));
@@ -790,6 +803,8 @@ onMounted(() => {
         <ImportDialog
             v-if="dialog && dialog.kind === 'import'"
             :preview-url="importPreviewUrl"
+            :import-url="importUrl"
+            @imported="imported"
             @session-expired="importSessionExpired"
             @close="closeDialog"
         />

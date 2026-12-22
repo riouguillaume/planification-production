@@ -2,12 +2,13 @@
 
 ## À faire maintenant
 
-- [ ] **Import des OF depuis Altior** (spécification 003 validée) : lots 1 et 2 développés ; reste le lot 3, écriture et journal (branche `feat/import-altior`)
 - [ ] **Recette utilisateur du lot 1 de l'import** (champs client et délai, développé le 2026-12-22), dont un essai sur tablette réelle
-- [ ] **Recette utilisateur du lot 2 de l'import** (aperçu d'un export réel, sans écriture) et validation de la précision sur les doublons (003, Q4)
-- [ ] Lot 3 de l'import : l'appariement (R7) distingue « Œ » de « OE » et « ß » de « SS », que la comparaison de MySQL tient probablement pour égaux ; traiter ce cas avant l'écriture
+- [ ] **Recette utilisateur du lot 2 de l'import** (aperçu d'un export réel)
+- [ ] **Recette utilisateur du lot 3 de l'import** (import confirmé, puis réimport du même fichier : tout « inchangé »)
+- [ ] Menu fixe de la frise : à confirmer sur tablette réelle, barre d'adresse du navigateur visible
+- [ ] Audit du 2026-12-22, F2 : liste d'autorisation pour la saisie gardée en session par `ConfirmPassword` (`SECURITY.md`)
+- [ ] Fermeture, réouverture et suppression d'un OF : ajouter une relance en cas d'interblocage, comme les autres écritures (relecture du lot 3, supposé, non reproduit)
 - [ ] OVH : relever les extensions `zip` et `xmlreader` et les limites d'envoi (ADR 0012)
-- [ ] Audit de sécurité du lot 3 : y inclure le lecteur `.xlsx` (ADR 0012) ; y inclure le commit `5b5901d` (mot de passe une fois par session), postérieur à l'audit de la refonte
 - [ ] **Recette utilisateur de l'authentification** (procédure : `sessions/2026-12-21-004-authentification.md`) — non faite au 2026-12-21
 - [ ] **Recette utilisateur du lot A de la planification** (procédure : `sessions/2026-12-21-005-planification-parametrage.md`) — reportée par l'utilisateur ; lot A déjà fusionné dans `main`
 - [ ] **Recette utilisateur du lot C** (procédure : `sessions/2026-12-21-006-planification-consultation.md`) — reportée par l'utilisateur ; lot C déjà fusionné dans `main`

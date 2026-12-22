@@ -26,6 +26,11 @@ final class XlsxSheetReader
     /** Longueur d'un texte : limite d'Excel, vérifiée avant tout traitement (R17). */
     private const MAX_TEXT_LENGTH = 32_767;
 
+    /** Octets d'un format de nombre (255 caractères au plus dans Excel). */
+    private const MAX_FORMAT_LENGTH = 1_020;
+
+    private const MAX_LINE = 1_048_576;
+
     /** Colonnes lues : au-delà, les cellules sont ignorées. */
     private const MAX_COLUMNS = 256;
 
@@ -77,6 +82,10 @@ final class XlsxSheetReader
                         $line = (int) ($reader->getAttribute('r') ?? $line + 1);
                         $column = -1;
                         $cells = [];
+
+                        if ($line < 1 || $line > self::MAX_LINE) {
+                            throw AltiorFileRefused::unreadable();
+                        }
                         break;
                     case 'c':
                         $column = $this->columnIndex($reader->getAttribute('r')) ?? $column + 1;
@@ -269,12 +278,14 @@ final class XlsxSheetReader
         $dateFormats = array_fill_keys(self::BUILT_IN_DATE_FORMATS, true);
         $styles = [];
         $index = 0;
+        $formats = 0;
         $inCellFormats = false;
 
         foreach ($xml === null ? [] : $this->nodes($xml) as [$kind, $name, $reader]) {
             if ($name === 'cellXfs') {
                 $inCellFormats = $kind === XMLReader::ELEMENT;
             } elseif ($kind === XMLReader::ELEMENT && $name === 'numFmt') {
+                self::limit(++$formats);
                 $id = (int) $reader->getAttribute('numFmtId');
 
                 if ($this->isDateFormat((string) $reader->getAttribute('formatCode'))) {
@@ -287,7 +298,7 @@ final class XlsxSheetReader
                     $styles[$index] = true;
                 }
 
-                $index++;
+                self::limit(++$index);
             }
         }
 
@@ -300,7 +311,11 @@ final class XlsxSheetReader
      */
     private function isDateFormat(string $code): bool
     {
-        $code = (string) preg_replace('/"[^"]*"|\\\\.|\[[^\]]*\]/u', '', $code);
+        if (strlen($code) > self::MAX_FORMAT_LENGTH) {
+            throw AltiorFileRefused::unreadable();
+        }
+
+        $code = (string) preg_replace('/"[^"]*"|\\\\.|\[[^\[\]]*\]/u', '', $code);
 
         return preg_match('/^(general|standard)$/i', trim($code)) !== 1 && preg_match('/[dyj]|aa/i', $code) === 1;
     }
@@ -345,7 +360,7 @@ final class XlsxSheetReader
         $reader = new XMLReader;
 
         try {
-            if (! $reader->XML($xml, null, LIBXML_NONET)) {
+            if (! $reader->XML($xml, 'UTF-8', LIBXML_NONET)) {
                 throw AltiorFileRefused::unreadable();
             }
 
@@ -359,6 +374,8 @@ final class XlsxSheetReader
 
             while ($reader->read()) {
                 switch ($reader->nodeType) {
+                    case XMLReader::DOC_TYPE:
+                        throw AltiorFileRefused::unreadable();
                     case XMLReader::ELEMENT:
                         $name = $reader->localName;
                         $empty = $reader->isEmptyElement;

@@ -17,4 +17,4 @@ Une décision n'est jamais modifiée après acceptation : si elle change, un nou
 | 0009 | Frise de planification en Vue 3, sans bibliothèque spécialisée | Acceptée |
 | 0010 | Outil de test JavaScript : Vitest | Acceptée sous condition (`npm audit` sans vulnérabilité) |
 | 0011 | Tests en navigateur : Playwright avec le Chrome installé | Proposée (à confirmer en fin de lot D) |
-| 0012 | Lecture des fichiers .xlsx : lecteur interne limité | Acceptée sous conditions de sécurité |
+| 0012 | Lecture des fichiers .xlsx : lecteur interne limité | Acceptée |

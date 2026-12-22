@@ -75,7 +75,14 @@ function onCancel(event) {
 // Fermeture imposée par le navigateur (demande de fermeture répétée) :
 // le parent est prévenu pour rester cohérent.
 function onNativeClose() {
-    if (!closing) {
+    if (closing) {
+        return;
+    }
+
+    // Enregistrement en cours : la fenêtre reste, pour montrer son résultat.
+    if (props.busy) {
+        dialog.value.showModal();
+    } else {
         emit('close');
     }
 }

@@ -75,6 +75,11 @@ enum AuditEvent: string
     case ManufacturingOrderReopened = 'manufacturing_order.reopened';
     case ManufacturingOrderDeleted = 'manufacturing_order.deleted';
 
+    // Import depuis Altior (spécification 003, R19) : une seule entrée par
+    // import ; metadata : created, updated, unchanged, ignored (nombres
+    // seulement, jamais de numéro, de client ni de nom de fichier).
+    case ManufacturingOrdersImported = 'manufacturing_order.imported';
+
     // Opérations (spécification 002, lot D : LD9, D-12). Pas de compte
     // concerné ; metadata : id, manufacturing_order_number, operation_type,
     // period (libellé lisible, App\Support\HalfDay::periodLabel) et, pour
@@ -122,6 +127,7 @@ enum AuditEvent: string
             self::ManufacturingOrderCompleted => 'OF terminé',
             self::ManufacturingOrderReopened => 'OF rouvert',
             self::ManufacturingOrderDeleted => 'OF supprimé',
+            self::ManufacturingOrdersImported => 'OF importés',
             self::OperationCreated => 'Opération créée',
             self::OperationUpdated => 'Opération modifiée',
             self::OperationDeleted => 'Opération supprimée',

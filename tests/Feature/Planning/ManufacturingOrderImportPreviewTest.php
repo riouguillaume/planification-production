@@ -51,7 +51,7 @@ class ManufacturingOrderImportPreviewTest extends TestCase
         ManufacturingOrder::factory()->create(['number' => 'ABSENT']);
         $before = $this->databaseState();
 
-        $this->preview($this->upload($this->altiorWorkbook([
+        $response = $this->preview($this->upload($this->altiorWorkbook([
             ['Nouvelle', 'of 000001', null, null],
             [null, 'OF000002', null, null],
             ['Terminé', 'OF000003', 'C', '17/01/2027'],
@@ -59,16 +59,18 @@ class ManufacturingOrderImportPreviewTest extends TestCase
             ['Créé', 'OF000005', null, null],
             ['Date', 'OF000006', null, '31/02/2027'],
         ])))
-            ->assertOk()
-            ->assertExactJson([
-                'created' => 1,
-                'updated' => 2,
-                'unchanged' => 1,
-                'ignored' => [
-                    ['line' => 6, 'number' => 'OF000004', 'reason' => 'Plusieurs OF correspondent à cette référence'],
-                    ['line' => 8, 'number' => 'OF000006', 'reason' => 'Date illisible'],
-                ],
-            ]);
+            ->assertOk();
+
+        $response->assertExactJson([
+            'fingerprint' => $response->json('fingerprint'),
+            'created' => 1,
+            'updated' => 2,
+            'unchanged' => 1,
+            'ignored' => [
+                ['line' => 6, 'number' => 'OF000004', 'reason' => 'Plusieurs OF correspondent à cette référence'],
+                ['line' => 8, 'number' => 'OF000006', 'reason' => 'Date illisible'],
+            ],
+        ]);
 
         $this->assertSame($before, $this->databaseState());
     }
@@ -141,6 +143,7 @@ class ManufacturingOrderImportPreviewTest extends TestCase
         }
 
         $this->preview(null, $user)->assertTooManyRequests()->assertJsonPath('message', AppServiceProvider::WRITES_THROTTLED_MESSAGE);
+        $this->postJson(route('planning.orders.import'))->assertTooManyRequests();
         $this->preview(null)->assertUnprocessable();
     }
 }

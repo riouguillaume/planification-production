@@ -381,6 +381,45 @@ class AltiorExportTest extends TestCase
         $this->assertSame('2026-01-15', AltiorExport::read($path)->orders[0]->deliveryDate);
     }
 
+    /**
+     * Audit de sécurité du lot 3 : DOCTYPE en UTF-7, derrière une déclaration
+     * assez longue pour faire échouer une expression régulière.
+     */
+    public function test_i13_refuses_a_doctype_hidden_by_a_huge_declaration(): void
+    {
+        $sheet = fn (int $spaces): string => '<?xml version="1.0"'.strtr(random_bytes($spaces), implode('', array_map(chr(...), range(0, 255))), str_repeat(" \t\n ", 64)).'encoding="UTF-7"?>'
+            .'+ADwAIQ-DOCTYPE w [+ADwAIQ-ENTITY x "77">]><worksheet><sheetData><row r="&x;"/></sheetData></worksheet>';
+
+        foreach ([1, 1_500_000] as $spaces) {
+            $this->assertRefused($this->workbook([], ['xl/worksheets/sheet1.xml' => $sheet($spaces)]), 'pas un classeur');
+        }
+    }
+
+    /**
+     * Audit de sécurité du lot 3 : fichiers de moins de 140 Ko qui occupaient
+     * PHP 13 à 20 secondes.
+     */
+    public function test_r17_refuses_quadratic_inputs_quickly(): void
+    {
+        $lines = [1 => self::HEADERS, 2 => ['a', 'OF1', 'b', null]];
+        $attributes = fn (int $count): string => implode('', array_map(fn (int $i): string => " a{$i}=\"\"", range(1, $count)));
+        $format = implode('', array_map(fn (): string => ['&quot;[', '['][random_int(0, 1)], range(1, 150_000)));
+        $start = hrtime(true);
+
+        $this->assertRefused($this->workbook($lines, ['xl/styles.xml' => '<s'.$attributes(60_000).'/>']), 'pas un classeur');
+        $this->assertRefused($this->workbook($lines, ['xl/styles.xml' => '<s><numFmt numFmtId="170" formatCode="'.$format.'"/></s>']), 'pas un classeur');
+
+        $this->assertLessThan(5, (hrtime(true) - $start) / 1e9);
+        $this->assertCount(1, AltiorExport::read($this->workbook($lines, ['xl/styles.xml' => '<s'.$attributes(64).'/>']))->orders);
+    }
+
+    public function test_r17_refuses_impossible_line_numbers(): void
+    {
+        foreach (['-5', '0', '1048577', '9223372036854775807'] as $line) {
+            $this->assertRefused($this->workbook([], ['xl/worksheets/sheet1.xml' => "<worksheet><sheetData><row r=\"{$line}\"/></sheetData></worksheet>"]), 'pas un classeur');
+        }
+    }
+
     public function test_r17_never_follows_an_external_sheet(): void
     {
         $path = $this->workbook([1 => self::HEADERS, 2 => ['a', 'OF1', 'b', null]], ['xl/_rels/workbook.xml.rels' => '<Relationships><Relationship Id="rId1" TargetMode="External" Target="worksheets/sheet1.xml"/></Relationships>']);

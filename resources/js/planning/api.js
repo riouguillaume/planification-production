@@ -16,7 +16,7 @@ const client = axios.create({
 
 export class ApiError extends Error {
     /**
-     * @param {'session'|'network'|'server'|'client'|'validation'|'conflict'|'order_changed'|'missing'|'throttled'} kind
+     * @param {'session'|'network'|'server'|'client'|'validation'|'conflict'|'order_changed'|'import_changed'|'missing'|'throttled'} kind
      * @param {string} message
      * @param {number|null} status
      * @param {object} details  errors (422), code, manufacturingOrder ou operation (409, 404)
@@ -25,7 +25,7 @@ export class ApiError extends Error {
         kind,
         message,
         status = null,
-        { errors = {}, code = null, manufacturingOrder = null, operation = null } = {},
+        { errors = {}, code = null, manufacturingOrder = null, operation = null, preview = null } = {},
     ) {
         super(message);
         this.kind = kind;
@@ -35,6 +35,8 @@ export class ApiError extends Error {
         this.manufacturingOrder = manufacturingOrder;
         // Opération à jour renvoyée avec un refus pour modification concurrente (LD8).
         this.operation = operation;
+        // Nouvel aperçu, quand un import confirmé n'est plus à jour (003, R14).
+        this.preview = preview;
     }
 }
 
@@ -88,6 +90,10 @@ export function toApiError(error) {
     if (status === 409 && code === 'order_changed') {
         // Ancre d'un déplacement disparue entre-temps (§ 2.3) : rechargement.
         return new ApiError('order_changed', serverMessage || 'La frise a changé : réessayez.', status, { code });
+    }
+
+    if (status === 409 && code === 'import_changed') {
+        return new ApiError('import_changed', serverMessage, status, { code, preview: body.preview });
     }
 
     if (status === 409) {
@@ -147,11 +153,23 @@ export const completionUrl = (ordersUrl, id) => `${orderUrl(ordersUrl, id)}/comp
 
 /**
  * Aperçu d'un import Altior (spécification 003, I6) : rien n'est enregistré.
- * Renvoie { created, updated, unchanged, ignored: [{ line, number, reason }] }.
+ * Renvoie { fingerprint, created, updated, unchanged, ignored: [{ line, number, reason }] }.
  */
 export function previewImport(url, file) {
     const form = new FormData();
     form.append('file', file);
+
+    return send(() => client.post(url, form));
+}
+
+/**
+ * Import confirmé (003, R14, R15) : même fichier et empreinte de l'aperçu.
+ * Renvoie les nombres { created, updated, unchanged, ignored }.
+ */
+export function importOrders(url, file, fingerprint) {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('fingerprint', fingerprint);
 
     return send(() => client.post(url, form));
 }

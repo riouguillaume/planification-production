@@ -57,6 +57,9 @@ return [
             'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
             'prefix' => '',
             'prefix_indexes' => true,
+            // Valeurs SQL (clients, noms) absentes des messages d'erreur, donc du
+            // journal technique (SECURITY.md, R1).
+            'mask_bindings_in_exception_messages' => true,
             'strict' => true,
             // InnoDB imposé : transactions et clés étrangères indispensables ; le
             // moteur par défaut du serveur (MyISAM sous WampServer) n'est pas fiable.
