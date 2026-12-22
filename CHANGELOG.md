@@ -27,6 +27,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 - Expiration de la session après 2 heures sans action malgré l'actualisation automatique (middleware `TrackUserActivity`) ; message « Votre session a expiré » sur la page de connexion.
 - Archivage d'un type d'opération utilisé (au lieu de sa suppression), journalisé.
 - Données de démonstration (`PlanningDemoSeeder`) et jeu de volume (`PlanningVolumeSeeder`), refusés hors des environnements `local` et `testing`.
+- Planification, lot E (branche `feat/planification-affectations`, non fusionnée) : affectation de personnes et de machines aux opérations (étiquettes et liste déroulante filtrable, clavier et tactile) ; tableau des ressources en consultation sous la frise ; repère de double affectation, sans blocage ; suppression refusée d'une ressource affectée ; affectations journalisées.
 - Tests JavaScript avec Vitest et jsdom (ADR 0010), script `npm test`.
 
 ### Modifié

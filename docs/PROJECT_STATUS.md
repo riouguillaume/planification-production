@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-21 (session 007, Claude Code)
+Dernière mise à jour : 2026-12-22 (fin du lot E, Claude Code)
 
 ## Phase courante
 
@@ -41,16 +41,21 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
   - revue de code et contrôle de sécurité (une passe) : aucun bloquant, aucune vulnérabilité critique, élevée ou moyenne ; corrections commitées (`9dba657`) ;
   - vérifié au commit `9dba657` : `php artisan test` **665 tests réussis (8657 assertions)**, Pint réussi, **213 tests Vitest**, **22 tests Playwright** (bureau et tablette tactile), `npm run build` réussi, `npm audit` et `composer audit` sans vulnérabilité.
 
+- **Planification, lot E (affectations, tableau des ressources, double affectation)** (2026-12-21 et 22), développé, **recette utilisateur en attente**, branche `feat/planification-affectations` (part du lot D, non fusionnée) :
+  - affectation de personnes et de machines dans la fenêtre « Opération » par étiquettes et liste déroulante filtrable (demande de l'utilisateur du 2026-12-22, à la place des listes à cocher) ; tableau des ressources en consultation sous la frise ; repère de double affectation ; refus de supprimer une ressource affectée ; journal ;
+  - revue de code et audit de sécurité : aucun bloquant, aucun constat critique, élevé ou moyen ; deux défauts importants corrigés ; F-E1 et I-E3 à décider (`SECURITY.md`) ; dette DT-014 et DT-015 ;
+  - vérifié le 2026-12-22 : **699 tests PHP réussis (8906 assertions)**, Pint réussi, **249 tests Vitest**, **28 tests Playwright** (bureau et tablette tactile simulée), build réussi, `npm audit` et `composer audit` sans vulnérabilité (`league/commonmark` mise à jour) ;
+  - mesure E-11 : ouverture environ 1,1 s (seuil 2 s), navigation 0,75 à 0,87 s (seuil 1 s) ; **cocher « Afficher les OF terminés » dépasse 1 s avec Xdebug** (environ 1,4 s ; 0,9 s sans), voir DT-013.
+
 ## En cours
 
 - **Lot C** : recette utilisateur (reportée) (procédure : `sessions/2026-12-21-006-planification-consultation.md`) et validation des **24 choix par défaut** listés dans ce compte rendu.
-- Lot E (affectations, tableau des ressources) : backend développé, frontend à faire ; spécification section 15.
 - Lot F à instruire.
 
 ## Restant
 
 - Phase 3 : vérification des extensions PHP côté Apache.
-- Planification : recette et fusion du lot C ; lots D (édition sur la frise ; découpage de `PlanningApp.vue` proposé en début de lot), E (affectations, tableau des ressources), F (modifications simultanées et recette complète).
+- Planification : recette du lot C ; recette et fusion des lots D et E ; lot F (modifications simultanées et recette complète).
 - Phase 5 : écran d'atelier (spécification séparée), planification.
 - Préparation de la mise en production : `DEPLOYMENT.md` (liste de contrôle issue de l'audit), paramètres SMTP, mesures sur OVH.
 
@@ -61,6 +66,8 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 | Authentification (mot de passe + TOTP obligatoire, rôles, gestion des comptes, journal, installation) | Développée, 349 tests réussis, **recette utilisateur en attente**. Dans `main`, non déployée |
 | Planification — paramétrage (lot A : types d'opérations, personnes, machines) | Développé, 456 tests réussis, **recette utilisateur en attente** (reportée). Dans `main`, non déployé |
 | Planification — frise en consultation, OF, ordre, recherche, actualisation, inactivité (lot C) ; menu réorganisé, frise page d'arrivée | Développé, 617 tests PHP et 142 tests Vitest réussis au commit `39eb8a3`, **recette utilisateur en attente**. Dans `main` (fusion autorisée sans recette, session 007), non déployé |
+| Planification — édition des opérations sur la frise (lot D) | Développé, **recette utilisateur en attente**. Branche poussée, non fusionnée |
+| Planification — affectations, tableau des ressources, double affectation (lot E) | Développé, 699 tests PHP, 249 Vitest, 28 Playwright réussis, **recette utilisateur en attente**. Non fusionné |
 
 ## Blocages
 
@@ -91,6 +98,6 @@ Aucun.
 ## Prochaine action recommandée
 
 1. Lot C : recette utilisateur (procédure et 24 choix par défaut : `sessions/2026-12-21-006-planification-consultation.md`).
-2. Après recette : fusionner dans `main` sur autorisation (puis pousser `main`), décider du sort de `spike/frise`.
+2. Recette des lots D et E (choix marqués [défaut], sections 14 et 15 de `002-planification.md`), dont un essai sur tablette réelle ; puis fusion dans `main` sur autorisation, et sort de `spike/frise`.
 3. Recette utilisateur de l'authentification et du lot A (procédures des comptes rendus 004 et 005), reportée par l'utilisateur.
-4. Lot D : instruire la spécification ; découper `PlanningApp.vue` en début de lot si l'utilisateur l'accepte.
+4. Lot F : instruire la spécification.
