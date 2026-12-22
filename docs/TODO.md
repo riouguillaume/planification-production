@@ -5,6 +5,7 @@
 - [ ] **Recette utilisateur du lot 1 de l'import** (champs client et délai, développé le 2026-12-22), dont un essai sur tablette réelle
 - [ ] **Recette utilisateur du lot 2 de l'import** (aperçu d'un export réel)
 - [ ] **Recette utilisateur du lot 3 de l'import** (import confirmé, puis réimport du même fichier : tout « inchangé »)
+- [ ] **Recette : 10 OF au plus et ascenseur, libellé d'OF cliquable, case « OF terminé »** (D-16 bis, D-19), dont le doigt sur l'ascenseur d'une tablette réelle
 - [ ] Menu fixe de la frise : à confirmer sur tablette réelle, barre d'adresse du navigateur visible
 - [ ] Audit du 2026-12-22, F2 : liste d'autorisation pour la saisie gardée en session par `ConfirmPassword` (`SECURITY.md`)
 - [ ] Fermeture, réouverture et suppression d'un OF : ajouter une relance en cas d'interblocage, comme les autres écritures (relecture du lot 3, supposé, non reproduit)

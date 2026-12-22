@@ -260,6 +260,98 @@ describe('Modification d’un OF (C-16, C-26)', () => {
     });
 });
 
+describe('Libellé cliquable et état dans la fenêtre', () => {
+    const label = (number) => row(number).querySelector('.planning-row__text');
+    const completedBox = () => dialog().querySelector('input[type="checkbox"]');
+
+    function check(value) {
+        completedBox().checked = value;
+        completedBox().dispatchEvent(new Event('change'));
+    }
+
+    it('le libellé est un bouton qui ouvre la fenêtre de l’OF et reprend le focus à la fermeture', async () => {
+        await mount();
+        const target = label('OF-2');
+        // Bouton natif : focus, Entrée et Espace gérés par le navigateur (vérifiés dans Playwright).
+        expect(target.tagName).toBe('BUTTON');
+        expect(target.getAttribute('aria-label')).toContain("Modifier l'OF OF-2");
+        for (const outside of ['handle', 'move', 'actions']) {
+            expect(target.contains(row('OF-2').querySelector(`.planning-row__${outside}`))).toBe(false);
+        }
+        target.focus();
+        target.click();
+        await flush();
+
+        expect(dialog().querySelector('h2').textContent).toBe("Modifier l'OF OF-2");
+        expect(dialog().querySelector('input').value).toBe('OF-2');
+        expect(completedBox().checked).toBe(false);
+        button(dialog(), 'Annuler').click();
+        await flush();
+        expect(document.activeElement).toBe(label('OF-2'));
+    });
+
+    it('fonctionne pendant une recherche', async () => {
+        await mount();
+        type(root.querySelector('.planning-search input'), 'of-10');
+        await flush();
+        expect(numbers()).toEqual(['OF-10']);
+        label('OF-10').click();
+        await flush();
+        expect(dialog().querySelector('h2').textContent).toBe("Modifier l'OF OF-10");
+    });
+
+    it('case « OF terminé » : champs enregistrés, puis état, avec la nouvelle version', async () => {
+        await mount();
+        label('OF-2').click();
+        await flush();
+        const saved = { ...fixture.manufacturing_orders[0], description: 'Bride B', version: 2 };
+        api.updateOrder.mockResolvedValue(saved);
+        api.completeOrder.mockResolvedValue({ ...saved, completed: true, version: 3 });
+        type(dialog().querySelectorAll('input')[1], 'Bride B');
+        check(true);
+        await submit();
+
+        expect(api.completeOrder).toHaveBeenCalledWith(ORDERS_URL, saved);
+        expect(api.reopenOrder).not.toHaveBeenCalled();
+        expect(dialog()).toBeNull();
+        expect(numbers()).toEqual(['of-3', 'OF-10']);
+        expect(root.querySelector('.planning-toast--success').textContent).toContain('OF OF-2 modifié et marqué terminé.');
+    });
+
+    it('état inchangé : aucune requête d’état ; absent à la création', async () => {
+        await mount();
+        label('OF-2').click();
+        await flush();
+        api.updateOrder.mockResolvedValue({ ...fixture.manufacturing_orders[0], version: 2 });
+        await submit();
+        expect(dialog()).toBeNull();
+        expect(api.completeOrder).not.toHaveBeenCalled();
+        expect(api.reopenOrder).not.toHaveBeenCalled();
+
+        button(root, 'Nouvel OF').click();
+        await flush();
+        expect(completedBox()).toBeNull();
+    });
+
+    it('échec du changement d’état : fenêtre ouverte, nouvel essai avec la version enregistrée', async () => {
+        await mount();
+        label('OF-2').click();
+        await flush();
+        const saved = { ...fixture.manufacturing_orders[0], version: 2 };
+        api.updateOrder.mockResolvedValue(saved);
+        api.completeOrder.mockRejectedValueOnce(apiError('throttled', 'Trop de demandes.'));
+        check(true);
+        await submit();
+        expect(dialog().querySelector('[role="alert"]').textContent).toContain('Trop de demandes.');
+        expect(completedBox().checked).toBe(true);
+
+        api.completeOrder.mockResolvedValue({ ...saved, completed: true, version: 3 });
+        await submit();
+        expect(api.updateOrder.mock.calls[1][1]).toEqual(saved);
+        expect(dialog()).toBeNull();
+    });
+});
+
 describe('Terminer, rouvrir, supprimer (C-17, C-18, LC8)', () => {
     it('marque terminé sans confirmation : la ligne disparaît sans le filtre', async () => {
         await mount();

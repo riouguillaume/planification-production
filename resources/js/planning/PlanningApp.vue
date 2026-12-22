@@ -31,12 +31,16 @@
  *
  * Mise en page (LD14, D-16) : barre d'outils sur une ligne, bande de la
  * palette des types d'opération (lot D), puis le cadre de la frise qui
- * prend toute la hauteur restante et défile seul (planning.css).
+ * prend toute la hauteur restante (planning.css). Dans ce cadre, la zone
+ * des OF montre 10 lignes au plus et défile seule verticalement, avec son
+ * ascenseur à droite de la colonne des OF (ScrollRail) ; le défilement
+ * horizontal est commun à tout le cadre (useSyncedScroll.js).
  *
- * Tableau des ressources (lot E, LE3, LE4) : dans le même cadre, sous les
- * lignes d'OF (ResourceTable). Ses lignes et les repères de double
- * affectation sont recalculés quand les opérations chargées ou le filtre
- * des OF terminés changent, jamais à un mouvement du pointeur.
+ * Tableau des ressources (lot E, LE3, LE4) : dans le même cadre, sous la
+ * zone des OF, avec son propre défilement vertical (ResourceTable). Ses
+ * lignes et les repères de double affectation sont recalculés quand les
+ * opérations chargées ou le filtre des OF terminés changent, jamais à un
+ * mouvement du pointeur.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { fetchWindow, sessionExpiredUrl } from './api.js';
@@ -50,6 +54,7 @@ import { TOAST_DURATION, useNotifications } from './useNotifications.js';
 import { useOrderActions } from './useOrderActions.js';
 import { useRowOrdering } from './useRowOrdering.js';
 import { useOperationEditing } from './useOperationEditing.js';
+import { useSyncedScroll } from './useSyncedScroll.js';
 import PlanningToolbar from './PlanningToolbar.vue';
 import PlanningSearch from './PlanningSearch.vue';
 import PlanningToast from './PlanningToast.vue';
@@ -63,6 +68,7 @@ import AddOperationDialog from './AddOperationDialog.vue';
 import ImportDialog from './ImportDialog.vue';
 import GestureTip from './GestureTip.vue';
 import ResourceTable from './ResourceTable.vue';
+import ScrollRail from './ScrollRail.vue';
 
 const props = defineProps({
     windowUrl: { type: String, required: true },
@@ -86,7 +92,11 @@ const loading = ref(false);
 const error = ref('');
 
 const root = ref(null);
+// Zone des OF (défilement vertical suivi par les gestes), tableau des ressources, barre horizontale.
 const scroller = ref(null);
+const resourceScroller = ref(null);
+const horizontalBar = ref(null);
+const { syncFrom } = useSyncedScroll([scroller, resourceScroller, horizontalBar]);
 const rowsList = ref(null);
 
 // Heure de la dernière actualisation réussie (C-28) et échec de la dernière
@@ -650,83 +660,100 @@ onMounted(() => {
 
             <div
                 v-if="data"
-                ref="scroller"
-                class="planning-scroll"
-                :class="{ 'planning-scroll--busy': loading }"
+                class="planning-frame"
+                :class="{ 'planning-frame--busy': loading }"
                 :aria-busy="loading ? 'true' : 'false'"
             >
-                <div class="planning-grid">
-                    <TimeScale :window-start="data.window.start" :window-end="data.window.end" :today="data.window.today" />
+                <!-- Échelle de temps et lignes d'OF : 10 lignes au plus, puis défilement propre. -->
+                <div class="planning-zone planning-zone--orders">
+                    <div ref="scroller" class="planning-scroll" @scroll.passive="syncFrom">
+                        <div class="planning-grid">
+                            <TimeScale :window-start="data.window.start" :window-end="data.window.end" :today="data.window.today" />
 
-                    <div v-if="rows.length" class="planning-body">
-                        <!-- Fond commun à toutes les lignes : demi-journées, week-ends, jour courant. -->
-                        <div class="planning-background" aria-hidden="true">
-                            <div
-                                v-for="column in columns"
-                                :key="column.index"
-                                :class="{ 'is-weekend': column.weekend, 'is-today': column.today, 'is-morning': column.morning }"
-                            ></div>
+                            <div v-if="rows.length" class="planning-body">
+                                <!-- Fond commun à toutes les lignes : demi-journées, week-ends, jour courant. -->
+                                <div class="planning-background" aria-hidden="true">
+                                    <div
+                                        v-for="column in columns"
+                                        :key="column.index"
+                                        :class="{ 'is-weekend': column.weekend, 'is-today': column.today, 'is-morning': column.morning }"
+                                    ></div>
+                                </div>
+                                <ul ref="rowsList" class="planning-rows" aria-label="Ordres de fabrication">
+                                    <OrderRow
+                                        v-for="(row, index) in rows"
+                                        :key="row.order.id"
+                                        :order="row.order"
+                                        :bars="row.bars"
+                                        :track-count="row.trackCount"
+                                        :types-by-id="typesById"
+                                        :window-start="data.window.start"
+                                        :busy="acting"
+                                        :can-move-up="index > 0"
+                                        :can-move-down="index < rows.length - 1"
+                                        :ordering-busy="orderingBlocked"
+                                        :reorder-disabled="reorderDisabled"
+                                        :reorder-hint-id="reorderHintId"
+                                        :dragging="drag?.order.id === row.order.id"
+                                        :drop-placement="dropPlacementFor(row.order.id)"
+                                        :window-end="data.window.end"
+                                        :editable="editable"
+                                        :preview-for="previewFor"
+                                        :saving-ids="savingIds"
+                                        :drop-target="dropTargetFor(row.order.id)"
+                                        :conflicts="conflicts"
+                                        @move-up="moveUp"
+                                        @move-down="moveDown"
+                                        @drag-start="startDrag"
+                                        @edit="openEdit"
+                                        @complete="changeCompletion($event, true)"
+                                        @reopen="changeCompletion($event, false)"
+                                        @delete="openDelete"
+                                        @add-operation="editing.openAddOperation"
+                                        @operation-gesture="editing.startBarGesture"
+                                        @operation-open="editing.openOperation"
+                                        @operation-remove="editing.openOperationDelete"
+                                    />
+                                </ul>
+                            </div>
+                            <div v-else-if="searchActive" class="planning-empty">
+                                <p>Aucun OF ne correspond à la recherche.</p>
+                                <p v-if="hiddenCompletedMatches > 0">
+                                    {{
+                                        hiddenCompletedMatches === 1
+                                            ? 'Un OF terminé correspond : cochez « OF terminés » pour le voir.'
+                                            : `${hiddenCompletedMatches} OF terminés correspondent : cochez « OF terminés » pour les voir.`
+                                    }}
+                                </p>
+                            </div>
+                            <p v-else class="planning-empty">Aucun OF à afficher.</p>
                         </div>
-                        <ul ref="rowsList" class="planning-rows" aria-label="Ordres de fabrication">
-                            <OrderRow
-                                v-for="(row, index) in rows"
-                                :key="row.order.id"
-                                :order="row.order"
-                                :bars="row.bars"
-                                :track-count="row.trackCount"
-                                :types-by-id="typesById"
-                                :window-start="data.window.start"
-                                :busy="acting"
-                                :can-move-up="index > 0"
-                                :can-move-down="index < rows.length - 1"
-                                :ordering-busy="orderingBlocked"
-                                :reorder-disabled="reorderDisabled"
-                                :reorder-hint-id="reorderHintId"
-                                :dragging="drag?.order.id === row.order.id"
-                                :drop-placement="dropPlacementFor(row.order.id)"
-                                :window-end="data.window.end"
-                                :editable="editable"
-                                :preview-for="previewFor"
-                                :saving-ids="savingIds"
-                                :drop-target="dropTargetFor(row.order.id)"
-                                :conflicts="conflicts"
-                                @move-up="moveUp"
-                                @move-down="moveDown"
-                                @drag-start="startDrag"
-                                @edit="openEdit"
-                                @complete="changeCompletion($event, true)"
-                                @reopen="changeCompletion($event, false)"
-                                @delete="openDelete"
-                                @add-operation="editing.openAddOperation"
-                                @operation-gesture="editing.startBarGesture"
-                                @operation-open="editing.openOperation"
-                                @operation-remove="editing.openOperationDelete"
-                            />
-                        </ul>
                     </div>
-                    <div v-else-if="searchActive" class="planning-empty">
-                        <p>Aucun OF ne correspond à la recherche.</p>
-                        <p v-if="hiddenCompletedMatches > 0">
-                            {{
-                                hiddenCompletedMatches === 1
-                                    ? 'Un OF terminé correspond : cochez « OF terminés » pour le voir.'
-                                    : `${hiddenCompletedMatches} OF terminés correspondent : cochez « OF terminés » pour les voir.`
-                            }}
-                        </p>
-                    </div>
-                    <p v-else class="planning-empty">Aucun OF à afficher.</p>
+                    <ScrollRail :target="scroller" header-selector=".planning-scale" />
+                </div>
 
-                    <ResourceTable
-                        v-if="hasResources"
-                        :people="resources.people"
-                        :machines="resources.machines"
-                        :columns="columns"
-                        :types-by-id="typesById"
-                        :orders-by-id="ordersById"
-                        :window-start="data.window.start"
-                        :window-end="data.window.end"
-                        :preview-for="previewFor"
-                    />
+                <!-- Tableau des ressources : défilement vertical propre, horizontal commun. -->
+                <div v-if="hasResources" class="planning-zone planning-zone--resources">
+                    <div ref="resourceScroller" class="planning-scroll-resources" @scroll.passive="syncFrom">
+                        <div class="planning-grid">
+                            <ResourceTable
+                                :people="resources.people"
+                                :machines="resources.machines"
+                                :columns="columns"
+                                :types-by-id="typesById"
+                                :orders-by-id="ordersById"
+                                :window-start="data.window.start"
+                                :window-end="data.window.end"
+                                :preview-for="previewFor"
+                            />
+                        </div>
+                    </div>
+                    <ScrollRail :target="resourceScroller" header-selector=".planning-resources__heading" />
+                </div>
+
+                <!-- Barre horizontale native, commune aux deux zones, en bas du cadre. -->
+                <div ref="horizontalBar" class="planning-hscroll" tabindex="-1" aria-hidden="true" @scroll.passive="syncFrom">
+                    <div class="planning-grid"></div>
                 </div>
             </div>
         </div>

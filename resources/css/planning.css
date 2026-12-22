@@ -11,10 +11,12 @@
  * la page (classe page-frise posée par la vue Blade) occupe 100dvh en
  * colonne : bandeau de navigation, puis le contenu (page-frise__contenu),
  * qui prend la hauteur restante. Dans la frise : barre d'outils, bande de la
- * palette, puis le cadre (.planning-scroll), seul à défiler, dans les deux
- * sens ; échelle de temps fixe en haut et colonne des OF fixe à gauche
- * (position: sticky, C-40). Chaque niveau a min-height: 0 pour que le cadre
- * puisse rétrécir sous la hauteur de son contenu.
+ * palette, puis le cadre (.planning-frame). Il contient la zone des OF
+ * (.planning-scroll, 10 lignes au plus, moins si la fenêtre est basse), le
+ * tableau des ressources (.planning-scroll-resources), chacun avec son
+ * défilement vertical et son ascenseur à droite de la colonne des noms, et
+ * la barre horizontale commune. Échelle de temps fixe en haut et colonne des
+ * OF fixe à gauche (position: sticky, C-40).
  *
  * Largeur (C-55 à C-57) : la page ne défile jamais horizontalement ; seule
  * la frise défile dans son cadre. La grille occupe toute la largeur du cadre
@@ -86,12 +88,18 @@
     }
 
     .planning {
-        --planning-label-width: 15rem;
+        /* Place de l'ascenseur, comprise dans la colonne des noms. */
+        --planning-rail-width: 0.875rem;
+        --planning-label-width: calc(15rem + var(--planning-rail-width));
         /* Largeur minimale d'une demi-journée (C-57). */
         --planning-column-width: 1.25rem;
         /* Hauteur d'une piste de barres (LD14 : lignes réduites). */
         --planning-track-height: 1.5rem;
         --planning-row-min-height: 2.5rem;
+        /* Ligne d'OF sur une piste, bordure comprise ; nombre de lignes montrées. */
+        --planning-row-height: calc(var(--planning-row-min-height) + 1px);
+        --planning-visible-rows: 10;
+        --planning-scale-height: 4.875rem;
         --planning-columns: 70;
         --planning-line: #e5e7eb;
         --planning-today: color-mix(in srgb, var(--color-marque) 14%, transparent);
@@ -109,7 +117,9 @@
        d'Altior (OF + 6 chiffres) et du délai (003, Q7). */
     @media (pointer: coarse) {
         .planning {
-            --planning-label-width: 16rem;
+            --planning-label-width: calc(16rem + var(--planning-rail-width));
+            /* Boutons de 2.5rem et marges de la colonne. */
+            --planning-row-height: calc(2.75rem + 1px);
         }
     }
 
@@ -478,14 +488,14 @@
         color: var(--color-texte-discret);
     }
 
-    /* Cadre de la frise : toute la hauteur restante, seul à défiler (D-16). */
-    .planning-scroll {
+    /* Cadre de la frise : toute la hauteur restante (D-16). */
+    .planning-frame {
         flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
         max-width: 100%;
         min-height: 0;
-        overflow: auto;
-        /* En bout de course, le geste ne se transmet pas à la page. */
-        overscroll-behavior: contain;
+        overflow: hidden;
         border: 1px solid var(--color-bordure);
         border-radius: var(--radius-carte);
         background-color: var(--color-fond);
@@ -493,8 +503,85 @@
         transition: opacity 0.15s;
     }
 
-    .planning-scroll--busy {
+    .planning-frame--busy {
         opacity: 0.6;
+    }
+
+    .planning-zone {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /*
+     * Zone des OF : 10 lignes au plus sous l'échelle. Fenêtre trop basse :
+     * elle rétrécit la première (jusqu'à une ligne), le tableau des
+     * ressources gardant ses onglets et deux lignes.
+     */
+    .planning-zone--orders {
+        flex: 0 1000 auto;
+        min-height: calc(var(--planning-scale-height) + var(--planning-row-height));
+        max-height: calc(var(--planning-scale-height) + var(--planning-visible-rows) * var(--planning-row-height));
+    }
+
+    /* Tableau des ressources : la place restante, sans dépasser son contenu. */
+    .planning-zone--resources {
+        flex: 1 1 7.5rem;
+        min-height: 0;
+        max-height: max-content;
+    }
+
+    .planning-scroll,
+    .planning-scroll-resources {
+        flex: 0 1 auto;
+        min-height: 0;
+        overflow: auto;
+        /* En bout de course, le geste ne se transmet ni à l'autre zone ni à la page. */
+        overscroll-behavior: contain;
+        /* Barres natives remplacées par .planning-rail et .planning-hscroll. */
+        scrollbar-width: none;
+    }
+
+    /* Barre horizontale commune ; sans hauteur quand tout tient en largeur. */
+    .planning-hscroll {
+        flex: none;
+        margin-top: auto;
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+
+    .planning-hscroll > .planning-grid {
+        height: 1px;
+    }
+
+    /* Ascenseur (ScrollRail) : au bord droit de la colonne des noms, sous l'en-tête fixe. */
+    .planning-rail {
+        position: absolute;
+        top: var(--rail-top);
+        bottom: 0;
+        left: calc(var(--planning-label-width) - var(--planning-rail-width));
+        z-index: 2;
+        width: var(--planning-rail-width);
+        border-inline: 1px solid var(--color-bordure);
+        background-color: var(--color-fond-alt);
+        /* Le doigt déplace le curseur au lieu de faire défiler. */
+        touch-action: none;
+        user-select: none;
+    }
+
+    .planning-rail__thumb {
+        position: absolute;
+        top: var(--thumb-top);
+        left: 1px;
+        right: 1px;
+        height: var(--thumb-height);
+        border-radius: var(--radius-fin);
+        background-color: var(--color-texte-discret);
+    }
+
+    .planning-rail__thumb:hover,
+    .planning-rail.is-dragging .planning-rail__thumb {
+        background-color: var(--color-encre);
     }
 
     .planning-grid {
@@ -508,6 +595,7 @@
         position: sticky;
         top: 0;
         z-index: 3;
+        height: var(--planning-scale-height);
         background-color: var(--color-fond);
         border-bottom: 1px solid var(--color-bordure);
         font-size: 0.75rem;
@@ -646,7 +734,7 @@
         gap: 0.25rem;
         width: var(--planning-label-width);
         min-width: 0;
-        padding: 0.125rem 0.25rem 0.125rem 0.75rem;
+        padding: 0.125rem calc(0.25rem + var(--planning-rail-width)) 0.125rem 0.75rem;
         background-color: var(--color-fond);
         border-right: 1px solid var(--color-bordure);
     }
@@ -656,12 +744,32 @@
         z-index: 5;
     }
 
+    /* Bouton qui ouvre la fenêtre de l'OF, sur toute la hauteur de la ligne. */
     .planning-row__text {
         flex: 1 1 auto;
+        align-self: stretch;
         display: flex;
         flex-direction: column;
         justify-content: center;
         min-width: 0;
+        border-radius: var(--radius-champ);
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .planning-row__text:hover {
+        background-color: var(--color-fond-alt);
+    }
+
+    .planning-row__text:hover .planning-row__number {
+        color: var(--color-marque-fonce);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    /* Contour vers l'intérieur : la zone des OF rognerait l'extérieur. */
+    .planning-row__text:focus-visible {
+        outline-offset: -2px;
     }
 
     /* Menu d'actions de la ligne (C.2) */
@@ -735,6 +843,13 @@
     .planning-menu__item:hover,
     .planning-menu__item:focus-visible {
         background-color: var(--color-fond-alt);
+    }
+
+    /* Placé par OrderRow : la zone des OF le rognerait. */
+    .planning-row__menu {
+        position: fixed;
+        right: auto;
+        margin-top: 0;
     }
 
     /* Menu « ⋮ » de la barre d'outils : au-dessus de la frise, aligné à droite. */
@@ -908,6 +1023,21 @@
 
     .planning-dialog__body > p + p {
         margin-top: 0.5rem;
+    }
+
+    .planning-dialog__check {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: max-content;
+        min-height: 2.5rem;
+        cursor: pointer;
+    }
+
+    .planning-dialog__check input {
+        width: 1.25rem;
+        height: 1.25rem;
+        accent-color: var(--color-marque-fonce);
     }
 
     .planning-dialog__field + .planning-dialog__field {
@@ -1527,7 +1657,7 @@
 
     /*
      * Lot E — tableau des ressources (LE3) : dans le cadre de la frise,
-     * sous les lignes d'OF, mêmes colonnes ; colonne des noms fixe à gauche.
+     * sous la zone des OF, mêmes colonnes ; colonne des noms fixe à gauche.
      */
     .planning-resources {
         position: relative;
@@ -1539,7 +1669,9 @@
     }
 
     .planning-resources__heading {
-        position: relative;
+        position: sticky;
+        top: 0;
+        z-index: 3;
         border-bottom: 1px solid var(--color-bordure);
         background-color: var(--color-fond);
     }
@@ -1630,7 +1762,7 @@
         gap: 0.25rem;
         width: var(--planning-label-width);
         min-width: 0;
-        padding: 0.125rem 0.5rem 0.125rem 0.75rem;
+        padding: 0.125rem calc(0.5rem + var(--planning-rail-width)) 0.125rem 0.75rem;
         background-color: var(--color-fond);
         border-right: 1px solid var(--color-bordure);
     }

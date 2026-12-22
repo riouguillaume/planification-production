@@ -12,6 +12,9 @@
  * du menu avant l'émission : le parent le retrouve comme élément d'origine.
  * Comportement du menu (clavier, clic extérieur) : useDisclosureMenu.js.
  *
+ * Libellé (numéro, délai, description) : bouton qui ouvre la fenêtre de
+ * l'OF, comme « Modifier… » (demande de l'utilisateur, 2026-12-22).
+ *
  * Ordre manuel (C.3, LC4, C-21, C-22) : poignée de glisser (Pointer Events,
  * souris et stylet ; le glisser lui-même est piloté par PlanningApp, qui
  * connaît toutes les lignes) et boutons « monter » / « descendre »,
@@ -28,12 +31,15 @@
  * Double affectation (lot E, LE4) : `conflicts` associe à une opération les
  * ressources concernées ; la barre porte alors le repère.
  */
-import { computed } from 'vue';
+import { computed, nextTick, onBeforeUnmount, watch } from 'vue';
 import OperationBar from './OperationBar.vue';
 import { useDisclosureMenu } from './useDisclosureMenu.js';
 import { REORDER_DISABLED_HINT } from './ordering.js';
 import { doubleAssignmentLabel } from './resources.js';
 import { civilDateLabel } from './time.js';
+
+// Écart entre le bouton « ⋮ » et son menu, en pixels.
+const MENU_GAP = 4;
 
 const props = defineProps({
     order: { type: Object, required: true },
@@ -132,6 +138,54 @@ const label = computed(() => {
 
 const { menuId, open, wrapper, toggle, menu, closeMenu, onToggle, onMenuKeydown, onFocusOut } = useDisclosureMenu();
 
+/*
+ * Menu en position fixe : la zone des OF, limitée à 10 lignes, le rognerait.
+ * Il suit son bouton, s'ouvre vers le haut si la place manque en dessous, et
+ * se ferme quand son bouton sort de la zone.
+ */
+function placeMenu() {
+    const button = toggle.value.getBoundingClientRect();
+    const zone = toggle.value.closest('.planning-scroll')?.getBoundingClientRect();
+
+    if (zone && (button.bottom < zone.top || button.top > zone.bottom)) {
+        closeMenu(false);
+
+        return;
+    }
+
+    const { offsetHeight: height, offsetWidth: width } = menu.value;
+    const below = button.bottom + MENU_GAP;
+    const top = below + height <= window.innerHeight ? below : Math.max(0, button.top - MENU_GAP - height);
+
+    menu.value.style.top = `${top}px`;
+    menu.value.style.left = `${Math.max(0, button.right - width)}px`;
+}
+
+function followButton(active) {
+    const change = active ? window.addEventListener : window.removeEventListener;
+    change.call(window, 'scroll', placeMenu, { capture: true, passive: true });
+    change.call(window, 'resize', placeMenu);
+}
+
+watch(open, async (opened) => {
+    followButton(opened);
+    // Menu mesurable une fois affiché (v-show).
+    await nextTick();
+
+    if (open.value) {
+        placeMenu();
+    }
+});
+
+onBeforeUnmount(() => followButton(false));
+
+// Action sur un OF en cours : clic ignoré, sans désactiver le bouton (le focus serait perdu).
+function openDetails() {
+    if (!props.busy) {
+        emit('edit', props.order);
+    }
+}
+
 function choose(action) {
     closeMenu(true);
     emit(action, props.order);
@@ -170,16 +224,24 @@ function choose(action) {
                 </svg>
             </span>
 
-            <div class="planning-row__text" :title="label">
-                <div class="planning-row__heading">
+            <!-- Numéro, délai et description : ouvrent la même fenêtre que « Modifier… », même pendant une recherche. -->
+            <button
+                type="button"
+                class="planning-row__text"
+                :title="label"
+                :aria-label="`Modifier l'${label}`"
+                aria-haspopup="dialog"
+                @click="openDetails"
+            >
+                <span class="planning-row__heading">
                     <span class="planning-row__number">{{ order.number }}</span>
                     <time v-if="order.delivery_date" class="planning-row__delivery" :datetime="order.delivery_date">
                         <span class="sr-only">Délai : </span>{{ civilDateLabel(order.delivery_date, true) }}
                     </time>
-                </div>
+                </span>
                 <span v-if="order.completed" class="planning-row__completed">Terminé</span>
                 <span v-if="order.description" class="planning-row__description">{{ order.description }}</span>
-            </div>
+            </button>
 
             <div class="planning-row__move" role="group" :aria-label="`Ordre de l'OF ${order.number}`">
                 <button

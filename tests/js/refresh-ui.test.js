@@ -127,7 +127,7 @@ describe('Actualisation automatique (C-28, C-23)', () => {
         expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10', 'OF-30']);
         expect(root.querySelector('.planning-toolbar__refresh-time').textContent).toBe('Actualisé à 09:16');
         // Pas d'indicateur de chargement pendant une actualisation automatique.
-        expect(root.querySelector('.planning-scroll--busy')).toBeNull();
+        expect(root.querySelector('.planning-frame--busy')).toBeNull();
 
         await advance(MINUTE);
         expect(passiveCalls()).toHaveLength(2);

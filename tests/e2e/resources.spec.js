@@ -212,8 +212,9 @@ test('E-4 : tableau des ressources aligné sur la frise, défilement horizontal 
     const resource = resourceRow(page, `${name} Alice`).locator(`[data-resource-operation-id="${saved.id}"]`);
     await expect(resource).toHaveCount(1);
 
-    // Tableau dans le même cadre que la frise, sous les lignes d'OF.
-    expect(await page.locator('[data-resource-table]').evaluate((table) => table.closest('.planning-scroll') !== null)).toBe(true);
+    // Tableau dans le même cadre que la frise, sous la zone des OF, avec son propre défilement vertical.
+    expect(await page.locator('[data-resource-table]').evaluate((table) => table.closest('.planning-frame') !== null)).toBe(true);
+    expect(await page.locator('[data-resource-table]').evaluate((table) => table.closest('.planning-scroll') === null)).toBe(true);
 
     await scroller.evaluate((element) => {
         element.scrollLeft = 0;
@@ -231,6 +232,10 @@ test('E-4 : tableau des ressources aligné sur la frise, défilement horizontal 
     await scroller.evaluate((element) => {
         element.scrollLeft = 200;
     });
+    // Position recopiée au tableau et à la barre horizontale à l'événement « scroll ».
+    for (const zone of ['.planning-scroll-resources', '.planning-hscroll']) {
+        await expect.poll(() => page.locator(zone).evaluate((element) => element.scrollLeft)).toBe(200);
+    }
     const after = { frise: await frise.boundingBox(), resource: await resource.boundingBox() };
     expect(Math.abs(after.frise.x - (before.frise.x - 200))).toBeLessThanOrEqual(1);
     expect(Math.abs(after.resource.x - after.frise.x)).toBeLessThanOrEqual(1);
@@ -245,6 +250,12 @@ test('E-4 : tableau des ressources aligné sur la frise, défilement horizontal 
     expect(Math.abs(labels.of - labels.resource)).toBeLessThanOrEqual(1);
     expect(Math.abs(labels.width[0] - labels.width[1])).toBeLessThanOrEqual(1);
     expect(Math.abs(labels.of - labels.frame)).toBeLessThanOrEqual(2);
+
+    // Dans l'autre sens : le tableau, puis la barre horizontale, entraînent la frise.
+    for (const [zone, left] of [['.planning-scroll-resources', 120], ['.planning-hscroll', 60]]) {
+        await page.locator(zone).evaluate((element, value) => { element.scrollLeft = value; }, left);
+        await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBe(left);
+    }
 
     // La page elle-même ne défile toujours pas (D-16).
     const pageScrolls = await page.evaluate(

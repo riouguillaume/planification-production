@@ -1,10 +1,10 @@
 <script setup>
 /*
  * Tableau des ressources (lot E ; spécification 002, LE3, LE4, E-4 à E-6,
- * E-10). Placé dans le cadre de défilement de la frise, sous les lignes
- * d'OF (condition 2 de l'ADR 0009) : même échelle de temps, mêmes colonnes,
- * colonne des noms fixe à gauche comme celle des OF ; il défile avec la
- * frise dans les deux sens.
+ * E-10). Placé dans le cadre de la frise, sous la zone des OF : même échelle
+ * de temps, mêmes colonnes, colonne des noms fixe à gauche. Il défile
+ * horizontalement avec la frise (condition 2 de l'ADR 0009) et verticalement
+ * seul, onglets toujours visibles.
  *
  * Deux onglets, « Machines » (actif par défaut) et « Ressources humaines » :
  * un seul est dessiné à la fois, une ligne par ressource, y compris sans

@@ -219,8 +219,9 @@ afterEach(() => {
 describe('Tableau des ressources (E-4, LE3)', () => {
     it('sous les lignes d’OF, dans le même cadre : onglets « Machines » (par défaut) et « Ressources humaines »', async () => {
         await mount();
-        const scroller = root.querySelector('.planning-scroll');
-        expect(scroller.contains(table())).toBe(true);
+        expect(root.querySelector('.planning-frame').contains(table())).toBe(true);
+        // Hors de la zone des OF, qui défile seule verticalement.
+        expect(root.querySelector('.planning-scroll').contains(table())).toBe(false);
         expect(
             root.querySelector('.planning-rows').compareDocumentPosition(table()) & Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();

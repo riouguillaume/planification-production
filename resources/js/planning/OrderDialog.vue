@@ -7,6 +7,9 @@
  * une date incomplète : le navigateur la rend comme vide, elle est donc
  * signalée ici, sinon le délai serait effacé en silence.
  *
+ * État (demande de l'utilisateur, 2026-12-22) : case « OF terminé », en
+ * modification seulement ; un nouvel OF est toujours ouvert.
+ *
  * Refus pour modification concurrente (C-26) : la saisie de l'utilisateur
  * reste dans les champs, à côté des valeurs enregistrées entre-temps
  * (prop conflict) ; le parent a mis à jour la version, un nouvel
@@ -32,6 +35,7 @@ const number = ref(props.mode === 'edit' ? (props.order?.number ?? '') : '');
 const description = ref(props.mode === 'edit' ? (props.order?.description ?? '') : '');
 const customer = ref(props.mode === 'edit' ? (props.order?.customer ?? '') : '');
 const deliveryDate = ref(props.mode === 'edit' ? (props.order?.delivery_date ?? '') : '');
+const completed = ref(props.order?.completed ?? false);
 const deliveryDateInput = ref(null);
 const incompleteDate = ref(false);
 
@@ -67,12 +71,16 @@ function submit() {
         return;
     }
 
-    emit('submit', {
-        number: number.value,
-        description: description.value,
-        customer: customer.value,
-        delivery_date: deliveryDate.value,
-    });
+    emit(
+        'submit',
+        {
+            number: number.value,
+            description: description.value,
+            customer: customer.value,
+            delivery_date: deliveryDate.value,
+        },
+        completed.value,
+    );
 }
 </script>
 
@@ -160,6 +168,11 @@ function submit() {
                             :message="shownErrors.delivery_date"
                         />
                     </div>
+
+                    <label v-if="mode === 'edit'" class="planning-dialog__field planning-dialog__check">
+                        <input v-model="completed" type="checkbox" />
+                        <span>OF terminé</span>
+                    </label>
                 </div>
 
                 <section v-if="conflict" class="planning-dialog__current" :aria-labelledby="`${id}-current`">

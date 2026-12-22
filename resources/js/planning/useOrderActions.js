@@ -145,7 +145,26 @@ export function useOrderActions({ props, data, root, reload, markMutated, hidden
         openDialog('delete', order);
     }
 
-    async function submitOrder(values) {
+    /*
+     * Champs, puis état s'il a changé : deux routes, donc deux écritures. Si la
+     * seconde échoue, la première reste acquise : la fenêtre repart de l'OF
+     * enregistré, et un nouvel essai ne refait que ce qui manque.
+     */
+    async function saveOrder(current, values, completed) {
+        const saved = await updateOrder(props.ordersUrl, current.order, values);
+
+        if (completed === saved.completed) {
+            return { order: saved, text: `OF ${saved.number} modifié.` };
+        }
+
+        current.order = saved;
+        replaceOrder(saved);
+        const order = await (completed ? completeOrder : reopenOrder)(props.ordersUrl, saved);
+
+        return { order, text: `OF ${order.number} modifié et ${completed ? 'marqué terminé' : 'rouvert'}.` };
+    }
+
+    async function submitOrder(values, completed = false) {
         const current = dialog.value;
 
         if (!current || current.saving) {
@@ -169,10 +188,10 @@ export function useOrderActions({ props, data, root, reload, markMutated, hidden
                 closeDialog();
                 orderSaved(order, `OF ${order.number} créé.`);
             } else {
-                const order = await updateOrder(props.ordersUrl, current.order, values);
+                const { order, text } = await saveOrder(current, values, completed);
                 replaceOrder(order);
                 closeDialog();
-                orderSaved(order, `OF ${order.number} modifié.`);
+                orderSaved(order, text);
             }
 
             reload();

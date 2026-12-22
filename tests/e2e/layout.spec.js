@@ -19,7 +19,7 @@ test.describe('mise en page de la frise', () => {
             const doc = document.documentElement;
             const toolbar = document.querySelector('.planning-toolbar').getBoundingClientRect();
             const scroller = document.querySelector('.planning-scroll');
-            const frame = scroller.getBoundingClientRect();
+            const frame = document.querySelector('.planning-frame').getBoundingClientRect();
 
             return {
                 pageScrollsY: doc.scrollHeight > doc.clientHeight,
