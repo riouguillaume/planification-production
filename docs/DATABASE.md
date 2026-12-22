@@ -317,7 +317,7 @@ users ─< audit_logs.actor_id   (auteur des modifications des OF)
 | `operation_type_id` | `BIGINT UNSIGNED` | non | — | Type, FK `operation_types.id` **ON DELETE RESTRICT** (filet de l'archivage d'un type utilisé, C-42) |
 | `start_half_day` | `INT` (signé) | non | — | Première demi-journée occupée |
 | `end_half_day` | `INT` (signé) | non | — | Demi-journée qui suit la dernière (borne **exclusive**) |
-| `version` | `INT UNSIGNED` | non | 1 | Réservée à la concurrence des opérations (lot D, E14 octies) ; inutilisée au lot C |
+| `version` | `INT UNSIGNED` | non | 1 | Concurrence optimiste des opérations (LD8, LE2) : incrémentée quand la période ou les affectations changent |
 | `created_at`, `updated_at` | `TIMESTAMP` | oui | `NULL` | Horodatages Eloquent |
 
 | Élément | Définition | Justification |
@@ -327,7 +327,7 @@ users ─< audit_logs.actor_id   (auteur des modifications des OF)
 | `operations_half_days_check` | `CHECK (end_half_day > start_half_day)` | Une opération dure au moins une demi-journée (MySQL ≥ 8.0.16, MySQL seulement) |
 | `operations_version_check` | `CHECK (version >= 1)` | Idem |
 
-La durée maximale d'une opération (G7, un an) n'est pas contrôlée au lot C (aucune saisie d'opération) : à fixer au lot D.
+La durée maximale d'une opération (G7, un an) est de 730 demi-journées (LD3), contrôlée par l'application (`Operation::MAX_HALF_DAYS`), pas par la base.
 
 ### Demi-journées en index entier
 
@@ -341,7 +341,7 @@ La durée maximale d'une opération (G7, un an) n'est pas contrôlée au lot C (
 - **OF (G8, QC25, LC8)** : toute écriture (modifier, terminer, rouvrir, supprimer) relit l'OF `FOR UPDATE` dans une transaction et compare la `version` envoyée par le client. Écart : 409 avec l'OF actuel ; OF absent : 404 « Cet OF n'existe plus. » ; doublon de numéro en course : la contrainte `UNIQUE` tranche, traduite en erreur de validation.
 - **Ordre (G8, QC23)** : chaque écriture d'ordre (création, renumérotation, déplacement, rétablissement du tri) verrouille **toutes** les lignes de `manufacturing_orders` (`SELECT ... ORDER BY position, id FOR UPDATE`) : les écritures d'ordre sont sérialisées. Un déplacement désigne une ancre (`before` / `after`) dans l'ordre enregistré au moment de l'action ; la nouvelle position est le milieu entier entre l'ancre et son voisin, avec renumérotation complète (`k × 1 024`) quand l'écart est épuisé. Ancre disparue : 409 « La frise a changé : réessayez ».
 - Transactions rejouées jusqu'à 3 fois en cas d'interblocage ; au-delà, erreur 500. Les actions ne prennent pas leurs verrous dans le même ordre (constat M4 de la revue, `TECHNICAL_DEBT.md` DT-008).
-- Lecture de la fenêtre : trois requêtes (OF, opérations, types) dans une même transaction en lecture, donc un même instantané InnoDB.
+- Lecture de la fenêtre : sept requêtes depuis le lot E (OF, opérations, affectations des personnes et des machines, types, personnes, machines) dans une même transaction en lecture, donc un même instantané InnoDB.
 
 ### Journal des OF
 
@@ -367,6 +367,20 @@ Volume indiqué par l'utilisateur : environ 30 OF ouverts, 80 au maximum (QC24).
 
 Mesure C-43 (session 006, détail dans `TESTING.md`) : jeu `PlanningVolumeSeeder` chargé dans la base de test, dans une transaction annulée ; 160 OF dont 80 ouverts (8 sans opération), 1 080 opérations visibles (1 880 avec les OF terminés). Réponse JSON de la fenêtre : **128 ko** (202 ko avec les OF terminés), au lieu des 60 ko estimés par la conception. Temps serveur (requête et sérialisation, médiane sur 10 répétitions) : 343 ms avec Xdebug, 85 ms sans ; 555 ms et 131 ms avec les OF terminés.
 
+## Planification — lots D et E
+
+Lot D : aucune table ni migration (la table `operations` du lot C suffit). Lot E : deux tables pivots, sans horodatage.
+
+| Table | Colonnes | Contraintes |
+|---|---|---|
+| `operation_person` | `operation_id`, `person_id` | Clé primaire (`operation_id`, `person_id`) ; FK `operation_id` **ON DELETE CASCADE** (LE7) ; FK `person_id` vers `people` **ON DELETE RESTRICT** (filet de LE5) ; index `person_id` |
+| `machine_operation` | `machine_id`, `operation_id` | Clé primaire (`operation_id`, `machine_id`) ; FK `operation_id` **CASCADE** ; FK `machine_id` **RESTRICT** ; index `machine_id` |
+
+- Migrations : `2026_12_21_130000_create_operation_person_table`, `2026_12_21_130001_create_machine_operation_table`, appliquées en développement (constaté le 2026-12-22).
+- **Concurrence des opérations** : l'opération est relue `FOR UPDATE` et sa `version` comparée (409 avec l'opération actuelle, 404 si elle n'existe plus). La version de l'OF ne change pas (D-11).
+- **Affectation contre suppression d'une ressource** : `UpdateOperation` verrouille les ressources demandées en partage ; `DeletePerson` et `DeleteMachine` verrouillent la ressource, puis comptent ses opérations. Non testé avec deux processus réels (DT-004).
+- **Lecture** : identifiants d'affectation lus directement dans les tables pivots, sans modèle Eloquent (mesure E-11, `TESTING.md`).
+
 ## Données personnelles (RGPD)
 
 | Table | Colonnes concernées | Conservation |
@@ -374,6 +388,7 @@ Mesure C-43 (session 006, détail dans `TESTING.md`) : jeu `PlanningVolumeSeeder
 | `users` | `last_name`, `first_name`, `email` ; indirectement `role`, dates d'activation et de désactivation | Pendant la vie du compte. Comptes désactivés conservés (P9) : **durée non fixée** (Q3) |
 | `audit_logs` | `actor_id`, `target_user_id` (liens vers une personne), `ip_address`, `user_agent`, éventuellement une adresse e-mail saisie (Q5) ; à partir du lot A, nom et prénom des personnes du planning dans `metadata` (`label`, `last_name.old/new`, `first_name.old/new`) | **12 mois**, puis purge automatique (C8, validé ; QA15 pour les personnes) |
 | `people` (lot A) | `last_name`, `first_name` de salariés sans compte (E14 bis) | Jusqu'à la suppression réelle (QA15), elle-même impossible tant que la personne est affectée (G3). Base légale et inscription au registre des traitements : à confirmer par l'utilisateur (QA15) |
+| `operation_person` (lot E) | Salarié relié à une opération datée | Jusqu'au retrait de l'affectation ou à la suppression de l'opération |
 | `manufacturing_orders` (lot C) | `number`, `description` : texte libre, qui peut contenir un nom de client ou de personne. Recopiés dans `audit_logs.metadata` (libellé, anciennes et nouvelles valeurs) | Table : jusqu'à suppression de l'OF. Journal : 12 mois (constat I6 du contrôle de sécurité, à décider, `SECURITY.md`) |
 | `sessions` | `user_id`, `ip_address`, `user_agent`, `payload` (dont `last_user_activity_at`, lot C) | Jusqu'à expiration : suppression par le ramasse-miettes de Laravel après la durée d'inactivité ; recréée par le cookie « Rester connecté » au plus 30 jours |
 | `account_activation_tokens`, `password_reset_tokens` | `email` | Jusqu'à usage, nouvel envoi ou purge des jetons expirés (`auth:clear-resets`) |
@@ -482,5 +497,4 @@ Ordre proposé :
 
 ## À documenter ici
 
-- Schéma de la planification, lots D à F (édition des opérations, affectations, verrouillage optimiste des opérations ; durée maximale G7 en demi-journées). Lot C : section « Planification — lot C ».
 - Procédure de sauvegarde et de restauration

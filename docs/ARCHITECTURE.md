@@ -60,7 +60,7 @@ InnoDB est imposé côté application, car le moteur par défaut d'un serveur n'
 ## À documenter
 
 - Découpage en modules métier et dépendances entre modules (phase 4).
-- Stratégie de gestion des accès concurrents aux opérations (lot D) ; celle des OF et de l'ordre des lignes est décrite dans `DATABASE.md`, section « Planification — lot C ». Aucun ADR dédié n'a été écrit : la conception du lot C en tient lieu pour les OF.
+- Accès concurrents : décrits dans `DATABASE.md` (sections « Planification — lot C » et « Planification — lots D et E »). Aucun ADR dédié : les conceptions des lots C, D et E en tiennent lieu.
 
 ## Authentification (branche `feat/authentification`)
 
@@ -135,12 +135,25 @@ Point d'entrée `main.js`, monté sur `#planning-app` de `resources/views/planni
 
 | Composant | Rôle |
 |---|---|
-| `PlanningApp.vue` | État (fenêtre, filtre, recherche, ordre), chargements, actions, messages et région `aria-live`. 1 039 lignes dont 881 de script : à découper (DT-007) |
+| `PlanningApp.vue` | État (fenêtre, filtre, recherche, ordre), chargements, actions, messages et région `aria-live`. Découpé au lot D en composables (voir ci-dessous) |
 | `PlanningToolbar.vue` | « Nouvel OF », navigation, période, filtre des OF terminés, « Rétablir le tri par numéro », zone d'actualisation |
 | `PlanningSearch.vue` | Barre de recherche et bouton « Effacer la recherche » |
 | `TimeScale.vue` | Échelle : semaines ISO, jours, M / A, week-ends, jour courant |
 | `OrderRow.vue` | Colonne fixe de l'OF (numéro, description, « Terminé », poignée de glisser, monter / descendre, menu « ⋯ ») et piste des barres |
-| `OperationBar.vue` | Barre d'opération en lecture seule |
+| `OperationBar.vue` | Barre d'opération, éditable depuis le lot D (gestes, clavier) |
 | `ModalDialog.vue`, `OrderDialog.vue`, `ConfirmDialog.vue`, `FieldError.vue` | Fenêtres de saisie et de confirmation (`<dialog>` natif), erreurs sous les champs |
+
+Ajouts des lots D et E (branches `feat/planification-edition` et `feat/planification-affectations`, non fusionnées) :
+
+| Fichier | Rôle |
+|---|---|
+| `gestures.js`, `resources.js` | Modules purs : calcul des gestes ; regroupement par ressource et double affectation |
+| `useOrderActions.js`, `useRowOrdering.js`, `useNotifications.js`, `useDisclosureMenu.js` | Composables issus du découpage de `PlanningApp.vue` : fenêtres et actions des OF, ordre des lignes, notifications, menus |
+| `useOperationEditing.js`, `useOperationData.js`, `useOperationGestures.js`, `useOperationDialogs.js` | Édition des opérations : assemblage, données locales, gestes (Pointer Events), fenêtres |
+| `OperationPalette.vue`, `GestureTip.vue`, `PlanningToast.vue` | Palette des types, info-bulle d'un geste, notifications |
+| `OperationDialog.vue`, `AddOperationDialog.vue`, `AssignmentList.vue` | Fenêtre « Opération », ajout au clavier, affectation (étiquettes et combobox) |
+| `ResourceTable.vue`, `ResourceRow.vue`, `ResourceBar.vue`, `DoubleAssignmentMark.vue` | Tableau des ressources en consultation, repère de double affectation |
+
+Côté serveur : `App\Actions\Planning\{Create,Update,Delete}Operation`, `OperationController`, exceptions `OperationMissing`, `OperationStale` et `SettingsResourceAssigned`. Contrats : `specifications/002-lots-d-e-conception.md`.
 
 Styles : `resources/css/planning.css` (grille, pistes, positions par variables CSS). Menu principal : `resources/views/layouts/partials/navigation.blade.php` et `resources/js/navigation.js` (`DESIGN_SYSTEM.md`, « Menu principal »).

@@ -27,11 +27,19 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 - Expiration de la session après 2 heures sans action malgré l'actualisation automatique (middleware `TrackUserActivity`) ; message « Votre session a expiré » sur la page de connexion.
 - Archivage d'un type d'opération utilisé (au lieu de sa suppression), journalisé.
 - Données de démonstration (`PlanningDemoSeeder`) et jeu de volume (`PlanningVolumeSeeder`), refusés hors des environnements `local` et `testing`.
+- Planification, lot D (branche `feat/planification-edition`, non fusionnée) : palette des types d'opérations ; création par glisser-déposer ou au clavier, étirement, déplacement, fenêtre « Opération », suppression confirmée ; gestes au doigt ; refus d'une opération modifiée entre-temps ; opérations journalisées ; 300 écritures par minute et par utilisateur.
+- Tests en navigateur avec Playwright et le Chrome installé (ADR 0011, à confirmer), script `npm run test:e2e`, base dédiée `planification_e2e`.
 - Planification, lot E (branche `feat/planification-affectations`, non fusionnée) : affectation de personnes et de machines aux opérations (étiquettes et liste déroulante filtrable, clavier et tactile) ; tableau des ressources en consultation sous la frise ; repère de double affectation, sans blocage ; suppression refusée d'une ressource affectée ; affectations journalisées.
 - Tests JavaScript avec Vitest et jsdom (ADR 0010), script `npm test`.
 
+### Sécurité
+
+- `league/commonmark` mise à jour en 2.11.1 (GHSA-3jp3-hwvj-8g9p).
+
 ### Modifié
 
+- Partie haute de la frise refondue : barre d'outils d'une ligne, page sans défilement, notifications en haut à droite, boutons compacts (LD14).
+- Lecture de la frise accélérée avec le tableau des ressources (affectations lues sans modèle Eloquent, lignes hors écran non dessinées).
 - Menu principal réorganisé : « Planification », « Paramétrage », « Administration » (Comptes, Journal) ; menu du compte (« Sécurité du compte », « Se déconnecter ») sous le nom de l'utilisateur ; repli derrière un bouton « Menu » sous 1024 px ; jamais de barre de défilement.
 - La frise devient la page d'arrivée : après la connexion et l'activation de la double authentification, et pour l'adresse `/` ; le logo mène à la frise.
 

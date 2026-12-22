@@ -42,6 +42,7 @@
 - Risque si non traitée : régression d'affichage non détectée.
 - Piste de résolution : recette manuelle ; outil de test navigateur à décider avec l'outil de test JavaScript du lot C.
 - Mise à jour du 2026-12-21 (session 006) : le lot C a retenu Vitest avec jsdom, sans navigateur réel. Restent non automatisés : la mise en page (menu sans défilement à 1024 px, repli à 1023 px et 360 px, page sans défilement horizontal, C-54 à C-57), la mesure C-43 et le comportement à deux navigateurs (C-26, C-27). Le menu et C-43 ont été mesurés une fois dans Chrome sans interface, sans test rejouable. Ajouter Playwright ou Laravel Dusk : question posée à l'utilisateur (compte rendu de la session 006).
+- Mise à jour du 2026-12-22 : Playwright en place (ADR 0011, à confirmer) ; mise en page de la frise, gestes et affectations automatisés. Restent manuels : le menu, les mesures de temps et le comportement à deux navigateurs.
 
 ### DT-007 — `PlanningApp.vue` trop gros
 - Créée le : 2026-12-21 (revue du lot C, constat I1)
@@ -49,6 +50,7 @@
 - Raison du compromis : consigne d'accélération du lot C.
 - Risque si non traitée : composant difficile à relire et à faire évoluer au lot D (édition des opérations sur la frise).
 - Piste de résolution : découper en composables au début du lot D (proposition à valider par l'utilisateur).
+- Mise à jour du 2026-12-22 : découpage fait au lot D (`c751ebc`) ; le fichier garde l'état partagé et l'assemblage (795 lignes).
 
 ### DT-008 — Ordres de verrouillage différents entre les actions sur les OF
 - Créée le : 2026-12-21 (revue du lot C, constat M4)

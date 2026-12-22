@@ -1,10 +1,10 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-22 (fin du lot E, Claude Code)
+Dernière mise à jour : 2026-12-22 (fin de la session 007, Claude Code)
 
 ## Phase courante
 
-Phase 5 (développement). **Authentification développée, 349 tests réussis, recette utilisateur en attente** (étape 14 de `/fonctionnalite` non faite), fusionnée dans `main` le 2026-12-21. **Planification, lot A (paramétrage) développé, 456 tests réussis, recette utilisateur en attente** (reportée par l'utilisateur), fusionné dans `main` le 2026-12-21. Dépôt distant GitHub privé en place. Lot B (choix de la frise) fait : frise maison en Vue 3 (ADR 0009). **Planification, lot C (frise en consultation, OF, recherche) développé, recette utilisateur en attente** (étapes 1 à 13 de `/fonctionnalite` faites, étape 14 non faite), **fusionné dans `main` le 2026-12-21** sur autorisation de l'utilisateur, sans attendre la recette (reportée, comme celles du lot A et de l'authentification).
+Phase 5 (développement). **Authentification développée, 349 tests réussis, recette utilisateur en attente** (étape 14 de `/fonctionnalite` non faite), fusionnée dans `main` le 2026-12-21. **Planification, lot A (paramétrage) développé, 456 tests réussis, recette utilisateur en attente** (reportée par l'utilisateur), fusionné dans `main` le 2026-12-21. Dépôt distant GitHub privé en place. Lot B (choix de la frise) fait : frise maison en Vue 3 (ADR 0009). **Planification, lot C (frise en consultation, OF, recherche) développé, recette utilisateur en attente** (étapes 1 à 13 de `/fonctionnalite` faites, étape 14 non faite), **fusionné dans `main` le 2026-12-21** sur autorisation de l'utilisateur, sans attendre la recette (reportée, comme celles du lot A et de l'authentification). **Lots D (édition) et E (affectations) développés, recettes en attente**, branches poussées, non fusionnées.
 
 ## Terminé
 
@@ -97,7 +97,7 @@ Aucun.
 
 ## Prochaine action recommandée
 
-1. Lot C : recette utilisateur (procédure et 24 choix par défaut : `sessions/2026-12-21-006-planification-consultation.md`).
-2. Recette des lots D et E (choix marqués [défaut], sections 14 et 15 de `002-planification.md`), dont un essai sur tablette réelle ; puis fusion dans `main` sur autorisation, et sort de `spike/frise`.
+1. Recette du lot C (procédure et 24 choix par défaut : `sessions/2026-12-21-006-planification-consultation.md`).
+2. Recette des lots D et E (procédure : `sessions/2026-12-22-007-planification-edition-affectations.md` ; choix marqués [défaut], sections 14 et 15 de `002-planification.md`), dont un essai sur tablette réelle ; puis fusion dans `main` sur autorisation, et sort de `spike/frise`.
 3. Recette utilisateur de l'authentification et du lot A (procédures des comptes rendus 004 et 005), reportée par l'utilisateur.
 4. Lot F : instruire la spécification.

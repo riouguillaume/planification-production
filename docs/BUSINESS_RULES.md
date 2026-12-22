@@ -85,7 +85,7 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 - Cinq semaines affichées, du lundi de la semaine en cours (date de Paris) au dimanche de la cinquième semaine ; navigation d'une semaine, bouton « Aujourd'hui », sans borne (E6, QC1 à QC3).
 - Échelle : semaine ISO, jour et date, « M » / « A », week-ends distingués, jour courant mis en évidence, période en toutes lettres (QC6, QC7).
 - Position de navigation, filtre et recherche propres à chaque utilisateur, non mémorisés entre deux visites (QC4, QC38).
-- Lot C : les opérations sont **affichées seulement** (création et édition au lot D) ; chevauchements empilés sur des pistes (la plus tôt d'abord, à début égal la plus longue) ; débordements signalés au bord ; OF sans opération affiché comme une ligne vide ; aucune action au clic sur une barre (LC2, E9, QC8 à QC11).
+- Chevauchements empilés sur des pistes (la plus tôt d'abord, à début égal la plus longue) ; débordements signalés au bord ; OF sans opération affiché comme une ligne vide (LC2, E9, QC8 à QC11).
 - Pas de pagination : tous les OF non terminés sur une frise ; volume indiqué : environ 30 OF ouverts, 80 au maximum ; seuils d'affichage : 2 s à l'ouverture, 1 s après navigation ou actualisation, 0,2 s par caractère de recherche (QC24, C-43).
 - Données de démonstration jamais en production, interdiction assurée par l'application (QC12, LC12).
 - La frise est la page d'arrivée après la connexion et l'activation du TOTP ; l'entrée « Accueil » disparaît ; une page protégée demandée avant la connexion reste la destination (LC15, C-59). *Choix par défaut à valider : adresse `/planning`.*
@@ -112,9 +112,23 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 - Différée pendant une fenêtre ouverte, un glisser ou une saisie conservée après refus ; fenêtre de temps, filtre, recherche, défilement et focus conservés (QC27, QC38, LC9).
 - Échec : message discret, affichage conservé, nouvel essai au cycle suivant (QC29).
 
-## 5. Règles en attente
+## 5. Opérations, affectations, ressources (lots D et E)
 
-- Durée maximale d'une opération : un an (G7), à traduire en demi-journées au lot D.
+Résumé des sections 14 et 15 de la spécification 002. Recette non faite : les choix marqués **[défaut]** dans la spécification restent à valider.
+
+- Création : déposer un type actif sur la ligne d'un OF, ou « Ajouter une opération… » ; durée initiale d'une demi-journée (LD2, LD7).
+- Étirement et déplacement par demi-journée, sur la même ligne d'OF ; durée d'une demi-journée à 730 demi-journées **[défaut]** (LD3, LD4). Le type d'une opération ne se change pas **[défaut]** (LD5).
+- Suppression toujours confirmée (LD6). Trois rôles, mêmes droits (G1, D-17).
+- Opération modifiée entre-temps : refus, saisie conservée dans la fenêtre (LD8, LE2).
+- Affectation : toute personne et toute machine à toute opération, en nombre quelconque dans la limite technique de 200 par liste **[défaut]** ; étiquettes et liste déroulante filtrable (LE1, demande de l'utilisateur du 2026-12-22).
+- Double affectation (au moins une demi-journée commune) : signalée, jamais bloquée (LE4).
+- Tableau des ressources : consultation seule ; suit la période et le filtre des OF terminés, pas la recherche **[défaut]** (LE3).
+- Une personne ou une machine affectée ne peut pas être supprimée, même si l'OF est terminé (LE5). Supprimer une opération retire ses affectations (LE7).
+- Journal : opération créée, modifiée (affectations comprises), supprimée (LD9, LE6). Au plus 300 écritures d'opérations par minute et par utilisateur **[défaut]** (LD10).
+
+## 6. Règles en attente
+
 - Écran d'atelier : spécification 003 à venir (question 1 de la section 4 bis de 002).
-- Lots D (édition des opérations), E (affectations, tableau des ressources, double affectation signalée, E12 à E14 sexies), F (recette des modifications simultanées).
+- Lot F (modifications simultanées et recette complète) : à instruire.
+- Choix par défaut des lots D et E à valider : sections 14 et 15 de `specifications/002-planification.md`.
 - Choix par défaut du lot C à valider : liste dans `sessions/2026-12-21-006-planification-consultation.md`.
