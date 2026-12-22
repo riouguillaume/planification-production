@@ -58,6 +58,7 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 
 ## En cours
 
+- **Import des OF depuis Altior** : spécification 003 validée le 2026-12-22 ; lot 1 (champs client et délai) en cours. Branche `feat/import-altior`.
 - **Lot C** : recette utilisateur (reportée) (procédure : `sessions/2026-12-21-006-planification-consultation.md`) et validation des **24 choix par défaut** listés dans ce compte rendu.
 - Lot F à instruire.
 
@@ -105,6 +106,8 @@ Aucun.
 - Tests JavaScript : `npm test`, à ajouter aux vérifications avant commit (`TESTING.md`).
 
 ## Prochaine action recommandée
+
+Priorité donnée par l'utilisateur le 2026-12-22 : développer les lots 1 à 3 de la spécification 003 (import Altior). Recettes en attente :
 
 1. Recette du lot C (procédure et 24 choix par défaut : `sessions/2026-12-21-006-planification-consultation.md`).
 2. Recette des lots D et E (procédure : `sessions/2026-12-22-007-planification-edition-affectations.md` ; choix marqués [défaut], sections 14 et 15 de `002-planification.md`), dont un essai sur tablette réelle, et recette de la refonte visuelle ; puis sort de `spike/frise`.

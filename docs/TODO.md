@@ -2,6 +2,7 @@
 
 ## À faire maintenant
 
+- [ ] **Import des OF depuis Altior** (spécification 003 validée) : lot 1 champs client et délai, lot 2 lecture et aperçu, lot 3 écriture et journal (branche `feat/import-altior`)
 - [ ] **Recette utilisateur de l'authentification** (procédure : `sessions/2026-12-21-004-authentification.md`) — non faite au 2026-12-21
 - [ ] **Recette utilisateur du lot A de la planification** (procédure : `sessions/2026-12-21-005-planification-parametrage.md`) — reportée par l'utilisateur ; lot A déjà fusionné dans `main`
 - [ ] **Recette utilisateur du lot C** (procédure : `sessions/2026-12-21-006-planification-consultation.md`) — reportée par l'utilisateur ; lot C déjà fusionné dans `main`
@@ -27,7 +28,8 @@
 - [ ] Fournir les paramètres SMTP de `contact@damsteel.fr` (dans `.env` uniquement) et tester un envoi réel
 - [ ] Préparer la mise en production : liste de contrôle de `DEPLOYMENT.md` (agent `devops-ovh`), mesures sur OVH (IP vue par PHP, HTTPS, temps de hachage)
 - [ ] Avant la mise en production : installer PHP 8.4 en local, relancer les tests, puis relever l'hébergement
-- [ ] Spécification de l'écran d'atelier (accès dédié en lecture seule)
+- [ ] Plus tard : repère visuel d'un délai dépassé ou proche (003-Q7), à spécifier
+- [ ] Spécification 004 : écran d'atelier (accès dédié en lecture seule)
 - [ ] Confirmer ou corriger les hypothèses H1 à H5 de `specifications/000-apercu-du-besoin.md`
 - [ ] OVH : trancher Perso ou Pro ; relever la version de MySQL ; capture « Mes sites » ; domaine cible
 - [ ] OVH : relever PHP 8.0 vers 8.4 après vérification des sites existants ; activer SFTP

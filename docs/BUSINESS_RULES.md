@@ -1,7 +1,7 @@
 # Règles métier
 
 - Statut : **résumé des règles validées par l'utilisateur**, rédigé le 2026-12-21 (session 006, accord de l'utilisateur pour remplir ce fichier).
-- Sources de référence : `specifications/001-authentification.md` et `specifications/002-planification.md`. **En cas d'écart, la spécification prévaut** : ce fichier n'ajoute aucune règle, il les regroupe.
+- Sources de référence : `specifications/001-authentification.md`, `specifications/002-planification.md` et `specifications/003-import-altior.md`. **En cas d'écart, la spécification prévaut** : ce fichier n'ajoute aucune règle, il les regroupe.
 - Identifiants : ceux des spécifications, préfixés du numéro de spécification quand ils existent dans les deux (`001-E1` ≠ `002-E1`). Les choix par défaut non encore validés sont signalés comme tels.
 
 Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle ne doit être ni supposée ni implémentée.
@@ -69,7 +69,8 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 
 ### OF
 
-- Un OF a un numéro (saisi librement, obligatoire, 50 caractères au plus) et une description facultative (255 au plus) ; pas d'article ni de date de livraison ; saisie manuelle, sans ERP (002-E1, E2, E2 ter, G5).
+- Un OF a un numéro (saisi librement, obligatoire, 50 caractères au plus), une description facultative (255 au plus), un client (texte facultatif) et une date de livraison ; pas d'article (002-E1 et G5 révisées le 2026-12-22, E2 ter). **Client et date de livraison : décidés, pas encore développés** (spécification 003).
+- Les OF sont saisis à la main ou importés d'un export Excel d'Altior, sans liaison directe avec l'ERP (002-E2 révisée). Règles demandées, non développées : appariement sur la référence ; OF connu mis à jour, inconnu créé, absent du fichier inchangé ; aperçu avant écriture ; résumé au journal ; aucune opération créée ; fichier non conservé (003-I1 à I9) ; import réservé aux administrateurs et super administrateurs (Q1) ; état terminé ou ouvert jamais modifié (Q6).
 - Deux OF ne portent pas le même numéro, terminés compris ; comparaison insensible à la casse, aux accents et aux espaces de début et de fin (E2 quater, G6, QC13, C-15).
 - Les OF se gèrent depuis la frise (« Nouvel OF », actions sur la ligne), sans page séparée : création, modification, passage à terminé, réouverture, suppression (LC1, LC3).
 - Un OF terminé est masqué avec ses opérations ; le filtre « Afficher les OF terminés » le montre avec la mention « Terminé » ; tout utilisateur peut le rouvrir ; il garde sa place dans l'ordre ; il se modifie et se supprime sans être rouvert ; passage à terminé sans confirmation (E2 bis, QC18, QC19).
@@ -128,7 +129,8 @@ Résumé des sections 14 et 15 de la spécification 002. Recette non faite : les
 
 ## 6. Règles en attente
 
-- Écran d'atelier : spécification 003 à venir (question 1 de la section 4 bis de 002).
+- Repère visuel d'un délai dépassé ou proche : souhaité plus tard, à spécifier (003-Q7).
+- Écran d'atelier : spécification 004 à venir (question 1 de la section 4 bis de 002).
 - Lot F (modifications simultanées et recette complète) : à instruire.
 - Choix par défaut des lots D et E à valider : sections 14 et 15 de `specifications/002-planification.md`.
 - Choix par défaut du lot C à valider : liste dans `sessions/2026-12-21-006-planification-consultation.md`.

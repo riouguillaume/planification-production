@@ -1,6 +1,7 @@
 # 002 — Planification des ordres de fabrication
 
-- Statut : **validée par lots**. Exigences des sections 2 et 3 acquises ; lots A et C validés (sections 8 à 13) ; lots D et E rédigés le 2026-12-21 (session 007, sections 14 et 15) sur consigne de l'utilisateur, **choix par défaut à valider en fin de lot** ; lot F à instruire ; la question 1 de la section 4 bis (écran d'atelier) reste ouverte, renvoyée à une spécification 003. Mise à jour : 2026-12-21, session 006.
+- Statut : **validée par lots**. Exigences des sections 2 et 3 acquises ; lots A et C validés (sections 8 à 13) ; lots D et E rédigés le 2026-12-21 (session 007, sections 14 et 15) sur consigne de l'utilisateur, **choix par défaut à valider en fin de lot** ; lot F à instruire ; la question 1 de la section 4 bis (écran d'atelier) reste ouverte, renvoyée à une spécification 004. Mise à jour : 2026-12-21, session 006.
+- Révision du 2026-12-22 (demande de l'utilisateur) : la date de livraison, retirée par E1, est **réintroduite**, un champ client est ajouté et les OF peuvent être importés d'un export Altior ; E1, E2 et G5 révisées ci-dessous. Détail : `003-import-altior.md`.
 - Mise à jour du 2026-12-21 (session 005) : P8 acceptée, questions 2 et 3 de la section 4 bis tranchées, découpage en lots et décisions consignés en section 8.
 - Statut du **lot A (paramétrage)** : **validé** par l'utilisateur le 2026-12-21 (session 005) — décisions (section 8), cas particuliers (section 9, réponses en section 9 bis) et critères A-1 à A-27 (section 10, adaptés). Gestion des OF rattachée au lot C (accepté).
 - Statut du **lot C (frise en consultation, gestion des OF, recherche)** : **validé** par l'utilisateur le 2026-12-21 (session 006) — décisions LC1 à LC13 (section 11), cas particuliers QC1 à QC43 (section 12, réponses en section 12 bis) et critères C-1 à C-51 (section 13) ; ajouts du 2026-12-21 après la première présentation de la frise : LC14 et critères C-52 à C-58 (choix par défaut à valider en fin de lot), puis LC15 (page d'arrivée : la frise) et critère C-59 ; critères C-1 à C-59. Aucune question du lot C ne reste ouverte.
@@ -16,7 +17,7 @@ Planifier des ordres de fabrication (OF) sur une frise, en y plaçant des opéra
 
 | Terme | Définition |
 |---|---|
-| OF | Ordre de fabrication. Décrit par un numéro et une description. Peut être marqué terminé. |
+| OF | Ordre de fabrication. Décrit par un numéro, une description, un client et une date de livraison (E1 révisée). Peut être marqué terminé. |
 | Type d'opération | Catégorie d'opération gérée dans le paramétrage (exemples de la maquette : usinage, montage, pliage). |
 | Opération | Occurrence d'un type d'opération, placée sur un OF, avec un début et une durée. |
 | Ressource humaine | Personne pouvant être affectée à une opération. Décrite par un nom et un prénom. Sans lien avec les comptes utilisateurs. |
@@ -27,8 +28,8 @@ Planifier des ordres de fabrication (OF) sur une frise, en y plaçant des opéra
 
 ### OF
 
-- **E1** — Un OF est décrit par un numéro et une description. Pas d'article ni de date de livraison (retirés explicitement par l'utilisateur).
-- **E2** — Les OF sont ajoutés manuellement dans l'application. Aucun lien ERP dans cette version.
+- **E1** *(révisée le 2026-12-22)* — Un OF est décrit par un numéro, une description, un client et une date de livraison (« délai »). Pas d'article. *Version d'origine : ni article ni date de livraison, retirés explicitement par l'utilisateur.*
+- **E2** *(révisée le 2026-12-22)* — Les OF sont ajoutés manuellement dans l'application, ou importés d'un fichier Excel exporté d'Altior (spécification 003). Aucune liaison directe avec l'ERP. *Version d'origine : saisie manuelle seulement.*
 
 - **E2 bis** — Un OF terminé est masqué de la frise. Un filtre « Afficher les OF terminés » permet de le revoir, et tout utilisateur peut le rouvrir (P2 validée).
 - **E2 ter** — Le numéro d'OF est saisi librement par l'utilisateur ; l'application ne l'attribue pas.
@@ -86,13 +87,13 @@ Planifier des ordres de fabrication (OF) sur une frise, en y plaçant des opéra
 
 ## 4 bis. Questions
 
-1. **Écran d'atelier** : affichage permanent en lecture seule, à spécifier à part (spécification 003). *Toujours ouverte.*
+1. **Écran d'atelier** : affichage permanent en lecture seule, à spécifier à part (spécification 004). *Toujours ouverte.*
 2. **Personne ou machine supprimable** : une ressource affectée uniquement à des opérations d'OF terminés bloque-t-elle encore sa suppression ? *Tranchée le 2026-12-21 (session 005), voir G3 : oui, règle stricte.*
 3. **Détail du journal** (E16 ter) : simple liste consultable par les administrateurs, comme le journal des connexions ? *Tranchée le 2026-12-21 (session 005) : oui, pour le paramétrage (A2) comme pour le planning (G4).*
 
 ## 5. Conséquences déjà identifiées
 
-- Sans date de livraison (E1), l'application ne peut pas signaler qu'un OF est planifié trop tard.
+- *(Révisée le 2026-12-22)* La date de livraison existe de nouveau (E1), mais aucune alerte sur un OF planifié trop tard n'est demandée à ce jour (003, section 6).
 - Avec E17, tout utilisateur peut archiver un type d'opération utilisé par d'autres, ou supprimer un OF et ses opérations. La journalisation (E16 ter) permet de savoir qui a fait quoi, mais ne restaure rien : une suppression est définitive.
 - Avec E14 septies, une personne qui quitte l'entreprise ne peut pas être supprimée tant qu'elle figure sur des opérations, même anciennes. Elle restera donc dans la liste des ressources proposées, sauf à la retirer d'abord de toutes ses opérations.
 - Les ressources humaines étant une liste à part (E14 bis), désactiver un compte utilisateur n'a aucun effet sur le planning, et inversement.
@@ -148,7 +149,7 @@ Source de toutes les décisions de cette section : réponses de l'utilisateur du
 | G2 | P8 acceptée : le tableau des ressources est en consultation seule. |
 | G3 | Réponse à la question 2 : règle stricte. Une ressource affectée à une opération ne se supprime pas, même si l'OF est terminé. |
 | G4 | Réponse à la question 3 pour le planning : le journal du planning est une liste simple, réservée aux administrateurs, dans le même journal que le paramétrage et les connexions. |
-| G5 | OF : la description est **facultative**. Numéro : 50 caractères au plus ; description : 255 caractères au plus. |
+| G5 | OF : la description est **facultative**. Numéro : 50 caractères au plus ; description : 255 caractères au plus. *Complétée le 2026-12-22 : client et date de livraison, voir spécification 003.* |
 | G6 | Numéro d'OF : comparaison insensible à la casse et aux espaces de début et de fin (« OF-12 » et « of-12 » sont le même numéro, donc refusés comme doublon au titre de E2 quater). |
 | G7 | Durée maximale d'une opération : **un an**. |
 | G8 | Modifications simultanées : le refus de E14 octies s'applique aux **opérations et aux OF**. Pour le **paramétrage** (types, personnes, machines) et pour **l'ordre des lignes** (E2 quinquies), **le dernier enregistrement l'emporte**, sans refus. |
