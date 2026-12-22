@@ -202,13 +202,13 @@ Questions ouvertes laissées par les décisions de la section 8. Les recommandat
 | QA3 à QA11 | Propositions acceptées. |
 | QA12 | Acceptée, **sauf la comparaison des accents** : la comparaison d'unicité ignore les accents, comme la collation de la base (« Perçage » et « Percage » sont un doublon). Elle ignore aussi la casse et les espaces de début et de fin. |
 | QA13, QA14 | Propositions acceptées. |
-| QA15 | Acceptée : suppression réelle en base ; nom et prénom conservés au plus 12 mois dans le journal, puis purgés. |
+| QA15 | Acceptée : suppression réelle en base ; nom et prénom conservés au plus 12 mois dans le journal, puis purgés. **Modifiée le 2026-12-22 (demande de l'utilisateur)** : le journal ne reçoit plus aucun nom de personne ; une personne du paramétrage y est désignée par son numéro (« Personne n° 12 »), et une modification par la seule liste des champs modifiés. |
 | QA16, QA17 | Propositions acceptées. |
 
 Décisions après la revue et le contrôle de sécurité du lot A (2026-12-21, session 005) :
 
 - **AS1** — Protection technique : au plus **60 écritures par minute et par utilisateur** sur le paramétrage (création, modification, archivage, rétablissement, suppression) ; les consultations ne sont pas limitées.
-- **AS2** — Droit à l'effacement : les noms et prénoms des personnes restent au plus 12 mois dans le journal (QA15) ; aucun outil d'effacement anticipé n'est prévu. Documenté dans `docs/SECURITY.md` ; l'utilisateur le reporte au registre des traitements.
+- **AS2** (caduque pour les entrées écrites depuis le 2026-12-22, voir QA15) — Droit à l'effacement : les noms et prénoms des personnes restent au plus 12 mois dans le journal (QA15) ; aucun outil d'effacement anticipé n'est prévu. Documenté dans `docs/SECURITY.md` ; l'utilisateur le reporte au registre des traitements.
 - **AS3** — Dans la page Journal, les valeurs brutes des métadonnées (y compris celles de l'authentification) sont affichées en français.
 
 Ajout aux critères : **A-6** et **A-18** s'appliquent aussi aux variantes accentuées (exemple : « Percage » refusé face à « Perçage »).
@@ -595,10 +595,10 @@ Même source et même consigne que la section 14.
 |---|---|
 | LE1 | **Affectation** (E12, E13, E14) : la fenêtre « Opération » (LD5) présente deux champs, « Personnes » (« Nom Prénom », triées par nom puis prénom) et « Machines » (triées par nom, descriptif en complément). Seules les ressources affectées sont affichées en permanence, en étiquettes retirables ; un champ de filtre ouvre une liste déroulante des autres ressources, où un clic ou Entrée ajoute la ressource (**demande de l'utilisateur, 2026-12-22**, qui remplace les listes à cocher). Toute personne et toute machine peut être affectée à toute opération, en nombre quelconque, dans la limite technique de 200 par liste **[défaut]**. Un seul bouton « Enregistrer » enregistre la période et les affectations. |
 | LE2 | **Modifications simultanées** : les affectations font partie de l'opération (version de LD8) : même refus, saisie conservée **[défaut]**. |
-| LE3 | **Tableau des ressources** (E14 quinquies, G2) : sous la frise, dans le **même cadre de défilement** et sur la même échelle de temps (condition 2 de l'ADR 0009) ; une section « Personnes » puis « Machines », une ligne par ressource, y compris sans opération **[défaut]** ; chaque opération affectée y est une barre de la couleur de son type, libellée « numéro d'OF · type », empilée comme sur la frise. **Consultation seule** : ni geste, ni fenêtre ; info-bulle seulement **[défaut]**. Il suit la période affichée et le filtre des OF terminés, mais pas la recherche **[défaut]**. |
+| LE3 | **Tableau des ressources** (E14 quinquies, G2) : sous la frise, dans le **même cadre de défilement** et sur la même échelle de temps (condition 2 de l'ADR 0009) ; deux onglets, « Machines » (actif par défaut) et « Ressources humaines », un seul affiché à la fois (**demande de l'utilisateur, 2026-12-22**), une ligne par ressource, y compris sans opération **[défaut]** ; chaque opération affectée y est une barre de la couleur de son type, libellée « numéro d'OF · type », empilée comme sur la frise. **Consultation seule** : ni geste, ni fenêtre ; info-bulle seulement **[défaut]**. Il suit la période affichée et le filtre des OF terminés, mais pas la recherche **[défaut]**. |
 | LE4 | **Repère de double affectation** (E14 quater, E14 sexies) : une ressource est en double affectation quand deux opérations qui lui sont affectées partagent au moins une demi-journée. Repère sur les barres concernées du tableau des ressources et sur l'en-tête de la ligne de la ressource, sur les barres concernées de la frise **[défaut]** et sur l'étiquette de la ressource dans la fenêtre « Opération » (demande de l'utilisateur, 2026-12-22 ; calculé sur la période en cours de saisie **[défaut]**), avec un texte accessible (« double affectation : Nom Prénom »). Calcul sur les opérations chargées (période affichée et filtre) **[défaut]**. Aucun blocage. |
 | LE5 | **Suppression d'une ressource affectée** (E14 septies, G3, A-22) : refusée avec un message explicite indiquant le nombre d'opérations, quel que soit l'état de l'OF. |
-| LE6 | **Journal** : un changement d'affectations produit une entrée « Opération modifiée » qui liste les personnes et machines ajoutées et retirées **[défaut]**. |
+| LE6 | **Journal** : un changement d'affectations produit une entrée « Opération modifiée » qui dit seulement que les affectations ont changé. Aucune personne n'y est citée, ni par son nom ni par son numéro ; les machines ajoutées et retirées restent nommées (**demande de l'utilisateur, 2026-12-22**). |
 | LE7 | **Suppression en cascade** : supprimer une opération (ou son OF) retire ses affectations ; les personnes et machines restent. |
 | LE8 | Un renommage de personne ou de machine se voit dans la fenêtre et le tableau au plus tard à l'actualisation suivante. |
 
@@ -607,11 +607,11 @@ Même source et même consigne que la section 14.
 - **E-1** (LE1, E12, E14) — Dans la fenêtre « Opération », ajouter plusieurs personnes et plusieurs machines puis enregistrer les affecte ; retirer leur étiquette les retire ; les affectations sont retrouvées après rechargement.
 - **E-2** (LE1) — Le serveur refuse une personne ou une machine inexistante (422) et n'enregistre rien.
 - **E-3** (LE2) — L'enregistrement d'affectations sur une opération modifiée entre-temps est refusé ; la saisie reste affichée à côté des valeurs actuelles.
-- **E-4** (LE3) — Le tableau des ressources affiche une ligne par personne et par machine, avec les barres de leurs opérations sur la période affichée, alignées sur l'échelle de la frise, et défile horizontalement avec elle sur écran étroit.
-- **E-5** (LE3, G2) — Le tableau ne permet aucune modification.
+- **E-4** (LE3) — Le tableau des ressources présente deux onglets, « Machines » (ouvert par défaut) et « Ressources humaines » ; chacun affiche une ligne par ressource, avec les barres de leurs opérations sur la période affichée, alignées sur l'échelle de la frise, et défile horizontalement avec elle sur écran étroit.
+- **E-5** (LE3, G2) — Le tableau ne permet aucune modification ; seuls ses onglets sont actionnables.
 - **E-6** (LE4) — Une personne ou une machine affectée à deux opérations qui se chevauchent porte le repère de double affectation, sur sa ligne et sur les barres concernées, dans le tableau et sur la frise ; deux opérations contiguës (l'une finit quand l'autre commence) ne déclenchent pas le repère ; l'enregistrement n'est jamais bloqué.
 - **E-7** (LE5, A-22) — La suppression d'une personne ou d'une machine affectée à au moins une opération, y compris d'un OF terminé, est refusée avec un message ; sans affectation, elle réussit.
-- **E-8** (LE6) — Un changement d'affectations produit une entrée « Opération modifiée » listant les ajouts et retraits ; un enregistrement sans changement n'en produit pas.
+- **E-8** (LE6) — Un changement d'affectations produit une entrée « Opération modifiée » qui le signale, nomme les machines ajoutées et retirées et ne cite aucune personne ; un enregistrement sans changement n'en produit pas.
 - **E-9** (LE7) — Supprimer une opération ou son OF supprime ses affectations sans supprimer les personnes ni les machines.
 - **E-10** — Le tableau des ressources respecte le filtre des OF terminés et ignore la recherche.
 - **E-11** (C-43 étendu) **[défaut]** — Avec le jeu de volume enrichi de 30 personnes et 20 machines affectées, l'ouverture reste sous 2 s et la navigation sous 1 s sur le poste local.

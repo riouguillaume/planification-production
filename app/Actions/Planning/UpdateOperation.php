@@ -21,7 +21,8 @@ use Illuminate\Validation\ValidationException;
  * déplacement sur la ligne de son OF, saisie dans la fenêtre « Opération » :
  * E4, E10, LD3 à LD5, D-4, D-5, D-7) et affectations de personnes et de
  * machines (lot E : LE1, LE2, LE6), avec concurrence optimiste (LD8, D-10,
- * E-3) et journal (LD9, D-12, E-8).
+ * E-3) et journal (LD9, D-12, E-8). Le journal dit que les affectations ont
+ * changé, sans citer les personnes ; seules les machines sont nommées (LE6).
  *
  * - Affectations : null = inchangées ; liste (éventuellement vide) = état
  *   complet demandé, synchronisé dans la transaction.
@@ -91,8 +92,8 @@ class UpdateOperation
                 ...($periodChanged
                     ? ['old_period' => $oldPeriod, 'new_period' => $newPeriod]
                     : ['period' => $newPeriod]),
-                'people_added' => $this->personNames($people['attached'] ?? []),
-                'people_removed' => $this->personNames($people['detached'] ?? []),
+                // Aucun nom ni identifiant de personne dans le journal (LE6).
+                'assignments' => $assignmentsChanged ? 'changed' : '',
                 'machines_added' => $this->machineNames($machines['attached'] ?? []),
                 'machines_removed' => $this->machineNames($machines['detached'] ?? []),
             ], fn (mixed $value): bool => $value !== ''));
@@ -131,24 +132,6 @@ class UpdateOperation
     private function changed(?array $changes): bool
     {
         return $changes !== null && ($changes['attached'] !== [] || $changes['detached'] !== []);
-    }
-
-    /**
-     * Noms « Nom Prénom » triés comme les listes, joints par « , ».
-     *
-     * @param  list<int>  $ids
-     */
-    private function personNames(array $ids): string
-    {
-        if ($ids === []) {
-            return '';
-        }
-
-        return Person::query()->whereKey($ids)
-            ->orderBy('last_name')->orderBy('first_name')->orderBy('id')
-            ->get()
-            ->map(fn (Person $person): string => $person->fullName())
-            ->implode(', ');
     }
 
     /**

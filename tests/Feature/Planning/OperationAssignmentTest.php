@@ -260,8 +260,8 @@ class OperationAssignmentTest extends TestCase
 
     /**
      * E-8, LE6 : un changement d'affectations produit une entrée
-     * « Opération modifiée » qui liste les ajouts et retraits (« Nom
-     * Prénom », nom de machine), avec la période inchangée ; un
+     * « Opération modifiée » qui le signale et nomme les machines ajoutées
+     * et retirées, jamais les personnes, avec la période inchangée ; un
      * enregistrement sans changement n'en produit pas.
      */
     public function test_e8_assignment_changes_are_journaled(): void
@@ -280,21 +280,50 @@ class OperationAssignmentTest extends TestCase
         $this->assertEquals([
             'id' => $this->operation->id, 'manufacturing_order_number' => 'OF-12', 'operation_type' => 'Usinage',
             'period' => 'du lun. 4 janv. 2027 matin au lun. 4 janv. 2027 après-midi',
-            'people_added' => 'Durand Zoé',
-            'people_removed' => 'Martin Claire',
+            'assignments' => 'changed',
             'machines_added' => 'Tour',
         ], $entries[0]->metadata);
         $this->assertEquals([
             'id' => $this->operation->id, 'manufacturing_order_number' => 'OF-12', 'operation_type' => 'Usinage',
             'old_period' => 'du lun. 4 janv. 2027 matin au lun. 4 janv. 2027 après-midi',
             'new_period' => 'du lun. 4 janv. 2027 matin au mar. 5 janv. 2027 matin',
-            'people_added' => 'Martin Claire',
+            'assignments' => 'changed',
             'machines_removed' => 'Presse, Tour',
         ], $entries[1]->metadata);
     }
 
     /**
-     * E-8 : la page Journal présente les ajouts et retraits en français.
+     * E-8, LE6 : quand seules des personnes changent, l'entrée dit que les
+     * affectations ont changé, sans nom ni identifiant de personne.
+     */
+    public function test_e8_people_changes_are_journaled_without_naming_anyone(): void
+    {
+        $this->operation->people()->attach($this->martin);
+        $this->save(['people' => [$this->durand->id]])->assertOk();
+
+        $entry = AuditLog::query()->sole();
+        $this->assertEquals([
+            'id' => $this->operation->id, 'manufacturing_order_number' => 'OF-12', 'operation_type' => 'Usinage',
+            'period' => 'du lun. 4 janv. 2027 matin au lun. 4 janv. 2027 après-midi',
+            'assignments' => 'changed',
+        ], $entry->metadata);
+        $this->assertDoesNotMatchRegularExpression('/Martin|Claire|Durand|Zoé/u', json_encode($entry->metadata, JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * LE6 : un simple changement de période ne parle pas d'affectations.
+     */
+    public function test_e8_period_change_alone_does_not_mention_assignments(): void
+    {
+        $this->operation->people()->attach($this->martin);
+        $this->save(['end' => self::MONDAY + 3, 'people' => [$this->martin->id]])->assertOk();
+
+        $this->assertArrayNotHasKey('assignments', AuditLog::query()->sole()->metadata);
+    }
+
+    /**
+     * E-8 : la page Journal présente le changement d'affectations en français,
+     * sans nom de personne.
      */
     public function test_e8_journal_page_shows_assignment_changes_in_french(): void
     {
@@ -305,9 +334,11 @@ class OperationAssignmentTest extends TestCase
             ->get(route('admin.audit-log.index'))
             ->assertOk()
             ->assertSee('Opération modifiée')
-            ->assertSee('Personnes ajoutées : Durand Zoé, Martin Claire')
+            ->assertSee('Affectations : modifiées')
+            ->assertDontSee('Durand Zoé')
+            ->assertDontSee('Martin Claire')
             ->assertSee('Machines retirées : Presse')
-            ->assertDontSee('people_added')
+            ->assertDontSee('assignments')
             ->assertDontSee('machines_removed');
     }
 

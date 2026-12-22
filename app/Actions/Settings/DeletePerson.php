@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  * étrangère operation_person.person_id (ON DELETE RESTRICT) refuse la
  * suppression, traduite en même refus.
  *
- * Nom et prénom restent dans le journal jusqu'à sa purge à 12 mois (QA15).
+ * Le journal ne garde que le numéro de la personne, jamais son nom (QA15).
  */
 class DeletePerson
 {
@@ -53,7 +53,7 @@ class DeletePerson
 
             $this->logger->record(AuditEvent::PersonDeleted, $actor, null, [
                 'id' => $current->id,
-                'label' => $current->fullName(),
+                'label' => $current->auditLabel(),
             ]);
         });
     }

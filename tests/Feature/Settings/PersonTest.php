@@ -151,12 +151,14 @@ class PersonTest extends TestCase
         );
         $this->assertSame([$this->user->id, $this->user->id, $this->user->id], $entries->pluck('actor_id')->all());
         $this->assertSame([null, null, null], $entries->pluck('target_user_id')->all());
-        $this->assertEquals(['id' => $person->id, 'label' => 'Martin Claire'], $entries[0]->metadata);
+        $this->assertEquals(['id' => $person->id, 'label' => "Personne n° {$person->id}"], $entries[0]->metadata);
         $this->assertEquals(
-            ['id' => $person->id, 'label' => 'Durand Claire', 'last_name.old' => 'Martin', 'last_name.new' => 'Durand'],
+            ['id' => $person->id, 'label' => "Personne n° {$person->id}", 'fields' => 'last_name'],
             $entries[1]->metadata,
         );
-        $this->assertEquals(['id' => $person->id, 'label' => 'Durand Claire'], $entries[2]->metadata);
+        $this->assertEquals(['id' => $person->id, 'label' => "Personne n° {$person->id}"], $entries[2]->metadata);
+        // QA15 : aucun nom de personne dans le journal, ancien ou nouveau.
+        $this->assertDoesNotMatchRegularExpression('/Martin|Durand|Claire/', $entries->pluck('metadata')->toJson());
     }
 
     public function test_a23_refused_person_attempts_are_not_journaled(): void

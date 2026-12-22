@@ -6,18 +6,22 @@
  * colonne des noms fixe à gauche comme celle des OF ; il défile avec la
  * frise dans les deux sens.
  *
- * Sections « Personnes » puis « Machines », une ligne par ressource, y
- * compris sans opération. Les lignes (regroupement, empilement, double
- * affectation) sont calculées par PlanningApp avec resources.js, sur les
- * opérations chargées qui passent le filtre des OF terminés ; la recherche
- * n'a pas d'effet ici.
+ * Deux onglets, « Machines » (actif par défaut) et « Ressources humaines » :
+ * un seul est dessiné à la fois, une ligne par ressource, y compris sans
+ * opération. Les lignes (regroupement, empilement, double affectation) sont
+ * calculées par PlanningApp avec resources.js, sur les opérations chargées
+ * qui passent le filtre des OF terminés ; la recherche n'a pas d'effet ici.
+ * Les repères de double affectation de la frise couvrent les deux
+ * catégories, quel que soit l'onglet affiché.
  *
- * Consultation seule (E-5) : aucune action, aucun élément focalisable.
+ * Consultation seule (E-5) : hors des onglets, aucune action ni élément
+ * focalisable. Clavier (modèle ARIA des onglets) : une seule tabulation,
+ * flèches gauche et droite, Origine et Fin changent d'onglet.
  */
-import { useId } from 'vue';
+import { computed, nextTick, ref, useId } from 'vue';
 import ResourceRow from './ResourceRow.vue';
 
-defineProps({
+const props = defineProps({
     people: { type: Array, required: true },
     machines: { type: Array, required: true },
     columns: { type: Array, required: true },
@@ -28,7 +32,35 @@ defineProps({
     previewFor: { type: Function, default: () => null },
 });
 
+const TABS = [
+    { key: 'machines', title: 'Machines', empty: 'Aucune machine dans le paramétrage.' },
+    { key: 'people', title: 'Ressources humaines', empty: 'Aucune personne dans le paramétrage.' },
+];
+
 const id = useId();
+const activeKey = ref(TABS[0].key);
+const tabList = ref(null);
+
+const active = computed(() => TABS.find((tab) => tab.key === activeKey.value));
+const rows = computed(() => (activeKey.value === 'machines' ? props.machines : props.people));
+
+function onKeydown(event) {
+    const index = TABS.findIndex((tab) => tab.key === activeKey.value);
+    const target = {
+        ArrowRight: (index + 1) % TABS.length,
+        ArrowLeft: (index - 1 + TABS.length) % TABS.length,
+        Home: 0,
+        End: TABS.length - 1,
+    }[event.key];
+
+    if (target === undefined) {
+        return;
+    }
+
+    event.preventDefault();
+    activeKey.value = TABS[target].key;
+    nextTick(() => tabList.value?.querySelector('[aria-selected="true"]')?.focus());
+}
 </script>
 
 <template>
@@ -41,25 +73,45 @@ const id = useId();
             ></div>
         </div>
 
-        <section
-            v-for="section in [
-                { key: 'people', title: 'Personnes', rows: people, empty: 'Aucune personne dans le paramétrage.' },
-                { key: 'machines', title: 'Machines', rows: machines, empty: 'Aucune machine dans le paramétrage.' },
-            ]"
-            :key="section.key"
-            class="planning-resources__section"
-            :aria-labelledby="`${id}-${section.key}`"
-            :data-resource-section="section.key"
-        >
-            <div class="planning-resources__heading">
-                <h2 :id="`${id}-${section.key}`" class="planning-resources__title">{{ section.title }}</h2>
+        <div class="planning-resources__heading">
+            <div
+                ref="tabList"
+                class="planning-resources__tabs"
+                role="tablist"
+                aria-label="Tableau des ressources"
+                @keydown="onKeydown"
+            >
+                <button
+                    v-for="tab in TABS"
+                    :id="`${id}-tab-${tab.key}`"
+                    :key="tab.key"
+                    type="button"
+                    role="tab"
+                    class="planning-resources__tab"
+                    :data-resource-tab="tab.key"
+                    :aria-selected="tab.key === activeKey ? 'true' : 'false'"
+                    :aria-controls="`${id}-panel`"
+                    :tabindex="tab.key === activeKey ? 0 : -1"
+                    @click="activeKey = tab.key"
+                >
+                    {{ tab.title }}
+                </button>
             </div>
-            <ul v-if="section.rows.length" class="planning-resources__rows">
+        </div>
+
+        <div
+            :id="`${id}-panel`"
+            class="planning-resources__section"
+            role="tabpanel"
+            :aria-labelledby="`${id}-tab-${activeKey}`"
+            :data-resource-section="activeKey"
+        >
+            <ul v-if="rows.length" :key="activeKey" class="planning-resources__rows">
                 <ResourceRow
-                    v-for="row in section.rows"
+                    v-for="row in rows"
                     :key="row.resource.id"
                     :row="row"
-                    :detail="section.key === 'machines' ? (row.resource.description ?? '') : ''"
+                    :detail="activeKey === 'machines' ? (row.resource.description ?? '') : ''"
                     :types-by-id="typesById"
                     :orders-by-id="ordersById"
                     :window-start="windowStart"
@@ -67,7 +119,7 @@ const id = useId();
                     :preview-for="previewFor"
                 />
             </ul>
-            <p v-else class="planning-resources__empty">{{ section.empty }}</p>
-        </section>
+            <p v-else class="planning-resources__empty">{{ active.empty }}</p>
+        </div>
     </div>
 </template>

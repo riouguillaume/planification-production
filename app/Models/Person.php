@@ -47,11 +47,20 @@ class Person extends Model
     }
 
     /**
-     * Libellé « Nom Prénom » (listes, journal).
+     * Libellé « Nom Prénom » (listes).
      */
     public function fullName(): string
     {
         return "{$this->last_name} {$this->first_name}";
+    }
+
+    /**
+     * Libellé de la personne dans le journal d'audit : son numéro, jamais
+     * son nom (QA15 modifiée le 2026-12-22, docs/SECURITY.md).
+     */
+    public function auditLabel(): string
+    {
+        return "Personne n° {$this->id}";
     }
 
     /**

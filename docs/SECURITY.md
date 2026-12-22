@@ -60,7 +60,7 @@ La sécurité est traitée dès la conception. Mécanismes en place (authentific
 | F3 | Faible | Les seeders de démonstration et de volume ne sont protégés que par `APP_ENV` (liste blanche `local`, `testing`) : un `APP_ENV=local` en production les autoriserait | À décider (second verrou ?) |
 | I5 | Information | Hôte canonique : une redirection 301 vers l'adresse officielle est à prévoir sur OVH | À traiter au déploiement |
 | I6 | Information | Le numéro et la description d'un OF, texte libre, sont recopiés en clair dans le journal, conservé 12 mois (RGPD si la description contient un nom) | À décider |
-| F-E1 | Faible | Une modification peut porter 200 personnes et 200 machines, avec tous les noms recopiés dans le journal (environ 60 ko au pire) : un compte malveillant pourrait faire grossir la base | À décider avant la mise en production (tronquer les noms journalisés, ou abaisser la limite) |
+| F-E1 | Faible | Une modification peut porter 200 personnes et 200 machines, avec tous les noms recopiés dans le journal (environ 60 ko au pire) : un compte malveillant pourrait faire grossir la base | **Résolu le 2026-12-22** (demande de l'utilisateur) : le journal dit que les affectations ont changé, sans citer les personnes. Reste, accepté : les noms de machines (200 au plus de 100 caractères, environ 20 ko au pire), dans la limite de 300 écritures par minute |
 | I-E3 | Information | La lecture de la frise, non limitée en fréquence, renvoie les noms de toutes les personnes à tout compte connecté (conforme à G1 et LE3) ; renforce F1 | À décider avec F1 |
 
 ## Données personnelles
@@ -70,13 +70,21 @@ La sécurité est traitée dès la conception. Mécanismes en place (authentific
 | Comptes : nom, prénom, e-mail, rôle | `users` | Vie du compte ; anonymisation 12 mois après désactivation (spécification 001, Q3) | Anonymisation automatique |
 | Journal : IP, navigateur, auteur, cible | `audit_logs` | 12 mois, purge quotidienne | Purge automatique |
 | Ressources humaines : nom, prénom de salariés, avec ou sans compte | `people` | Jusqu'à suppression (réelle) | Suppression par un utilisateur |
-| Ressources humaines dans le journal : nom et prénom, anciennes valeurs | `audit_logs.metadata` | **Au plus 12 mois** après l'événement (QA15) | Purge automatique uniquement |
+| Ressources humaines dans le journal : numéro de la personne seulement (« Personne n° 12 »), champs modifiés sans valeur | `audit_logs.metadata` | 12 mois. Les entrées écrites avant le 2026-12-22 gardent nom et prénom jusqu'à leur purge, au plus tard en décembre 2027 | Purge automatique |
 | OF : numéro et description, texte libre (lot C) | `manufacturing_orders`, `audit_logs.metadata` | Table : jusqu'à suppression de l'OF ; journal : 12 mois | Suppression de l'OF ; purge du journal (constat I6) |
-| Affectations : salarié relié à une opération datée (lot E) | `operation_person`, `audit_logs.metadata` | Table : jusqu'au retrait de l'affectation ou à la suppression de l'opération ; journal : 12 mois, même après suppression de la personne | Retrait de l'affectation ; purge du journal |
+| Affectations : salarié relié à une opération datée (lot E) | `operation_person` | Jusqu'au retrait de l'affectation ou à la suppression de l'opération ; aucune trace nominative dans le journal | Retrait de l'affectation |
 
-**Registre des traitements** : l'affectation nominative de salariés à des tâches datées (lot E) est à y inscrire, en plus des noms (responsable : l'utilisateur).
+**Registre des traitements** (inscription par l'utilisateur, responsable). Éléments à y porter pour la planification, mis à jour le 2026-12-22 :
 
-**Droit à l'effacement (AS2)** : aucun outil ne permet d'effacer avant 12 mois le nom et le prénom d'une personne dans le journal. Une demande d'effacement anticipé ne peut être traitée que par une intervention manuelle en base. Ce point est à inscrire au registre des traitements (responsable : l'utilisateur, commanditaire).
+| Rubrique | Contenu |
+|---|---|
+| Données | Nom et prénom des salariés planifiés (`people`) ; affectation nominative à des opérations datées (`operation_person`) |
+| Journal d'audit | Aucun nom de personne planifiée : numéro interne seulement, et mention « affectations modifiées » sans désigner les personnes. L'auteur de l'action (compte utilisateur), son adresse IP et son navigateur restent enregistrés |
+| Accès | Tout compte connecté lit la planification et le paramétrage ; journal réservé aux administrateurs |
+| Conservation | Personnes et affectations : jusqu'à leur suppression ; journal : 12 mois |
+| Base légale, information des salariés | À compléter par l'utilisateur (QA15) |
+
+**Droit à l'effacement (AS2)** : supprimer une personne du paramétrage, une fois ses affectations retirées, efface son nom de l'application ; seul son numéro interne reste dans le journal, 12 mois au plus. Exception : les entrées écrites avant le 2026-12-22 contiennent encore des noms (base de développement seulement, aucune mise en production n'ayant eu lieu) ; elles n'ont pas été réécrites. Limite : la description d'un OF, texte libre, peut contenir un nom (constat I6).
 
 ## Journal des revues de sécurité
 

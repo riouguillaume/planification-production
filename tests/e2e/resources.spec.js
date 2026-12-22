@@ -85,6 +85,9 @@ const resourceRow = (page, label) =>
         has: page.locator('.planning-resource-row__name', { hasText: new RegExp(`^${label}$`) }),
     });
 
+/** Onglet du tableau des ressources (« Machines » par défaut). */
+const showTab = (page, name) => page.getByRole('tab', { name, exact: true }).click();
+
 test('E-1 : affecter deux personnes et une machine dans la fenêtre « Opération », persistance', async ({ page }, testInfo) => {
     const { win, type } = await prepare(page);
     const name = token();
@@ -171,9 +174,12 @@ test('E-1 : affecter deux personnes et une machine dans la fenêtre « Opératio
 
     // Persistance : après rechargement, étiquettes et barres dans le tableau.
     await page.reload();
+    await expect(page.getByRole('tab', { name: 'Machines', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(resourceRow(page, `${name}-PRESSE`).locator('.planning-resource-bar')).toContainText(`${order.number} · Usinage`);
+    await showTab(page, 'Ressources humaines');
     await expect(resourceRow(page, `${name}A Alice`).locator('.planning-resource-bar')).toHaveCount(1);
     await expect(resourceRow(page, `${name}B Alice`).locator('.planning-resource-bar')).toHaveCount(1);
-    await expect(resourceRow(page, `${name}-PRESSE`).locator('.planning-resource-bar')).toContainText(`${order.number} · Usinage`);
+    await expect(resourceRow(page, `${name}-PRESSE`)).toHaveCount(0);
 
     const reloadedRow = page.locator(`[data-order-id="${order.id}"]`);
     await reloadedRow.scrollIntoViewIfNeeded();
@@ -200,6 +206,7 @@ test('E-4 : tableau des ressources aligné sur la frise, défilement horizontal 
     const saved = await operation(page, win, type, 24, 30, { people: [worker.id] });
 
     await page.reload();
+    await showTab(page, 'Ressources humaines');
     const scroller = page.locator('.planning-scroll');
     const frise = page.locator(`[data-order-id="${order.id}"] .planning-bar`);
     const resource = resourceRow(page, `${name} Alice`).locator(`[data-resource-operation-id="${saved.id}"]`);
@@ -245,8 +252,8 @@ test('E-4 : tableau des ressources aligné sur la frise, défilement horizontal 
     );
     expect(pageScrolls).toBe(false);
 
-    // Consultation seule (E-5) : rien de focalisable dans le tableau.
-    expect(await page.locator('[data-resource-table]').locator('button, input, select, [tabindex]').count()).toBe(0);
+    // Consultation seule (E-5) : rien de focalisable hors des onglets.
+    expect(await page.locator('[data-resource-section]').locator('button, input, select, [tabindex]').count()).toBe(0);
 });
 
 test('E-6 : repère de double affectation pour un chevauchement, pas pour deux opérations contiguës', async ({ page }, testInfo) => {
@@ -264,6 +271,7 @@ test('E-6 : repère de double affectation pour un chevauchement, pas pour deux o
     expect(second.people).toEqual([busy.id]);
 
     await page.reload();
+    await showTab(page, 'Ressources humaines');
     const label = `double affectation : ${name}C Alice`;
     const busyRow = resourceRow(page, `${name}C Alice`);
     const freeRow = resourceRow(page, `${name}D Alice`);

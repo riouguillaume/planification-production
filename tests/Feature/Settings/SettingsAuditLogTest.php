@@ -62,7 +62,8 @@ class SettingsAuditLogTest extends TestCase
             ->get(route('admin.audit-log.index'))
             ->assertOk()
             ->assertSeeInOrder(['Machine créée', $author->fullName(), 'Tour'])
-            ->assertSeeInOrder(['Personne créée', $author->fullName(), 'Martin Claire'])
+            ->assertSeeInOrder(['Personne créée', $author->fullName(), 'Personne n° '.Person::query()->sole()->id])
+            ->assertDontSee('Martin Claire')
             ->assertSeeInOrder(["Type d'opération créé", $author->fullName(), 'Usinage']);
     }
 
@@ -236,15 +237,15 @@ class SettingsAuditLogTest extends TestCase
         foreach ([
             'Nom : Usinage → Fraisage',
             'Couleur : Bleu → Bleu ciel',
-            'Nom : Martin → Durand',
-            'Prénom : Claire → Zoé',
+            'Personne n° '.$person->id,
+            'Champs modifiés : nom, prénom',
             'Descriptif : (vide) → Mazak',
             'Identifiant : '.$type->id,
         ] as $detail) {
             $this->assertStringContainsString(e($detail), $rows);
         }
 
-        foreach (['name.old', 'name.new', 'color.old', 'color.new', 'last_name', 'first_name', 'description.', 'label :', 'id :', 'sky_blue'] as $raw) {
+        foreach (['Martin', 'Claire', 'Durand', 'Zoé', 'name.old', 'name.new', 'color.old', 'color.new', 'last_name', 'first_name', 'description.', 'label :', 'id :', 'sky_blue'] as $raw) {
             $this->assertStringNotContainsString($raw, $rows);
         }
     }

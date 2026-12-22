@@ -63,7 +63,7 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 - Confirmation avant suppression ou archivage (QA8). Élément supprimé entre-temps : refus « cet élément n'existe plus » (QA9).
 - Ordre des listes : types actifs par nom, archivés à part ; personnes par nom puis prénom ; machines par nom (QA10).
 - Au plus 60 écritures par minute et par utilisateur sur le paramétrage (AS1).
-- Nom et prénom des personnes : conservés au plus 12 mois dans le journal ; pas d'effacement anticipé (QA15, AS2).
+- Journal : aucun nom de personne ; une personne du paramétrage y figure par son numéro (QA15 modifiée le 2026-12-22, demande de l'utilisateur).
 
 ## 4. OF, frise, ordre, recherche, actualisation (lot C)
 
@@ -122,9 +122,9 @@ Résumé des sections 14 et 15 de la spécification 002. Recette non faite : les
 - Opération modifiée entre-temps : refus, saisie conservée dans la fenêtre (LD8, LE2).
 - Affectation : toute personne et toute machine à toute opération, en nombre quelconque dans la limite technique de 200 par liste **[défaut]** ; étiquettes et liste déroulante filtrable (LE1, demande de l'utilisateur du 2026-12-22).
 - Double affectation (au moins une demi-journée commune) : signalée, jamais bloquée (LE4).
-- Tableau des ressources : consultation seule ; suit la période et le filtre des OF terminés, pas la recherche **[défaut]** (LE3).
+- Tableau des ressources : onglets « Machines » (par défaut) et « Ressources humaines » ; consultation seule ; suit la période et le filtre des OF terminés, pas la recherche **[défaut]** (LE3).
 - Une personne ou une machine affectée ne peut pas être supprimée, même si l'OF est terminé (LE5). Supprimer une opération retire ses affectations (LE7).
-- Journal : opération créée, modifiée (affectations comprises), supprimée (LD9, LE6). Au plus 300 écritures d'opérations par minute et par utilisateur **[défaut]** (LD10).
+- Journal : opération créée, modifiée, supprimée (LD9). Un changement d'affectations est signalé sans citer les personnes ; les machines sont nommées (LE6). Au plus 300 écritures d'opérations par minute et par utilisateur **[défaut]** (LD10).
 
 ## 6. Règles en attente
 

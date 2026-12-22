@@ -7,14 +7,14 @@ use App\Exceptions\SettingsItemMissing;
 use App\Models\Person;
 use App\Models\User;
 use App\Services\AuditLogger;
-use App\Services\ChangedValues;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Modification du nom et du prénom d'une personne (E11, A-15).
  *
  * Le dernier enregistrement l'emporte (A8, G8). La relecture sous verrou
- * rend exactes les anciennes valeurs journalisées ; une personne supprimée
+ * rend exacte la liste des champs modifiés, seule journalisée (ni nom ni
+ * prénom, anciens ou nouveaux : QA15) ; une personne supprimée
  * entre-temps est signalée (QA9). Un enregistrement sans changement n'est
  * pas journalisé (réponse O3).
  */
@@ -37,13 +37,13 @@ class UpdatePerson
                 return $current;
             }
 
-            $changes = ChangedValues::of($current);
+            $fields = implode(',', array_keys($current->getDirty()));
             $current->save();
 
             $this->logger->record(AuditEvent::PersonUpdated, $actor, null, [
                 'id' => $current->id,
-                'label' => $current->fullName(),
-                ...$changes,
+                'label' => $current->auditLabel(),
+                'fields' => $fields,
             ]);
 
             return $current;

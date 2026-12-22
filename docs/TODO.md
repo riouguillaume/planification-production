@@ -13,13 +13,14 @@
 
 - [ ] **Recette utilisateur du lot D** (procédure : `sessions/2026-12-22-007-planification-edition-affectations.md`) et validation de ses choix par défaut (section 14 de `002-planification.md`, marqués [défaut]), dont un essai sur tablette réelle
 - [ ] **Recette utilisateur du lot E** (même procédure) et validation de ses choix par défaut (section 15 de `002-planification.md`, marqués [défaut]), dont un essai de la liste déroulante sur tablette réelle
-- [ ] Lot E : décider de F-E1 (noms dans le journal) et I-E3 (`SECURITY.md`) ; compléter le registre des traitements (affectations nominatives)
+- [x] F-E1 : aucun nom de personne dans le journal (2026-12-22)
+- [ ] Lot E : décider de I-E3 (`SECURITY.md`) ; compléter le registre des traitements (affectations nominatives)
 - [ ] Performance du filtre « Afficher les OF terminés » avec le tableau des ressources (DT-013)
 - [ ] Planification, lot F à instruire
 - [ ] Confirmer l'ADR 0011 (Playwright)
 - [ ] Refaire la mesure C-43 par HTTP réel (connexion et TOTP), puis sur OVH avant la mise en production (`TESTING.md`)
 - [ ] OVH : redirection 301 vers l'hôte canonique (constat I5)
-- [ ] Inscrire au registre des traitements RGPD les ressources humaines (nom, prénom) et la limite du droit à l'effacement (`SECURITY.md`, AS2) — utilisateur
+- [ ] Inscrire au registre des traitements RGPD les ressources humaines et leurs affectations (éléments prêts dans `SECURITY.md`, « Registre des traitements ») — utilisateur
 - [ ] Décider du sort de la branche `spike/frise` après le lot C (jetable, non fusionnée)
 - [ ] Fournir les paramètres SMTP de `contact@damsteel.fr` (dans `.env` uniquement) et tester un envoi réel
 - [ ] Préparer la mise en production : liste de contrôle de `DEPLOYMENT.md` (agent `devops-ovh`), mesures sur OVH (IP vue par PHP, HTTPS, temps de hachage)

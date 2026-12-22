@@ -64,7 +64,7 @@ Erreurs :
 
 Classes : `App\Actions\Planning\{CreateOperation, UpdateOperation, DeleteOperation}` ; exceptions `OperationMissing`, `OperationStale` (avec `render()`) ; `App\Http\Requests\Planning\{StoreOperationRequest, UpdateOperationRequest}` (+ `VersionRequest` réutilisée) ; `App\Http\Controllers\Planning\OperationController` ; `OperationResource` étendue.
 
-Journal (LD9, LE6) : `AuditEvent::OperationCreated = 'operation.created'`, `OperationUpdated = 'operation.updated'`, `OperationDeleted = 'operation.deleted'`, libellés « Opération créée / modifiée / supprimée ». Métadonnées scalaires : `manufacturing_order_number`, `operation_type`, `period` (libellé lisible « du lun. 21 déc. 2026 matin au mar. 22 déc. 2026 après-midi », via `HalfDay`), et pour une modification `old_period` / `new_period`, `people_added`, `people_removed`, `machines_added`, `machines_removed` (noms joints par « , »). Aucune clé contenant `code`.
+Journal (LD9, LE6) : `AuditEvent::OperationCreated = 'operation.created'`, `OperationUpdated = 'operation.updated'`, `OperationDeleted = 'operation.deleted'`, libellés « Opération créée / modifiée / supprimée ». Métadonnées scalaires : `manufacturing_order_number`, `operation_type`, `period` (libellé lisible « du lun. 21 déc. 2026 matin au mar. 22 déc. 2026 après-midi », via `HalfDay`), et pour une modification `old_period` / `new_period`, `assignments` = `changed` si une affectation a changé, `machines_added`, `machines_removed` (noms joints par « , ») ; aucune donnée sur les personnes (LE6 modifiée le 2026-12-22, qui remplace `people_added` et `people_removed`). Aucune clé contenant `code`.
 
 ## 4. Frontend
 

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Création d'une personne planifiable (E11, E14 ter), journalisée
- * (E16 ter, QA13). Homonymes autorisés (A4).
+ * (E16 ter, QA13) sans son nom (QA15). Homonymes autorisés (A4).
  */
 class CreatePerson
 {
@@ -26,7 +26,7 @@ class CreatePerson
 
             $this->logger->record(AuditEvent::PersonCreated, $actor, null, [
                 'id' => $person->id,
-                'label' => $person->fullName(),
+                'label' => $person->auditLabel(),
             ]);
 
             return $person;
