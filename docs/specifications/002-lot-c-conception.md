@@ -122,7 +122,7 @@ URLs générées par `route()`. Aucune donnée ni script en ligne (CSP). Le comp
 
 - `start` facultatif ; absent → lundi matin de la semaine courante (Paris). Validation : entier, multiple de 14 (un lundi matin, l'origine étant un lundi), entre −1 000 000 et 1 000 000. Erreur → 422.
 - `completed` : `1` inclut les opérations des OF terminés (filtre « Afficher les OF terminés »). Défaut `0`.
-- Fenêtre : `[start, start + 70[`.
+- Fenêtre : `[start, start + 56[` (quatre semaines depuis le 2026-12-22, cinq auparavant).
 
 Réponse 200 :
 

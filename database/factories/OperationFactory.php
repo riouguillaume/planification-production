@@ -15,13 +15,13 @@ class OperationFactory extends Factory
 {
     /**
      * Define the model's default state : une opération de 1 à 10
-     * demi-journées dans les cinq semaines qui commencent cette semaine.
+     * demi-journées dans les quatre semaines qui commencent cette semaine.
      *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
-        $start = HalfDay::currentWeekStart() + fake()->numberBetween(0, 60);
+        $start = HalfDay::currentWeekStart() + fake()->numberBetween(0, 46);
 
         return [
             'manufacturing_order_id' => ManufacturingOrder::factory(),

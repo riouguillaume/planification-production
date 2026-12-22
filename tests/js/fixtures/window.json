@@ -1,5 +1,5 @@
 {
-    "window": { "start": 19726, "end": 19796, "today": 19732 },
+    "window": { "start": 19726, "end": 19782, "today": 19732 },
     "generated_at": "2027-01-07T09:15:00+01:00",
     "operation_types": [
         { "id": 1, "name": "Usinage", "color": "blue", "archived": false },

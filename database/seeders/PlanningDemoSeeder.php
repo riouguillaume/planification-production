@@ -79,7 +79,7 @@ class PlanningDemoSeeder extends Seeder
     /**
      * OF de démonstration (QC12). Opérations en [début, fin[ de
      * demi-journées, relatives au lundi matin W de la semaine courante ; la
-     * fenêtre affichée à l'ouverture est [W, W + 70[.
+     * fenêtre affichée à l'ouverture est [W, W + 56[.
      *
      * @return list<array{number: string, description: string|null, completed: bool, operations: list<array{int, int}>}>
      */
@@ -90,7 +90,7 @@ class PlanningDemoSeeder extends Seeder
             // naturel des numéros (C-20).
             ['number' => 'OF-10', 'description' => 'Arbre de transmission : usinage, traitement thermique et contrôle dimensionnel complet avant expédition, avec certificat matière 3.1 et rapport de mesure tridimensionnelle', 'completed' => false, 'operations' => [
                 [$w - 6, $w + 3],     // déborde à gauche
-                [$w + 64, $w + 80],   // déborde à droite
+                [$w + 50, $w + 66],   // déborde à droite
                 [$w + 20, $w + 30],
             ]],
             ['number' => 'OF-2', 'description' => 'Bride DN150 inox', 'completed' => false, 'operations' => [
@@ -125,9 +125,9 @@ class PlanningDemoSeeder extends Seeder
             ]],
             ['number' => 'OF-8', 'description' => 'Châssis soudé (terminé, sans opération)', 'completed' => true, 'operations' => []],
             ['number' => 'OF-21', 'description' => 'Couvercle de réducteur', 'completed' => false, 'operations' => [
-                [$w + 46, $w + 52],
-                [$w + 52, $w + 60],
-                [$w + 55, $w + 58],
+                [$w + 36, $w + 42],
+                [$w + 42, $w + 50],
+                [$w + 45, $w + 48],
             ]],
         ];
     }

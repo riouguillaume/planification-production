@@ -17,7 +17,7 @@ const ORIGIN_MS = Date.UTC(2000, 0, 3);
 const DAY_MS = 86_400_000;
 
 export const HALF_DAYS_PER_WEEK = 14;
-export const WEEKS_DISPLAYED = 5;
+export const WEEKS_DISPLAYED = 4;
 export const WINDOW_LENGTH = HALF_DAYS_PER_WEEK * WEEKS_DISPLAYED;
 
 /** Créneau : 0 matin, 1 après-midi (index négatifs compris). */

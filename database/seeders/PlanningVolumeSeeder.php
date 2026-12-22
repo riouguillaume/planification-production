@@ -190,7 +190,7 @@ class PlanningVolumeSeeder extends Seeder
      * OF du jeu, dans l'ordre naturel des numéros (zéros de tête : VOL-001
      * à VOL-180 se suivent). Opérations en [début, fin[ de demi-journées,
      * relatives au lundi matin W de la semaine courante ; la fenêtre
-     * affichée à l'ouverture est [W, W + 70[.
+     * affichée à l'ouverture est [W, W + 56[.
      *
      * @return list<array{number: string, description: string, completed: bool, operations: list<array{int, int}>}>
      */
@@ -236,10 +236,10 @@ class PlanningVolumeSeeder extends Seeder
         $operations = [];
 
         for ($group = 0; $group < 5; $group++) {
-            $base = $w - 2 + $shift + $group * 14;
+            $base = $w - 2 + $shift + $group * 11;
             $operations[] = [$base, $base + 10];
             $operations[] = [$base + 2, $base + 8];
-            $operations[] = [$base + 4, $group === 4 ? $base + 20 : $base + 12];
+            $operations[] = [$base + 4, $group === 4 ? $base + 20 : $base + 11];
         }
 
         return $operations;
@@ -255,7 +255,7 @@ class PlanningVolumeSeeder extends Seeder
         $operations = [];
 
         for ($i = 0; $i < self::OPERATIONS_PER_COMPLETED_ORDER; $i++) {
-            $start = $w + $shift + $i * 6;
+            $start = $w + $shift + $i * 5;
             $operations[] = [$start, $start + 4];
         }
 

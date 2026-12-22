@@ -55,6 +55,6 @@ Autres conséquences :
 
 - Environ 300 lignes de code de glisser et d'empilement à maintenir par le projet.
 - Dépendances à ajouter au lot C : `vue` et `@vitejs/plugin-vue` (déjà prévues par l'ADR 0003), à consigner dans `TECH_STACK.md` § 8 lors de l'installation. Un outil de test JavaScript sera nécessaire pour la condition 1 : son choix sera justifié au lot C.
-- Pas de zoom ni de défilement libre : la fenêtre reste de cinq semaines avec navigation par semaine (E6). Un besoin de zoom demanderait un nouvel ADR.
+- Pas de zoom ni de défilement libre : la fenêtre reste de cinq semaines (quatre depuis le 2026-12-22) avec navigation par semaine (E6). Un besoin de zoom demanderait un nouvel ADR.
 - Le prototype P2 sert de point de départ ; la branche `spike/frise` n'est pas fusionnée.
 - La CSP ne se vérifie que sur le build : tout développement de la frise est contrôlé sur `npm run build`, pas seulement en mode développement.

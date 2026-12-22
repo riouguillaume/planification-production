@@ -2,7 +2,7 @@
  * Tri personnel des lignes par numéro, depuis l'en-tête « OF » (D-20 ;
  * décisions de l'utilisateur, 2026-12-22). Il ne change que l'affichage :
  * l'ordre manuel commun est conservé et rien n'est envoyé au serveur. Le sens
- * choisi est mémorisé dans ce navigateur, par utilisateur (sortStorage.js) ;
+ * choisi est mémorisé dans ce navigateur, par utilisateur (userPreferences.js) ;
  * il est réappliqué au chargement et vaut pour chaque actualisation.
  *
  * `direction` est le sens montré par la flèche : celui choisi ou, sans choix,
@@ -16,7 +16,10 @@
  */
 import { computed, ref } from 'vue';
 import { sortByNumber } from './ordering.js';
-import { readSort, writeSort } from './sortStorage.js';
+import { readPreference, writePreference } from './userPreferences.js';
+
+const PREFERENCE = 'order-sort';
+const DIRECTIONS = ['asc', 'desc'];
 
 const sameOrder = (first, second) => first.every((order, index) => order.id === second[index].id);
 
@@ -25,10 +28,11 @@ const sameOrder = (first, second) => first.every((order, index) => order.id === 
  * @param {string} userId  identifiant de l'utilisateur ; vide : tri non mémorisé
  */
 export function useOrderSort(orders, userId = '') {
-    const sort = ref(readSort(userId));
+    const remembered = readPreference(PREFERENCE, userId);
+    const sort = ref(DIRECTIONS.includes(remembered) ? remembered : null);
 
     const savedDirection = computed(
-        () => ['asc', 'desc'].find((direction) => sameOrder(orders.value, sortByNumber(orders.value, direction))) ?? null,
+        () => DIRECTIONS.find((direction) => sameOrder(orders.value, sortByNumber(orders.value, direction))) ?? null,
     );
     const direction = computed(() => sort.value ?? savedDirection.value);
     const sortChosen = computed(() => sort.value !== null);
@@ -37,7 +41,7 @@ export function useOrderSort(orders, userId = '') {
 
     function setSort(value) {
         sort.value = value;
-        writeSort(userId, value);
+        writePreference(PREFERENCE, userId, value);
     }
 
     /** Bascule croissant / décroissant ; renvoie le sens affiché. */

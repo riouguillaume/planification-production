@@ -71,12 +71,12 @@ describe('changements d\'heure (C-6)', () => {
         expect(weekdayLabel(sunday + 2)).toBe('lun.');
     });
 
-    it('produit 35 jours de deux demi-journées sur une fenêtre de mars 2027', () => {
+    it('produit 28 jours de deux demi-journées sur une fenêtre de mars 2027', () => {
         const start = mondayOf(indexOf(2027, 3, 15));
         const columns = windowColumns(start, start + WINDOW_LENGTH, null);
         const mornings = columns.filter((column) => column.morning);
-        expect(columns).toHaveLength(70);
-        expect(mornings).toHaveLength(35);
+        expect(columns).toHaveLength(56);
+        expect(mornings).toHaveLength(28);
         mornings.forEach((column, k) => {
             expect(dateOf(column.index).getTime() - dateOf(start).getTime()).toBe(k * 86_400_000);
         });
@@ -85,16 +85,16 @@ describe('changements d\'heure (C-6)', () => {
 
 describe('libellés', () => {
     it('écrit la période de la fenêtre en toutes lettres (C-7)', () => {
-        expect(windowLabel(MONDAY_2027_01_04, MONDAY_2027_01_04 + WINDOW_LENGTH)).toBe('du 4 janv. 2027 au 7 févr. 2027');
+        expect(windowLabel(MONDAY_2027_01_04, MONDAY_2027_01_04 + WINDOW_LENGTH)).toBe('du 4 janv. 2027 au 31 janv. 2027');
         expect(dateLabel(MONDAY_2027_01_04)).toBe('4 janv. 2027');
     });
 
     it('écrit la période de la fenêtre en texte court, année une seule fois si identique (LD14)', () => {
-        expect(shortWindowLabel(MONDAY_2027_01_04, MONDAY_2027_01_04 + WINDOW_LENGTH)).toBe('4 janv. – 7 févr. 2027');
+        expect(shortWindowLabel(MONDAY_2027_01_04, MONDAY_2027_01_04 + WINDOW_LENGTH)).toBe('4 janv. – 31 janv. 2027');
         const december = indexOf(2026, 12, 28);
-        expect(shortWindowLabel(december, december + WINDOW_LENGTH)).toBe('28 déc. 2026 – 31 janv. 2027');
+        expect(shortWindowLabel(december, december + WINDOW_LENGTH)).toBe('28 déc. 2026 – 24 janv. 2027');
         const twentyFirst = indexOf(2026, 12, 21);
-        expect(shortWindowLabel(twentyFirst, twentyFirst + WINDOW_LENGTH)).toBe('21 déc. 2026 – 24 janv. 2027');
+        expect(shortWindowLabel(twentyFirst, twentyFirst + WINDOW_LENGTH)).toBe('21 déc. 2026 – 17 janv. 2027');
     });
 
     it("écrit la période réelle d'une opération (fin exclusive)", () => {

@@ -86,7 +86,7 @@ function serverState({ generatedAt = fixture.generated_at, extra = [], start = n
     state.generated_at = generatedAt;
 
     if (start !== null) {
-        state.window = { ...state.window, start, end: start + 70 };
+        state.window = { ...state.window, start, end: start + 56 };
     }
 
     state.manufacturing_orders.push(...extra);

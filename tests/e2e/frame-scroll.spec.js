@@ -41,6 +41,7 @@ const measure = (page) =>
             frame: box('.planning-frame'),
             zone: box('.planning-scroll'),
             rail: box('.planning-zone--orders .planning-rail'),
+            resizer: box('.planning-resizer'),
             thumb: box('.planning-zone--orders .planning-rail__thumb'),
             trackLeft: row.querySelector('.planning-row__track').getBoundingClientRect().left,
             actionsRight: row.querySelector('.planning-row__actions').getBoundingClientRect().right,
@@ -82,10 +83,12 @@ for (const [width, height] of SIZES) {
             expect(before.rowsShown).toBe(10);
         }
 
-        // Ascenseur : entre les boutons de la colonne des OF et la timeline,
+        // Ascenseur : entre les boutons de la colonne des OF et la poignée de
+        // largeur (8 px, D-21), qui touche la timeline,
         // sur toute la hauteur des lignes, curseur en haut.
         expect(before.rail.left).toBeGreaterThanOrEqual(before.actionsRight);
-        expect(Math.abs(before.rail.right - before.trackLeft)).toBeLessThanOrEqual(1);
+        expect(Math.abs(before.rail.right - before.resizer.left)).toBeLessThanOrEqual(1);
+        expect(Math.abs(before.resizer.right - before.trackLeft)).toBeLessThanOrEqual(1);
         expect(Math.abs(before.rail.top - before.scale.bottom)).toBeLessThanOrEqual(1);
         expect(Math.abs(before.rail.bottom - before.zone.bottom)).toBeLessThanOrEqual(1);
         expect(before.rail.right - before.rail.left).toBeGreaterThanOrEqual(12);

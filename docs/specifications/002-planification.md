@@ -43,7 +43,7 @@ Planifier des ordres de fabrication (OF) sur une frise, en y plaçant des opéra
 - **E3** — L'unité de temps est la demi-journée.
 - **E4** — Une opération dure d'une demi-journée à plusieurs semaines, par pas d'une demi-journée.
 - **E5** — Le samedi et le dimanche sont planifiables.
-- **E6** — La frise affiche cinq semaines glissantes, avec navigation vers les semaines précédentes et suivantes.
+- **E6** — La frise affiche **quatre** semaines glissantes (cinq jusqu'au 2026-12-22, demande de l'utilisateur), avec navigation vers les semaines précédentes et suivantes.
 
 ### Opérations
 
@@ -108,7 +108,7 @@ Planifier des ordres de fabrication (OF) sur une frise, en y plaçant des opéra
 4. Deux opérations peuvent occuper la même période, sur un même OF comme sur des OF différents.
 5. La fenêtre de détail d'une opération permet d'affecter plusieurs personnes et plusieurs machines, sans restriction de type.
 6. Une personne ou une machine affectée à deux opérations qui se chevauchent est signalée par un repère visuel, sans blocage.
-7. La frise affiche cinq semaines et permet de naviguer vers les semaines précédentes et suivantes.
+7. La frise affiche quatre semaines (révisé le 2026-12-22) et permet de naviguer vers les semaines précédentes et suivantes.
 8. Un OF marqué terminé disparaît de la frise ; le filtre le fait réapparaître ; il peut être rouvert.
 9. Les lignes sont triées par numéro par défaut ; un déplacement manuel est visible par tous les utilisateurs ; un bouton rétablit le tri par numéro.
 10. La suppression d'un OF ou d'une opération demande une confirmation ; celle d'un OF supprime ses opérations.
@@ -134,7 +134,7 @@ Source de toutes les décisions de cette section : réponses de l'utilisateur du
 |---|---|
 | A | Paramétrage : types d'opérations, personnes, machines. |
 | B | Choix de la bibliothèque de frise par prototype comparatif, avec ADR. **Fait le 2026-12-21** : frise maison en Vue 3 (ADR 0009), avec trois conditions de l'utilisateur : glisser-déposer et empilement couverts par des tests ; frise et tableau des ressources défilant ensemble sur écran étroit ; fonctionnement au doigt sur tablette vérifié au lot D. |
-| C | Frise en consultation : cinq semaines, navigation, filtre des OF terminés, ordre des lignes. Complété le 2026-12-21 (session 006) : gestion des OF depuis la frise, table des opérations et affichage des opérations existantes avec empilement, actualisation de 60 secondes, refus d'un OF modifié entre-temps, barre de recherche. **Voir section 11** (décisions LC1 à LC13). **Validé le 2026-12-21 (session 006).** |
+| C | Frise en consultation : cinq semaines (quatre depuis le 2026-12-22), navigation, filtre des OF terminés, ordre des lignes. Complété le 2026-12-21 (session 006) : gestion des OF depuis la frise, table des opérations et affichage des opérations existantes avec empilement, actualisation de 60 secondes, refus d'un OF modifié entre-temps, barre de recherche. **Voir section 11** (décisions LC1 à LC13). **Validé le 2026-12-21 (session 006).** |
 | D | Édition sur la frise : dépôt d'un type, allongement, déplacement, suppression d'une opération. |
 | E | Fenêtre de détail et affectations, tableau des ressources, repère de double affectation. |
 | F | Modifications simultanées et recette complète. |
@@ -312,7 +312,7 @@ Questions laissées par les sources et les décisions de la section 11, **toutes
 
 | # | Question | Proposition de l'analyste, non validée |
 |---|---|---|
-| QC1 | Début de la fenêtre de cinq semaines à l'ouverture de la frise (E6 ne le fixe pas). | Lundi de la semaine en cours ; la fenêtre couvre cinq semaines complètes du lundi au dimanche (35 jours, 70 demi-journées). C'est le comportement du prototype. Alternative : commencer une semaine plus tôt pour voir le passé récent. |
+| QC1 | *(Quatre semaines depuis le 2026-12-22, toujours à partir du lundi de la semaine en cours.)* Début de la fenêtre de cinq semaines à l'ouverture de la frise (E6 ne le fixe pas). | Lundi de la semaine en cours ; la fenêtre couvre cinq semaines complètes du lundi au dimanche (35 jours, 70 demi-journées). C'est le comportement du prototype. Alternative : commencer une semaine plus tôt pour voir le passé récent. |
 | QC2 | Pas de la navigation : une semaine ou cinq ? Retour à la date du jour ? (E6 ne fixe pas le pas ; l'ADR 0009 écrit « navigation par semaine ».) | Une semaine par clic (« Semaine précédente », « Semaine suivante ») ; un bouton « Aujourd'hui » revient à la fenêtre de QC1. |
 | QC3 | La navigation est-elle bornée dans le passé ou le futur ? | Aucune borne. |
 | QC4 | La position de navigation et le filtre « Afficher les OF terminés » sont-ils propres à chaque utilisateur ? Sont-ils mémorisés d'une visite à l'autre ? | Propres à chaque utilisateur et non mémorisés : à chaque ouverture, fenêtre de QC1 et filtre désactivé. Ils sont conservés pendant les actualisations (QC27). |
@@ -429,7 +429,7 @@ Statut : **validés par l'utilisateur le 2026-12-21 (session 006)**, avec l'adap
 
 ### Fenêtre de temps
 
-- **C-3** (E3, E5, E6) — La frise affiche cinq semaines consécutives, soit 35 jours dont les samedis et dimanches, chacun divisé en matin et après-midi (70 demi-journées).
+- **C-3** (E3, E5, E6 ; révisé le 2026-12-22, demande de l'utilisateur) — La frise affiche quatre semaines consécutives, soit 28 jours dont les samedis et dimanches, chacun divisé en matin et après-midi (56 demi-journées).
 - **C-4** (E6, QC1, QC5) — À l'ouverture, la fenêtre commence le lundi de la semaine en cours, la date du jour étant celle de Paris, et se termine le dimanche de la cinquième semaine. Exemple : le lundi 4 janvier 2027 à 0 h 30, heure de Paris (dimanche 3 janvier 23 h 30 UTC), la fenêtre va du lundi 4 janvier au dimanche 7 février 2027.
 - **C-5** (E6, QC2, QC3) — « Semaine précédente » et « Semaine suivante » décalent la fenêtre d'une semaine ; « Aujourd'hui » ramène à la fenêtre de C-4 ; la navigation n'a pas de borne (exemple vérifiable : 60 clics sur « Semaine précédente », puis 120 sur « Semaine suivante », restent possibles).
 - **C-6** (E3, QC5) — Une fenêtre contenant le 28 mars 2027 ou le 31 octobre 2027 (changements d'heure) affiche ces jours avec deux demi-journées chacun, sans décalage des jours suivants ni des opérations.
@@ -586,6 +586,7 @@ Source : demande de l'utilisateur du 2026-12-21 (session 007) : « palette des t
 - **D-16 bis** (demande de l'utilisateur, 2026-12-22) — La zone des OF montre **10 lignes au plus**, puis défile verticalement, colonne des OF et timeline ensemble, avec une barre de défilement bien visible **juste à droite de la colonne des OF**. Fenêtre trop basse : moins de 10 lignes, la page ne défile pas. La hauteur est celle de 10 lignes à une piste : des opérations empilées réduisent le nombre d'OF montrés **[défaut]**. Le défilement horizontal reste commun à toute la frise.
 - **D-19** (demande de l'utilisateur, 2026-12-22) — Le libellé d'un OF (numéro, délai, description) ouvre au clic, à Entrée et à Espace la même fenêtre que « Modifier… », y compris pendant une recherche ; la poignée, les flèches, le menu « ⋮ » et les barres d'opération gardent leur effet. En modification, la fenêtre présente aussi l'état (case « OF terminé »), enregistré après les autres champs ; si seul ce second enregistrement échoue, les champs restent enregistrés et la fenêtre reste ouverte **[défaut]**.
 - **D-20** (demande de l'utilisateur, 2026-12-22) — L'en-tête « OF » de la colonne est un bouton de tri : un clic (Entrée, Espace) bascule entre numéro croissant (▲) et du plus récent au plus ancien, soit numéro décroissant (▼), selon le tri naturel de C-20 et C-58. **Tri personnel** (décision de l'utilisateur) : rien n'est enregistré sur le serveur, l'ordre manuel commun est conservé, et le tri vaut aussi pour les résultats d'une recherche (adapte C-46). **Tri mémorisé** (demande de l'utilisateur, 2026-12-22, remplace l'oubli au rechargement) : le sens choisi est gardé dans le navigateur, par utilisateur, et réappliqué au chargement et à chaque actualisation, automatique ou non ; sans tri mémorisé, l'ordre commun s'affiche. Il ne suit pas l'utilisateur sur un autre poste ou navigateur ; un onglet déjà ouvert ne reprend le choix fait dans un autre qu'à son rechargement. Pendant le tri, le réordonnancement est désactivé avec une explication, comme pendant une recherche (C-47) ; le menu « ⋮ » propose alors « Revenir à l'ordre manuel ». Ce retour efface le tri mémorisé. « Rétablir le tri par numéro » y reste, garde sa confirmation et retire aussi le tri personnel. Ordre enregistré suivant déjà les numéros : la flèche l'indique et le réordonnancement reste possible ; sinon, flèches neutres ▲▼ **[défaut]**. Un sens choisi identique à l'ordre commun est mémorisé lui aussi, et reste appliqué si un collègue change cet ordre ; déplacer soi-même une ligne le retire **[défaut]**.
+- **D-21** (demande de l'utilisateur, 2026-12-22) — Une poignée verticale entre la colonne des OF et la timeline change la largeur de la colonne, à la souris, au doigt ou au clavier (flèches gauche et droite ; Début et Fin pour les bornes) ; elle porte un libellé et annonce sa valeur. La place gagnée va au numéro et à la description ; la timeline se resserre, puis défile dans son cadre quand une demi-journée atteint 20 px (C-57). La largeur est mémorisée dans le navigateur, par utilisateur, et vaut aussi pour la colonne du tableau des ressources. Bornes (validées par l'utilisateur le 2026-12-22) : de 208 à 640 px (13 à 40 rem), sans dépasser la moitié de la frise ; dans une fenêtre étroite, l'affichage est borné sans modifier le choix ; Échap annule un glissement en cours **[défaut]**.
 - **D-17** — Un utilisateur des trois rôles peut faire toutes les actions du lot D (G1) ; un visiteur non connecté ne le peut pas (C-1).
 - **D-18** (C-36) — Chaque critère est couvert par un test automatisé réellement exécuté (PHP, Vitest, et Playwright pour les gestes et la mise en page, ADR 0011).
 

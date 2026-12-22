@@ -20,7 +20,7 @@
  *
  * Largeur (C-55 à C-57) : la page ne défile jamais horizontalement ; seule
  * la frise défile dans son cadre. La grille occupe toute la largeur du cadre
- * et les 70 demi-journées se la partagent ; sous --planning-column-width
+ * et les 56 demi-journées se la partagent ; sous --planning-column-width
  * (20 px) par demi-journée, la grille garde sa largeur minimale et défile
  * dans le cadre. Les barres sont placées en pourcentage de la piste, donc
  * suivent la largeur réelle des colonnes.
@@ -90,7 +90,11 @@
     .planning {
         /* Place de l'ascenseur, comprise dans la colonne des noms. */
         --planning-rail-width: 0.875rem;
-        --planning-label-width: calc(15rem + var(--planning-rail-width));
+        /* Place de la poignée de largeur (ColumnResizer), idem. */
+        --planning-resizer-width: 0.5rem;
+        /* Largeur par défaut ; remplacée par celle choisie par l'utilisateur (D-21). */
+        --planning-order-width: 15rem;
+        --planning-label-width: calc(var(--planning-order-width) + var(--planning-rail-width) + var(--planning-resizer-width));
         /* Largeur minimale d'une demi-journée (C-57). */
         --planning-column-width: 1.25rem;
         /* Hauteur d'une piste de barres (LD14 : lignes réduites). */
@@ -100,7 +104,7 @@
         --planning-row-height: calc(var(--planning-row-min-height) + 1px);
         --planning-visible-rows: 10;
         --planning-scale-height: 4.875rem;
-        --planning-columns: 70;
+        --planning-columns: 56;
         --planning-line: #e5e7eb;
         --planning-today: color-mix(in srgb, var(--color-marque) 14%, transparent);
         flex: 1 1 auto;
@@ -117,7 +121,7 @@
        d'Altior (OF + 6 chiffres) et du délai (003, Q7). */
     @media (pointer: coarse) {
         .planning {
-            --planning-label-width: calc(16rem + var(--planning-rail-width));
+            --planning-order-width: 16rem;
             /* Boutons de 2.5rem et marges de la colonne. */
             --planning-row-height: calc(2.75rem + 1px);
         }
@@ -559,7 +563,7 @@
         position: absolute;
         top: var(--rail-top);
         bottom: 0;
-        left: calc(var(--planning-label-width) - var(--planning-rail-width));
+        left: var(--planning-order-width);
         z-index: 2;
         width: var(--planning-rail-width);
         border-inline: 1px solid var(--color-bordure);
@@ -582,6 +586,63 @@
     .planning-rail__thumb:hover,
     .planning-rail.is-dragging .planning-rail__thumb {
         background-color: var(--color-encre);
+    }
+
+    /*
+     * Poignée de largeur de la colonne des OF (D-21), entre l'ascenseur et la
+     * timeline, sur toute la hauteur de la zone des OF. Zone d'appui élargie
+     * à 24 px dans l'échelle, où elle ne recouvre ni barre ni ascenseur.
+     */
+    .planning-resizer {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: calc(var(--planning-label-width) - var(--planning-resizer-width));
+        z-index: 4;
+        width: var(--planning-resizer-width);
+        border-right: 1px solid var(--color-bordure);
+        background-color: var(--color-fond-alt);
+        cursor: col-resize;
+        touch-action: none;
+        user-select: none;
+    }
+
+    .planning-resizer::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 1.5rem;
+        height: var(--planning-scale-height);
+        transform: translateX(-50%);
+    }
+
+    /* Repère de prise, au milieu de l'échelle. */
+    .planning-resizer::after {
+        content: '';
+        position: absolute;
+        top: calc(var(--planning-scale-height) / 2 - 0.75rem);
+        left: 50%;
+        width: 2px;
+        height: 1.5rem;
+        transform: translateX(-50%);
+        border-radius: var(--radius-fin);
+        background-color: var(--color-texte-discret);
+    }
+
+    .planning-resizer:hover,
+    .planning-resizer.is-dragging {
+        background-color: var(--color-marque);
+    }
+
+    .planning-resizer:hover::after,
+    .planning-resizer.is-dragging::after {
+        background-color: var(--color-encre);
+    }
+
+    /* Contour vers l'intérieur : le cadre rognerait l'extérieur. */
+    .planning-resizer:focus-visible {
+        outline-offset: -2px;
     }
 
     .planning-grid {
@@ -760,7 +821,7 @@
         gap: 0.25rem;
         width: var(--planning-label-width);
         min-width: 0;
-        padding: 0.125rem calc(0.25rem + var(--planning-rail-width)) 0.125rem 0.75rem;
+        padding: 0.125rem calc(0.25rem + var(--planning-rail-width) + var(--planning-resizer-width)) 0.125rem 0.75rem;
         background-color: var(--color-fond);
         border-right: 1px solid var(--color-bordure);
     }
@@ -1788,7 +1849,7 @@
         gap: 0.25rem;
         width: var(--planning-label-width);
         min-width: 0;
-        padding: 0.125rem calc(0.5rem + var(--planning-rail-width)) 0.125rem 0.75rem;
+        padding: 0.125rem calc(0.5rem + var(--planning-rail-width) + var(--planning-resizer-width)) 0.125rem 0.75rem;
         background-color: var(--color-fond);
         border-right: 1px solid var(--color-bordure);
     }

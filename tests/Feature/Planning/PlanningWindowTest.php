@@ -63,7 +63,7 @@ class PlanningWindowTest extends TestCase
         $this->getJson(route('planning.window'))
             ->assertOk()
             ->assertExactJson([
-                'window' => ['start' => self::MONDAY, 'end' => self::MONDAY + 70, 'today' => self::MONDAY],
+                'window' => ['start' => self::MONDAY, 'end' => self::MONDAY + 56, 'today' => self::MONDAY],
                 'generated_at' => '2027-01-04T00:30:00+01:00',
                 'operation_types' => [
                     ['id' => $type->id, 'name' => 'Usinage', 'color' => 'blue', 'archived' => false],
@@ -103,14 +103,14 @@ class PlanningWindowTest extends TestCase
     }
 
     /**
-     * C-3, C-5 : la fenêtre demandée couvre 70 demi-journées, sans borne
+     * C-3, C-5 : la fenêtre demandée couvre 56 demi-journées, sans borne
      * pratique ; la date du jour ne dépend pas de la fenêtre.
      */
-    public function test_requested_window_covers_seventy_half_days(): void
+    public function test_requested_window_covers_fifty_six_half_days(): void
     {
         $this->getJson(route('planning.window', ['start' => self::MONDAY - 60 * 14]))
             ->assertOk()
-            ->assertJsonPath('window', ['start' => self::MONDAY - 840, 'end' => self::MONDAY - 770, 'today' => self::MONDAY]);
+            ->assertJsonPath('window', ['start' => self::MONDAY - 840, 'end' => self::MONDAY - 784, 'today' => self::MONDAY]);
 
         $this->getJson(route('planning.window', ['start' => -14]))
             ->assertOk()
@@ -125,7 +125,7 @@ class PlanningWindowTest extends TestCase
     {
         $order = ManufacturingOrder::factory()->create();
         $start = self::MONDAY;
-        $end = self::MONDAY + 70;
+        $end = self::MONDAY + 56;
 
         $inside = Operation::factory()->for($order)->between($start + 4, $start + 6)->create();
         $left = Operation::factory()->for($order)->between($start - 10, $start + 1)->create();

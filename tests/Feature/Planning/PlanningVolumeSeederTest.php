@@ -96,7 +96,7 @@ class PlanningVolumeSeederTest extends TestCase
         $this->seed(PlanningVolumeSeeder::class);
 
         $start = HalfDay::currentWeekStart();
-        $end = $start + 70;
+        $end = $start + 56;
 
         $this->assertSame(80, ManufacturingOrder::query()->open()->count());
         $this->assertSame(8, ManufacturingOrder::query()->open()->doesntHave('operations')->count());

@@ -131,6 +131,16 @@ Prérequis : plus de 10 OF affichés, « OF terminés » décoché, recherche vi
 
 Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peut être perdu.
 
+### B4. Quatre semaines et largeur de la colonne des OF
+
+| # | Action | Résultat attendu | Critères | OK / KO |
+|---|---|---|---|---|
+| B4-1 | Ouvrir la frise, puis « Semaine suivante » et « Aujourd'hui » | Quatre semaines, à partir du lundi de la semaine en cours ; navigation d'une semaine à la fois | C-3 | |
+| B4-2 | Tirer vers la droite la poignée entre la colonne des OF et la timeline | Numéros et descriptions plus longs ; timeline resserrée, puis défilante ; barres alignées sur les jours ; tableau des ressources aligné | D-21 | |
+| B4-3 | Tirer au plus large, puis au plus étroit | La colonne s'arrête à la moitié de la frise au plus, et à une largeur minimale | D-21 | |
+| B4-4 | Recharger la page (F5) | Largeur conservée | D-21 | |
+| B4-5 | Au clavier : Tab jusqu'à la poignée, flèches gauche et droite | Largeur modifiée pas à pas ; contour de focus visible | D-21 | |
+
 ## C. « Sécurité du compte »
 
 À faire en dernier : ces étapes changent le mot de passe, remplacent les codes de secours et annulent « Rester connecté ». Garder le téléphone de l'application d'authentification à portée. Page : menu du compte, en haut à droite.

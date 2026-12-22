@@ -10,6 +10,8 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 - [ ] **Recette : 10 OF au plus et ascenseur, libellé d'OF cliquable, case « OF terminé »** (D-16 bis, D-19), dont le doigt sur l'ascenseur d'une tablette réelle
 - [ ] **Recette de la page « Sécurité du compte » refondue**
 - [ ] **Recette : tri personnel depuis l'en-tête « OF », conservé au rechargement** (D-20)
+- [ ] **Recette : quatre semaines affichées et largeur de la colonne des OF** (C-3 révisé, D-21)
+- [ ] Refaire la mesure C-43 : la fenêtre et le jeu de volume ont changé (quatre semaines, 2026-12-22)
 - [ ] Essais sur tablette réelle : décider comment y accéder, le site local étant réservé au poste (`Require local`)
 - [ ] Menu fixe de la frise : à confirmer sur tablette réelle, barre d'adresse du navigateur visible
 - [ ] Audit du 2026-12-22, F2 : liste d'autorisation pour la saisie gardée en session par `ConfirmPassword` (`SECURITY.md`)

@@ -200,6 +200,8 @@ test('E-1 : affecter deux personnes et une machine dans la fenêtre « Opératio
 });
 
 test('E-4 : tableau des ressources aligné sur la frise, défilement horizontal commun', async ({ page }) => {
+    // À 1440 px, les quatre semaines tiennent sans défilement horizontal.
+    await page.setViewportSize({ width: 1024, height: 768 });
     const { win, type } = await prepare(page);
     const name = token();
     const worker = await person(page, name);

@@ -242,7 +242,7 @@ describe('Tableau des ressources (E-4, LE3)', () => {
         expect(section('machines')).toBeNull();
         expect(names()).toEqual(['Durand Léa', 'Martin Paul', 'Petit Ana']);
         // Même fond de colonnes que la frise (alignement).
-        expect(table().querySelectorAll('.planning-background > div')).toHaveLength(70);
+        expect(table().querySelectorAll('.planning-background > div')).toHaveLength(56);
     });
 
     it('onglets : rôles ARIA, une seule tabulation, flèches, Origine et Fin', async () => {
@@ -369,7 +369,7 @@ describe('Tableau des ressources (E-4, LE3)', () => {
         await mount();
         await showTab('people');
         [...root.querySelectorAll('.planning-row__track')].forEach((track) => {
-            track.getBoundingClientRect = () => ({ left: 200, right: 900, width: 700, top: 0, bottom: 50, height: 50, x: 200, y: 0 });
+            track.getBoundingClientRect = () => ({ left: 200, right: 760, width: 560, top: 0, bottom: 50, height: 50, x: 200, y: 0 });
         });
 
         pointer('pointerdown', bar(101), 250);

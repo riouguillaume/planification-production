@@ -71,7 +71,7 @@ class PlanningDemoSeederTest extends TestCase
         $this->seed(PlanningDemoSeeder::class);
 
         $start = HalfDay::currentWeekStart();
-        $end = $start + 70;
+        $end = $start + 56;
 
         $this->assertTrue(ManufacturingOrder::query()->completed()->exists());
         $this->assertTrue(ManufacturingOrder::query()->open()->doesntHave('operations')->exists());

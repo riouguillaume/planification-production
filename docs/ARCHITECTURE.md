@@ -91,7 +91,7 @@ Conception : `specifications/002-lot-c-conception.md` (contrats JSON §§ 3.2 et
 |---|---|
 | `app/Support/HalfDay.php` | Conversion demi-journée ↔ date (index entier depuis le lundi 3 janvier 2000), lundi courant à l'heure de Paris |
 | `app/Actions/Planning` | `CreateManufacturingOrder`, `UpdateManufacturingOrder`, `CompleteManufacturingOrder`, `ReopenManufacturingOrder`, `DeleteManufacturingOrder`, `MoveManufacturingOrder`, `ResetManufacturingOrderSorting` |
-| `app/Services/Planning` | `PlanningWindowQuery` (lecture d'une fenêtre de 70 demi-journées), `ManufacturingOrderPositions` (ordre manuel, verrou, renumérotation, tri naturel), `LockedManufacturingOrder` (relecture sous verrou et contrôle de version) |
+| `app/Services/Planning` | `PlanningWindowQuery` (lecture d'une fenêtre de 56 demi-journées), `ManufacturingOrderPositions` (ordre manuel, verrou, renumérotation, tri naturel), `LockedManufacturingOrder` (relecture sous verrou et contrôle de version) |
 | `app/Exceptions` | `ManufacturingOrderMissing` (404 JSON), `ManufacturingOrderStale` (409 avec l'OF actuel), `ManufacturingOrderOrderChanged` (409, ancre disparue) |
 | `app/Http/Requests/Planning` | `PlanningWindowRequest`, `ManufacturingOrderRequest`, `VersionRequest`, `MoveManufacturingOrderRequest` |
 | `app/Http/Controllers/Planning` | `PlanningController` (page), `PlanningWindowController`, `ManufacturingOrderController`, `ManufacturingOrderCompletionController`, `ManufacturingOrderPositionController`, `ManufacturingOrderSortingController` |
@@ -152,7 +152,9 @@ Ajouts des lots D et E (dans `main` depuis le 2026-12-22) :
 |---|---|
 | `gestures.js`, `resources.js` | Modules purs : calcul des gestes ; regroupement par ressource et double affectation |
 | `useOrderActions.js`, `useRowOrdering.js`, `useNotifications.js`, `useDisclosureMenu.js` | Composables issus du découpage de `PlanningApp.vue` : fenêtres et actions des OF, ordre des lignes, notifications, menus |
-| `useOrderSort.js`, `sortStorage.js` | Tri personnel des OF par numéro (D-20) et sa mémorisation dans le navigateur (`localStorage`, une clé par utilisateur) |
+| `useOrderSort.js` | Tri personnel des OF par numéro (D-20) |
+| `ColumnResizer.vue`, `columnWidth.js` | Poignée et bornes de la largeur de la colonne des OF (D-21) |
+| `userPreferences.js` | Préférences d'affichage gardées dans le navigateur (`localStorage`, une clé par préférence et par utilisateur) : tri et largeur de colonne |
 | `useOperationEditing.js`, `useOperationData.js`, `useOperationGestures.js`, `useOperationDialogs.js` | Édition des opérations : assemblage, données locales, gestes (Pointer Events), fenêtres |
 | `OperationPalette.vue`, `GestureTip.vue`, `PlanningToast.vue` | Palette des types, info-bulle d'un geste, notifications |
 | `OperationDialog.vue`, `AddOperationDialog.vue`, `AssignmentList.vue` | Fenêtre « Opération », ajout au clavier, affectation (étiquettes et combobox) |

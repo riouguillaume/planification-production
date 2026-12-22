@@ -137,9 +137,9 @@ describe('Barre d’outils (LD14, D-16)', () => {
     it('période en texte court, en toutes lettres pour les lecteurs d’écran et en info-bulle (C-7)', async () => {
         await mount();
         const period = toolbar().querySelector('.planning-toolbar__period');
-        expect(period.querySelector('[aria-hidden="true"]').textContent).toBe('4 janv. – 7 févr. 2027');
-        expect(period.querySelector('.sr-only').textContent).toBe('Période du 4 janv. 2027 au 7 févr. 2027');
-        expect(period.getAttribute('title')).toBe('Période du 4 janv. 2027 au 7 févr. 2027');
+        expect(period.querySelector('[aria-hidden="true"]').textContent).toBe('4 janv. – 31 janv. 2027');
+        expect(period.querySelector('.sr-only').textContent).toBe('Période du 4 janv. 2027 au 31 janv. 2027');
+        expect(period.getAttribute('title')).toBe('Période du 4 janv. 2027 au 31 janv. 2027');
     });
 
     it('filtre « OF terminés » : libellé court visible, nom accessible complet', async () => {

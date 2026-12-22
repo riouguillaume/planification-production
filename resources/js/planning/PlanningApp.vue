@@ -70,6 +70,7 @@ import ImportDialog from './ImportDialog.vue';
 import GestureTip from './GestureTip.vue';
 import ResourceTable from './ResourceTable.vue';
 import ScrollRail from './ScrollRail.vue';
+import ColumnResizer from './ColumnResizer.vue';
 
 const props = defineProps({
     windowUrl: { type: String, required: true },
@@ -85,7 +86,7 @@ const props = defineProps({
     // Aperçu et confirmation d'un import Altior (003) : administrateurs seulement. Absentes : bouton « Importer » masqué.
     importPreviewUrl: { type: String, default: '' },
     importUrl: { type: String, default: '' },
-    // Utilisateur connecté : clé du tri personnel mémorisé (D-20). Absent : tri non mémorisé.
+    // Utilisateur connecté : clé des préférences mémorisées (D-20, D-21). Absent : rien n'est mémorisé.
     userId: { type: String, default: '' },
 });
 
@@ -770,6 +771,7 @@ onMounted(() => {
                         </div>
                     </div>
                     <ScrollRail :target="scroller" header-selector=".planning-scale" />
+                    <ColumnResizer :target="root" :user-id="userId" />
                 </div>
 
                 <!-- Tableau des ressources : défilement vertical propre, horizontal commun. -->

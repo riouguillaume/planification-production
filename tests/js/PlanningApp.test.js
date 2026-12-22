@@ -45,9 +45,9 @@ describe('PlanningApp (sous-lot C.1)', () => {
     it('charge la fenêtre par défaut du serveur et affiche la période', async () => {
         await mount();
         expect(fetchWindow).toHaveBeenCalledWith('/planning/window', { start: null, completed: false });
-        expect(root.querySelector('.planning-toolbar__period').textContent).toContain('du 4 janv. 2027 au 7 févr. 2027');
-        expect(root.querySelectorAll('.planning-scale__half')).toHaveLength(70);
-        expect(root.querySelectorAll('.planning-scale__day.is-weekend')).toHaveLength(10);
+        expect(root.querySelector('.planning-toolbar__period').textContent).toContain('du 4 janv. 2027 au 31 janv. 2027');
+        expect(root.querySelectorAll('.planning-scale__half')).toHaveLength(56);
+        expect(root.querySelectorAll('.planning-scale__day.is-weekend')).toHaveLength(8);
         expect(root.querySelectorAll('.planning-scale__half.is-today')).toHaveLength(2);
     });
 
@@ -79,7 +79,7 @@ describe('PlanningApp (sous-lot C.1)', () => {
         const bar = root.querySelectorAll('.planning-row')[1].querySelector('.planning-bar');
         expect(bar.classList.contains('continues-before')).toBe(true);
         expect(bar.classList.contains('continues-after')).toBe(true);
-        expect(bar.style.getPropertyValue('--span')).toBe('70');
+        expect(bar.style.getPropertyValue('--span')).toBe('56');
         expect(bar.getAttribute('title')).toContain('déborde de la période affichée des deux côtés');
         expect(bar.getAttribute('title')).toContain('du mar. 22 déc. 2026 matin au mar. 9 févr. 2027 après-midi');
     });

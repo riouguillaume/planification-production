@@ -22,9 +22,9 @@ use Illuminate\Support\Facades\DB;
 class PlanningWindowQuery
 {
     /**
-     * Nombre de demi-journées affichées : cinq semaines (C-3).
+     * Nombre de demi-journées affichées : quatre semaines (C-3).
      */
-    public const LENGTH = 70;
+    public const LENGTH = 56;
 
     /**
      * @return array{

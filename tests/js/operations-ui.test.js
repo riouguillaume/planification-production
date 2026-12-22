@@ -6,7 +6,7 @@
  * opération… » (D-9), refus (D-10), actualisation différée (D-14, LD11),
  * retours visuels et mise à jour optimiste (LD13).
  *
- * jsdom ne calcule pas de mise en page : chaque piste mesure 700 px à partir
+ * jsdom ne calcule pas de mise en page : chaque piste mesure 560 px à partir
  * de x = 200 (10 px par demi-journée) et 50 px de haut ; elementFromPoint
  * est simulé à partir de ces mesures. Les gestes réels sont vérifiés par
  * Playwright (tests/e2e/operations.spec.js).
@@ -43,7 +43,7 @@ HTMLDialogElement.prototype.close ??= function close() {
 const OPERATIONS_URL = '/planning/operations';
 const START = fixture.window.start;
 const TRACK_LEFT = 200;
-const TRACK_WIDTH = 700;
+const TRACK_WIDTH = 560;
 const ROW_HEIGHT = 50;
 const MINUTE = 60_000;
 
