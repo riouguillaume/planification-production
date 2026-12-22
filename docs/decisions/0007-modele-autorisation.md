@@ -31,7 +31,7 @@ Solution 3.
 
 ## Révision du 2026-12-22 (demande de l'utilisateur)
 
-La ré-authentification était trop fréquente à l'usage. La consultation de l'administration ne la demande plus ; elle vaut pour toute la session ; la connexion ne vaut plus confirmation. Conséquence, à confirmer par l'utilisateur : un poste laissé ouvert après une confirmation reste habilité jusqu'à la fin de la session (`SECURITY.md`).
+La ré-authentification était trop fréquente à l'usage. La consultation de l'administration ne la demande plus ; elle vaut pour toute la session ; la connexion ne vaut plus confirmation. Conséquence, acceptée par l'utilisateur le 2026-12-22 : un poste laissé ouvert après une confirmation reste habilité jusqu'à la fin de la session (`SECURITY.md`).
 
 ## Raisons du choix
 
