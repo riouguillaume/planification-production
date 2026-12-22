@@ -186,7 +186,10 @@ async function activate(index) {
     list.value?.querySelector('[data-active]')?.scrollIntoView?.({ block: 'nearest' });
 }
 
-function onInput() {
+// Pas de v-model : il ignore la saisie pendant une composition (claviers
+// virtuels Android), et la liste ne se filtrerait qu'au mot validé.
+function onInput(event) {
+    filter.value = event.target.value;
     show();
     // Option proposée d'office pendant la saisie : Entrée l'ajoute.
     activate(searchTerms(filter.value).length && options.value.length ? 0 : -1);
@@ -246,7 +249,6 @@ async function remove(tag, index) {
         props.modelValue.filter((value) => value !== tag.id),
     );
     await nextTick();
-    announcement.value = `${tag.label} : retrait. ${countLabel.value}.`;
 
     // Le bouton utilisé a disparu : focus sur l'étiquette voisine, sinon sur
     // le champ, sans ouvrir la liste.
@@ -258,6 +260,9 @@ async function remove(tag, index) {
         input.value?.focus();
         hide();
     }
+
+    // Après le focus, dont l'ouverture de la liste écrit sa propre annonce.
+    announcement.value = `${tag.label} : retrait. ${countLabel.value}.`;
 }
 </script>
 
@@ -296,7 +301,7 @@ async function remove(tag, index) {
         <input
             :id="`${id}-filtre`"
             ref="input"
-            v-model="filter"
+            :value="filter"
             type="text"
             role="combobox"
             class="champ planning-assign__filter-input"

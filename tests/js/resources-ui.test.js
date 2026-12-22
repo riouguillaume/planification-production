@@ -502,6 +502,23 @@ describe('Fenêtre « Opération » : affectations (E-1, LE1)', () => {
         await remove('Personnes', 'Petit Ana');
         expect(document.activeElement).toBe(combobox('Personnes'));
         expect(dialog().querySelector('[role="listbox"]')).toBeNull();
+        expect(status('Personnes')).toBe('Petit Ana : retrait. aucune sélectionnée.');
+    });
+
+    it('clavier virtuel à composition : filtre immédiat, champ vidé après un ajout', async () => {
+        await mount();
+        await openDialog(101);
+        const field = combobox('Personnes');
+        field.focus();
+        field.dispatchEvent(new Event('compositionstart'));
+        field.value = 'mar';
+        field.dispatchEvent(new Event('input'));
+        await flush();
+        expect(shownLabels('Personnes')).toEqual(['Martin Paul']);
+        options('Personnes')[0].click();
+        await flush();
+        expect(field.value).toBe('');
+        expect(tagLabels('Personnes')).toEqual(['Durand Léa', 'Martin Paul']);
     });
 
     it('repère de double affectation sur l’étiquette, selon la période saisie (LE4)', async () => {
