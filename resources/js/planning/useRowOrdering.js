@@ -11,6 +11,9 @@
  *
  * Pendant une recherche active, le réordonnancement est désactivé (C-47,
  * QC39, QC40) : boutons aria-disabled, glisser impossible, aucune requête.
+ * De même pendant un tri personnel (D-20) : l'ancre serait prise dans un
+ * ordre qui n'est pas celui enregistré. « Rétablir le tri par numéro » reste
+ * alors possible et retire le tri personnel.
  *
  * Glisser d'une ligne (C-21) par Pointer Events : le pointeur est capturé
  * par la poignée ; la ligne visée et la moitié survolée donnent l'ancre.
@@ -20,6 +23,8 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue';
 import { moveOrder, resetOrder } from './api.js';
 import {
+    REORDER_DISABLED_HINT,
+    REORDER_SORTED_HINT,
     applyPositions,
     displayedRank,
     dropTarget,
@@ -38,6 +43,8 @@ const SCROLL_STEP = 16;
  * @param {import('vue').Ref} options.data
  * @param {import('vue').ComputedRef<Array>} options.rows       lignes affichées
  * @param {import('vue').ComputedRef<boolean>} options.searchActive
+ * @param {import('vue').ComputedRef<boolean>} options.sortActive  tri personnel (useOrderSort.js)
+ * @param {() => void} options.clearSort
  * @param {import('vue').Ref<boolean>} options.loading
  * @param {import('vue').Ref<HTMLElement|null>} options.rowsList  liste des lignes
  * @param {import('vue').Ref<HTMLElement|null>} options.scroller  cadre de la frise
@@ -51,6 +58,8 @@ export function useRowOrdering({
     data,
     rows,
     searchActive,
+    sortActive,
+    clearSort,
     loading,
     rowsList,
     scroller,
@@ -62,7 +71,8 @@ export function useRowOrdering({
     const { announce, success, failure, clearNotice } = notifications;
     const { dialog, acting, openDialog, closeDialog, restoreFocus, handleCommonError } = orderActions;
 
-    const reorderDisabled = computed(() => searchActive.value);
+    const reorderDisabled = computed(() => searchActive.value || sortActive.value);
+    const reorderHint = computed(() => (searchActive.value ? REORDER_DISABLED_HINT : REORDER_SORTED_HINT));
     const reorderHintId = useId();
 
     const visibleIds = computed(() => rows.value.map((row) => row.order.id));
@@ -264,7 +274,7 @@ export function useRowOrdering({
     /* ---------- Rétablir le tri par numéro (C-24, QC22) ---------- */
 
     function openReset() {
-        if (!orderingBlocked.value && !reorderDisabled.value) {
+        if (!orderingBlocked.value && !searchActive.value) {
             openDialog('reset');
         }
     }
@@ -283,6 +293,7 @@ export function useRowOrdering({
         try {
             const positions = await resetOrder(props.orderResetUrl);
             applyOrder(positions);
+            clearSort();
             closeDialog();
             success('Tri par numéro rétabli.');
         } catch (error) {
@@ -308,6 +319,7 @@ export function useRowOrdering({
     return {
         reorderDisabled,
         reorderHintId,
+        reorderHint,
         ordering,
         orderingBlocked,
         drag,

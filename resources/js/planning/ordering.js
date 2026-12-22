@@ -12,6 +12,58 @@
 /** Explication accessible quand le réordonnancement est désactivé (C-47, QC40). */
 export const REORDER_DISABLED_HINT = 'Effacez la recherche pour réordonner les lignes';
 
+/** Même explication pendant un tri personnel (D-20). */
+export const REORDER_SORTED_HINT = "Revenez à l'ordre manuel (menu ⋮) pour réordonner les lignes";
+
+/** Suites de chiffres et de non-chiffres d'un numéro, sans casse ni accents. */
+function numberParts(number) {
+    return String(number).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/\d+|\D+/g) ?? [];
+}
+
+const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+/*
+ * Tri naturel (C-20, C-58), mêmes règles que le serveur
+ * (ManufacturingOrderPositions::compareNumbers) : valeur numérique des
+ * suites de chiffres, puis le moins de zéros de tête à valeur égale.
+ */
+function compareParts(first, second) {
+    let zeros = 0;
+
+    for (let i = 0; i < Math.min(first.length, second.length); i++) {
+        const [a, b] = [first[i], second[i]];
+
+        if (/^\d/.test(a) && /^\d/.test(b)) {
+            const [x, y] = [a.replace(/^0+/, ''), b.replace(/^0+/, '')];
+            const result = compare(x.length, y.length) || compare(x, y);
+
+            if (result) {
+                return result;
+            }
+
+            zeros ||= compare(a.length, b.length);
+        } else if (a !== b) {
+            return compare(a, b);
+        }
+    }
+
+    return compare(first.length, second.length) || zeros;
+}
+
+/**
+ * OF triés par numéro, sans modifier la liste reçue (D-20).
+ * @param {object[]} orders
+ * @param {'asc'|'desc'} direction  « desc » : exactement l'inverse de « asc »
+ */
+export function sortByNumber(orders, direction) {
+    const sorted = orders
+        .map((order) => ({ order, parts: numberParts(order.number) }))
+        .sort((a, b) => compareParts(a.parts, b.parts) || a.order.id - b.order.id)
+        .map(({ order }) => order);
+
+    return direction === 'desc' ? sorted.reverse() : sorted;
+}
+
 /**
  * « Monter » : un cran vers le haut parmi les lignes affichées.
  * @param {number[]} visibleIds  identifiants des lignes affichées, dans l'ordre

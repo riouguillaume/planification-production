@@ -16,7 +16,8 @@
  *   role="status"), menu « ⋮ » contenant « Rétablir le tri par numéro »
  *   (C-24 ; la confirmation est ouverte par le parent). Pendant une
  *   recherche active (C-47, QC39), cette entrée reste visible mais
- *   aria-disabled, avec l'explication reliée.
+ *   aria-disabled, avec l'explication reliée. Pendant un tri personnel
+ *   (D-20), le menu propose aussi « Revenir à l'ordre manuel ».
  *
  * Tout bouton réduit à une icône a un libellé accessible (texte
  * visuellement masqué) et une info-bulle (title).
@@ -39,12 +40,14 @@ const props = defineProps({
     resetBlocked: { type: Boolean, default: false },
     reorderDisabled: { type: Boolean, default: false },
     reorderHintId: { type: String, default: null },
+    // Tri personnel actif (D-20) : le menu « ⋮ » permet de le retirer.
+    sorted: { type: Boolean, default: false },
     // Heure de la dernière actualisation (« 10:15 ») ; vide avant la première.
     lastRefresh: { type: String, default: '' },
     refreshFailed: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['previous', 'next', 'today', 'update:showCompleted', 'create', 'import', 'reset-order', 'refresh']);
+const emit = defineEmits(['previous', 'next', 'today', 'update:showCompleted', 'create', 'import', 'reset-order', 'clear-sort', 'refresh']);
 
 const REFRESH_FAILED = 'Actualisation automatique impossible ; nouvelle tentative dans une minute.';
 
@@ -61,6 +64,12 @@ function resetOrder() {
     // comme élément d'origine à la fermeture de la confirmation.
     closeMenu(true);
     emit('reset-order');
+}
+
+// L'entrée disparaît avec le tri : le focus revient d'abord au bouton « ⋮ ».
+function clearSort() {
+    closeMenu(true);
+    emit('clear-sort');
 }
 
 const period = computed(() => windowLabel(props.windowStart, props.windowEnd));
@@ -174,6 +183,11 @@ const shortPeriod = computed(() => shortWindowLabel(props.windowStart, props.win
                 </button>
 
                 <ul v-show="open" :id="menuId" ref="menu" class="planning-menu" @keydown="onMenuKeydown">
+                    <li v-if="sorted">
+                        <button type="button" class="planning-menu__item" @click="clearSort">
+                            Revenir à l'ordre manuel
+                        </button>
+                    </li>
                     <li>
                         <button
                             type="button"

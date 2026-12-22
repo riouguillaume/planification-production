@@ -609,9 +609,7 @@
         z-index: 4;
         flex: none;
         display: flex;
-        align-items: flex-end;
         width: var(--planning-label-width);
-        padding: 0.5rem 0.75rem;
         background-color: var(--color-fond);
         border-right: 1px solid var(--color-bordure);
         font-family: var(--font-titre);
@@ -619,6 +617,34 @@
         font-weight: 600;
         color: var(--color-encre);
         text-align: left;
+    }
+
+    /* Bouton de tri : tout l'en-tête de la colonne des OF. */
+    .planning-sort {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: flex-end;
+        gap: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        cursor: pointer;
+    }
+
+    .planning-sort:hover {
+        background-color: var(--color-fond-alt);
+    }
+
+    /* Contour vers l'intérieur : la zone des OF rognerait l'extérieur. */
+    .planning-sort:focus-visible {
+        outline-offset: -2px;
+    }
+
+    .planning-sort__arrow {
+        font-size: 1.125rem;
+        color: var(--color-marque-fonce);
+    }
+
+    .planning-sort[data-direction='manual'] .planning-sort__arrow {
+        color: var(--color-texte-discret);
     }
 
     .planning-scale__grid {

@@ -6,6 +6,7 @@ import {
     moveDownTarget,
     moveUpTarget,
     placementFromPointer,
+    sortByNumber,
 } from '../../resources/js/planning/ordering.js';
 
 /*
@@ -21,6 +22,24 @@ function serverMove(storedIds, id, { anchorId, placement }) {
 }
 
 const visibleOf = (storedIds, hidden) => storedIds.filter((id) => !hidden.includes(id));
+
+describe('sortByNumber (D-20, C-20, C-58)', () => {
+    const orders = (...numbers) => numbers.map((number, index) => ({ id: index + 1, number }));
+    const sorted = (direction, ...numbers) => sortByNumber(orders(...numbers), direction).map((order) => order.number);
+
+    it('mêmes règles que le serveur : valeur numérique, casse, accents, zéros de tête', () => {
+        expect(sorted('asc', 'OF-0125', 'OF-10', 'of-3', 'OF-2', 'OF-4')).toEqual(['OF-2', 'of-3', 'OF-4', 'OF-10', 'OF-0125']);
+        expect(sorted('asc', 'OF-0125', 'OF-125')).toEqual(['OF-125', 'OF-0125']);
+        expect(sorted('asc', 'Zone 1', 'écrou 2', 'Ecrou 1')).toEqual(['Ecrou 1', 'écrou 2', 'Zone 1']);
+        expect(sorted('asc', 'OF-2-1', 'OF-2')).toEqual(['OF-2', 'OF-2-1']);
+    });
+
+    it('décroissant : inverse exact ; liste reçue inchangée', () => {
+        const list = orders('OF260287', 'OF260300', 'OF260286');
+        expect(sortByNumber(list, 'desc').map((order) => order.number)).toEqual(['OF260300', 'OF260287', 'OF260286']);
+        expect(list.map((order) => order.id)).toEqual([1, 2, 3]);
+    });
+});
 
 describe('ordering.js — monter et descendre (C-22, QC21)', () => {
     const ids = [1, 2, 3, 4];

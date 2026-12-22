@@ -55,6 +55,8 @@ const props = defineProps({
     // Réordonnancement interdit (recherche active, C-47) et explication.
     reorderDisabled: { type: Boolean, default: false },
     reorderHintId: { type: String, default: null },
+    // Raison de la désactivation : recherche ou tri personnel.
+    reorderHint: { type: String, default: REORDER_DISABLED_HINT },
     // Retour visuel du glisser : ligne glissée, position de dépôt sur cette ligne.
     dragging: { type: Boolean, default: false },
     dropPlacement: { type: String, default: null },
@@ -210,7 +212,7 @@ function choose(action) {
             <span
                 class="planning-row__handle"
                 :class="{ 'is-disabled': moveBlocked || busy }"
-                :title="reorderDisabled ? REORDER_DISABLED_HINT : 'Glisser pour déplacer la ligne'"
+                :title="reorderDisabled ? reorderHint : 'Glisser pour déplacer la ligne'"
                 aria-hidden="true"
                 @pointerdown="onHandlePointerDown"
             >
@@ -249,7 +251,7 @@ function choose(action) {
                     class="planning-row__move-button"
                     data-move="up"
                     :aria-label="`Monter l'OF ${order.number}`"
-                    :title="reorderDisabled ? REORDER_DISABLED_HINT : `Monter l'OF ${order.number}`"
+                    :title="reorderDisabled ? reorderHint : `Monter l'OF ${order.number}`"
                     :disabled="!canMoveUp"
                     :aria-disabled="canMoveUp && moveBlocked ? 'true' : null"
                     :aria-describedby="reorderDisabled && reorderHintId ? reorderHintId : null"
@@ -265,7 +267,7 @@ function choose(action) {
                     class="planning-row__move-button"
                     data-move="down"
                     :aria-label="`Descendre l'OF ${order.number}`"
-                    :title="reorderDisabled ? REORDER_DISABLED_HINT : `Descendre l'OF ${order.number}`"
+                    :title="reorderDisabled ? reorderHint : `Descendre l'OF ${order.number}`"
                     :disabled="!canMoveDown"
                     :aria-disabled="canMoveDown && moveBlocked ? 'true' : null"
                     :aria-describedby="reorderDisabled && reorderHintId ? reorderHintId : null"

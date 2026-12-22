@@ -44,7 +44,6 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { fetchWindow, sessionExpiredUrl } from './api.js';
-import { REORDER_DISABLED_HINT } from './ordering.js';
 import { createRefreshScheduler, refreshTimeLabel } from './refresh.js';
 import { matchesSearch, searchTerms } from './search.js';
 import { groupByOrder, stackRow } from './stacking.js';
@@ -52,6 +51,7 @@ import { conflictsByOperation, groupByResource, machineLabel, personLabel, resou
 import { HALF_DAYS_PER_WEEK, periodLabel, windowColumns, windowLabel } from './time.js';
 import { TOAST_DURATION, useNotifications } from './useNotifications.js';
 import { useOrderActions } from './useOrderActions.js';
+import { useOrderSort } from './useOrderSort.js';
 import { useRowOrdering } from './useRowOrdering.js';
 import { useOperationEditing } from './useOperationEditing.js';
 import { useSyncedScroll } from './useSyncedScroll.js';
@@ -61,6 +61,7 @@ import PlanningToast from './PlanningToast.vue';
 import OperationPalette from './OperationPalette.vue';
 import TimeScale from './TimeScale.vue';
 import OrderRow from './OrderRow.vue';
+import OrderSortButton from './OrderSortButton.vue';
 import OrderDialog from './OrderDialog.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
 import OperationDialog from './OperationDialog.vue';
@@ -287,13 +288,17 @@ const query = ref('');
 const terms = computed(() => searchTerms(query.value));
 const searchActive = computed(() => terms.value.length > 0);
 
-// Lignes affichées : filtre des OF terminés ET recherche (C-45), dans
-// l'ordre enregistré (C-46).
-const visibleOrders = computed(() =>
-    (data.value?.manufacturing_orders ?? []).filter(
-        (order) => (showCompleted.value || !order.completed) && matchesSearch(order, terms.value),
-    ),
+// OF passant le filtre des OF terminés, dans l'ordre enregistré.
+const filteredOrders = computed(() =>
+    (data.value?.manufacturing_orders ?? []).filter((order) => showCompleted.value || !order.completed),
 );
+
+// Tri personnel par numéro, depuis l'en-tête « OF » (D-20).
+const { direction: sortDirection, sortActive, sortedOrders, toggleSort, clearSort } = useOrderSort(filteredOrders);
+
+// Lignes affichées : filtre ET recherche (C-45), dans l'ordre enregistré
+// (C-46) ou trié.
+const visibleOrders = computed(() => sortedOrders.value.filter((order) => matchesSearch(order, terms.value)));
 
 // OF terminés masqués par le filtre mais correspondant à la recherche (C-49).
 const hiddenCompletedMatches = computed(() =>
@@ -348,6 +353,26 @@ const hasResources = computed(() => resources.value.people.length > 0 || resourc
 
 // Repère de double affectation des barres de la frise : Map(id → libellés).
 const conflicts = computed(() => conflictsByOperation([...resources.value.people, ...resources.value.machines]));
+
+function changeSort() {
+    announce(
+        toggleSort() === 'asc' ? 'OF triés par numéro croissant.' : 'OF triés du plus récent au plus ancien.',
+    );
+    showFirstRows();
+}
+
+function restoreManualOrder() {
+    clearSort();
+    announce("Ordre manuel affiché.");
+    showFirstRows();
+}
+
+// Nouvel ordre : la liste repart du haut.
+function showFirstRows() {
+    if (scroller.value) {
+        scroller.value.scrollTop = 0;
+    }
+}
 
 function rowCountLabel(count) {
     return count === 1 ? '1 OF affiché' : `${count} OF affichés`;
@@ -414,6 +439,7 @@ const {
 const {
     reorderDisabled,
     reorderHintId,
+    reorderHint,
     ordering,
     orderingBlocked,
     drag,
@@ -429,6 +455,8 @@ const {
     data,
     rows,
     searchActive,
+    sortActive,
+    clearSort,
     loading,
     rowsList,
     scroller,
@@ -594,8 +622,9 @@ onMounted(() => {
             :can-import="importPreviewUrl !== ''"
             :can-reset-order="orderResetUrl !== ''"
             :reset-blocked="orderingBlocked"
-            :reorder-disabled="reorderDisabled"
+            :reorder-disabled="searchActive"
             :reorder-hint-id="reorderHintId"
+            :sorted="sortActive"
             :last-refresh="lastRefresh"
             :refresh-failed="refreshFailed"
             @refresh="refreshNow"
@@ -606,6 +635,7 @@ onMounted(() => {
             @create="openCreate"
             @import="openDialog('import')"
             @reset-order="openReset"
+            @clear-sort="restoreManualOrder"
         >
             <template #search>
                 <PlanningSearch v-model="query" />
@@ -623,7 +653,7 @@ onMounted(() => {
         <div v-if="data" class="planning-strip">
             <OperationPalette v-if="editable" :types="paletteTypes" @start="editing.startCreate" />
             <p v-if="reorderDisabled" :id="reorderHintId" class="planning-strip__hint">
-                {{ REORDER_DISABLED_HINT }}.
+                {{ reorderHint }}.
             </p>
         </div>
 
@@ -668,7 +698,11 @@ onMounted(() => {
                 <div class="planning-zone planning-zone--orders">
                     <div ref="scroller" class="planning-scroll" @scroll.passive="syncFrom">
                         <div class="planning-grid">
-                            <TimeScale :window-start="data.window.start" :window-end="data.window.end" :today="data.window.today" />
+                            <TimeScale :window-start="data.window.start" :window-end="data.window.end" :today="data.window.today">
+                                <template #corner>
+                                    <OrderSortButton :direction="sortDirection" @toggle="changeSort" />
+                                </template>
+                            </TimeScale>
 
                             <div v-if="rows.length" class="planning-body">
                                 <!-- Fond commun à toutes les lignes : demi-journées, week-ends, jour courant. -->
@@ -694,6 +728,7 @@ onMounted(() => {
                                         :ordering-busy="orderingBlocked"
                                         :reorder-disabled="reorderDisabled"
                                         :reorder-hint-id="reorderHintId"
+                                        :reorder-hint="reorderHint"
                                         :dragging="drag?.order.id === row.order.id"
                                         :drop-placement="dropPlacementFor(row.order.id)"
                                         :window-end="data.window.end"

@@ -377,6 +377,83 @@ describe('Rétablir le tri par numéro (C-24, QC22)', () => {
     });
 });
 
+describe('Tri personnel depuis l’en-tête « OF » (D-20)', () => {
+    const header = () => root.querySelector('.planning-scale__corner button');
+    const arrow = () => header().querySelector('.planning-sort__arrow').textContent;
+    const sortBy = async () => {
+        header().click();
+        await flush();
+    };
+
+    // Ordre manuel : OF-10, OF-2, of-3 (OF-4 terminé).
+    function manualOrder() {
+        const data = structuredClone(fixture);
+        const byId = new Map(data.manufacturing_orders.map((order) => [order.id, order]));
+        data.manufacturing_orders = [13, 10, 11, 12].map((id, index) => ({ ...byId.get(id), position: (index + 1) * 1024 }));
+        api.fetchWindow.mockResolvedValue(data);
+    }
+
+    it('bascule ▲ / ▼ sans rien enregistrer ; annonce ; hors de toute zone masquée aux lecteurs d’écran', async () => {
+        await mount();
+        expect(header().closest('[aria-hidden="true"]')).toBeNull();
+        expect(arrow()).toBe('▲');
+
+        await sortBy();
+        expect(arrow()).toBe('▼');
+        expect(numbers()).toEqual(['OF-10', 'of-3', 'OF-2']);
+        expect(header().getAttribute('aria-label')).toContain('du plus récent au plus ancien');
+        expect(announcement()).toBe('OF triés du plus récent au plus ancien.');
+
+        await sortBy();
+        expect(arrow()).toBe('▲');
+        expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10']);
+        // Sens déjà enregistré : le réordonnancement reste possible.
+        expect(moveButton('OF-2', 'down').getAttribute('aria-disabled')).toBeNull();
+        expect(api.moveOrder).not.toHaveBeenCalled();
+        expect(api.resetOrder).not.toHaveBeenCalled();
+    });
+
+    it('ordre manuel : flèches neutres, tri, réordonnancement désactivé et expliqué, puis retour par le menu', async () => {
+        manualOrder();
+        await mount();
+        expect(arrow()).toBe('▲▼');
+
+        await sortBy();
+        expect(arrow()).toBe('▲');
+        expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10']);
+        const down = moveButton('OF-2', 'down');
+        expect(down.getAttribute('aria-disabled')).toBe('true');
+        expect(down.title).toContain("Revenez à l'ordre manuel");
+        expect(document.getElementById(down.getAttribute('aria-describedby')).textContent).toContain("Revenez à l'ordre manuel");
+        down.click();
+        await flush();
+        expect(api.moveOrder).not.toHaveBeenCalled();
+
+        button(root, "Revenir à l'ordre manuel").click();
+        await flush();
+        expect(numbers()).toEqual(['OF-10', 'OF-2', 'of-3']);
+        expect(arrow()).toBe('▲▼');
+        expect(moveButton('OF-2', 'down').getAttribute('aria-disabled')).toBeNull();
+        expect(button(root, "Revenir à l'ordre manuel")).toBeUndefined();
+    });
+
+    it('« Rétablir le tri par numéro » reste possible pendant le tri et le retire', async () => {
+        manualOrder();
+        await mount();
+        await sortBy();
+        await sortBy();
+        expect(arrow()).toBe('▼');
+        api.resetOrder.mockResolvedValue(positions([10, 11, 12, 13]));
+        button(root, 'Rétablir le tri par numéro').click();
+        await flush();
+        button(root.querySelector('dialog'), 'Rétablir le tri').click();
+        await flush();
+        expect(api.resetOrder).toHaveBeenCalledTimes(1);
+        expect(arrow()).toBe('▲');
+        expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10']);
+    });
+});
+
 describe('Réordonnancement désactivé (préparation de C-47, recherche au C.4)', () => {
     it('OrderRow : boutons visibles mais aria-disabled, explication reliée, ni clic ni glisser', async () => {
         const { default: OrderRow } = await import('../../resources/js/planning/OrderRow.vue');

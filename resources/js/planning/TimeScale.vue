@@ -42,9 +42,10 @@ const weeks = computed(() => {
 </script>
 
 <template>
-    <div class="planning-scale" aria-hidden="true">
-        <div class="planning-scale__corner">OF</div>
-        <div class="planning-scale__grid">
+    <div class="planning-scale">
+        <!-- En-tête de la colonne des OF (bouton de tri), seule partie accessible. -->
+        <div class="planning-scale__corner"><slot name="corner" /></div>
+        <div class="planning-scale__grid" aria-hidden="true">
             <div v-for="week in weeks" :key="'w' + week.index" class="planning-scale__week">
                 Semaine {{ week.number }}
             </div>
