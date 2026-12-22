@@ -26,8 +26,12 @@ Solution 3.
 - **Middlewares globaux du groupe `web`, à refus par défaut** :
   - `EnsureAccountIsActive` : un compte désactivé est déconnecté à la requête suivante ;
   - `EnforceTwoFactor` : un compte connecté sans TOTP confirmé n'atteint que l'enrôlement, la confirmation du mot de passe et la déconnexion ; la désactivation du TOTP par l'utilisateur est refusée.
-- **Confirmation du mot de passe** (`password.confirm`, 15 minutes) sur tout le groupe de routes d'administration et sur les actions sensibles de son propre compte.
+- **Confirmation du mot de passe** (`password.confirm`) sur les routes d'écriture de l'administration et sur les actions sensibles de son propre compte, une fois par session (révision ci-dessous ; à l'origine : 15 minutes, sur tout le groupe d'administration).
 - **Règles transverses** dans les actions métier, sous transaction : au moins deux super administrateurs actifs (activés et TOTP confirmé), interdiction d'agir sur son propre rôle ou sa propre désactivation.
+
+## Révision du 2026-12-22 (demande de l'utilisateur)
+
+La ré-authentification était trop fréquente à l'usage. La consultation de l'administration ne la demande plus ; elle vaut pour toute la session ; la connexion ne vaut plus confirmation. Conséquence, acceptée par l'utilisateur le 2026-12-22 : un poste laissé ouvert après une confirmation reste habilité jusqu'à la fin de la session (`SECURITY.md`).
 
 ## Raisons du choix
 
@@ -37,6 +41,6 @@ Solution 3.
 
 ## Conséquences
 
-- Chaque nouvelle route d'administration doit avoir sa Policy, et un test de la matrice rôle × action.
+- Chaque nouvelle route d'administration doit avoir sa Policy, la confirmation du mot de passe si elle écrit, et un test de la matrice rôle × action.
 - Les droits de la planification s'ajouteront par de nouvelles Policies. Un besoin de permissions configurables par l'utilisateur demanderait un nouvel ADR.
 - Toute nouvelle route accessible sans TOTP doit être ajoutée explicitement à la liste blanche d'`EnforceTwoFactor`.

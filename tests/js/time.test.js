@@ -5,11 +5,14 @@ import {
     dateOf,
     dayNumberLabel,
     halfDayLabel,
+    indexFromIsoDate,
     indexOf,
+    isoDateOf,
     isWeekend,
     isoWeekOf,
     mondayOf,
     periodLabel,
+    shortWindowLabel,
     slotOf,
     weekdayLabel,
     weekdayOf,
@@ -85,6 +88,14 @@ describe('libellés', () => {
         expect(dateLabel(MONDAY_2027_01_04)).toBe('4 janv. 2027');
     });
 
+    it('écrit la période de la fenêtre en texte court, année une seule fois si identique (LD14)', () => {
+        expect(shortWindowLabel(MONDAY_2027_01_04, MONDAY_2027_01_04 + WINDOW_LENGTH)).toBe('4 janv. – 7 févr. 2027');
+        const december = indexOf(2026, 12, 28);
+        expect(shortWindowLabel(december, december + WINDOW_LENGTH)).toBe('28 déc. 2026 – 31 janv. 2027');
+        const twentyFirst = indexOf(2026, 12, 21);
+        expect(shortWindowLabel(twentyFirst, twentyFirst + WINDOW_LENGTH)).toBe('21 déc. 2026 – 24 janv. 2027');
+    });
+
     it("écrit la période réelle d'une opération (fin exclusive)", () => {
         expect(periodLabel(MONDAY_2027_01_04, MONDAY_2027_01_04 + 1)).toBe('lun. 4 janv. 2027 matin');
         expect(periodLabel(MONDAY_2027_01_04 + 1, MONDAY_2027_01_04 + 5)).toBe(
@@ -109,5 +120,26 @@ describe('colonnes de la fenêtre', () => {
             10, 11, 12, 13,
         ]);
         expect(columns.filter((column) => column.today).map((column) => column.index - MONDAY_2027_01_04)).toEqual([6, 7]);
+    });
+});
+
+describe('time.js — champs date des fenêtres d’opération (LD5, LD7)', () => {
+    it('convertit une demi-journée en date « AAAA-MM-JJ » et inversement', () => {
+        const monday = indexOf(2027, 1, 4, 0);
+        expect(isoDateOf(monday)).toBe('2027-01-04');
+        expect(isoDateOf(monday + 1)).toBe('2027-01-04');
+        expect(isoDateOf(monday + 2)).toBe('2027-01-05');
+        expect(indexFromIsoDate('2027-01-04', 0)).toBe(monday);
+        expect(indexFromIsoDate('2027-01-04', 1)).toBe(monday + 1);
+        // Avant l'origine (index négatifs) et passage à l'heure d'été (C-6).
+        expect(indexFromIsoDate(isoDateOf(-7), 1)).toBe(-7);
+        expect(indexFromIsoDate('2027-03-29', 0) - indexFromIsoDate('2027-03-27', 0)).toBe(4);
+    });
+
+    it('renvoie null pour une date vide ou invalide', () => {
+        expect(indexFromIsoDate('', 0)).toBeNull();
+        expect(indexFromIsoDate(null, 0)).toBeNull();
+        expect(indexFromIsoDate('2027-02-30', 0)).toBeNull();
+        expect(indexFromIsoDate('04/01/2027', 0)).toBeNull();
     });
 });

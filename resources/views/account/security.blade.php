@@ -3,8 +3,8 @@
 @section('title', 'Sécurité du compte')
 
 @section('content')
-    <div class="max-w-2xl space-y-12">
-        <section aria-labelledby="password-title">
+    <div class="max-w-2xl space-y-6">
+        <section aria-labelledby="password-title" class="carte">
             <h2 id="password-title" class="titre-section">Changer de mot de passe</h2>
 
             <x-form-errors bag="updatePassword" />
@@ -23,7 +23,7 @@
             </form>
         </section>
 
-        <section aria-labelledby="recovery-title">
+        <section aria-labelledby="recovery-title" class="carte">
             <h2 id="recovery-title" class="titre-section">Codes de secours</h2>
 
             @if ($recoveryCodes)
@@ -42,7 +42,7 @@
             </form>
         </section>
 
-        <section aria-labelledby="sessions-title">
+        <section aria-labelledby="sessions-title" class="carte">
             <h2 id="sessions-title" class="titre-section">Autres sessions</h2>
 
             <form method="POST" action="{{ route('account.other-sessions.destroy') }}"

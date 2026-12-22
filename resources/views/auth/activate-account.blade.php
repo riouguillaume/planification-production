@@ -13,11 +13,11 @@
         @csrf
         <input type="hidden" name="token" value="{{ $token }}">
 
-        <x-form.field name="email" type="email" label="Adresse e-mail" :value="old('email', $email)" required autocomplete="username" />
+        <x-form.field name="email" type="email" label="Adresse e-mail" :value="old('email', $email)" required icone="courriel" placeholder="prenom.nom@damsteel.fr" autocomplete="username" />
 
-        <x-form.field name="password" type="password" label="Mot de passe (12 caractères minimum)" required minlength="12" autocomplete="new-password" />
+        <x-form.field name="password" type="password" label="Mot de passe (12 caractères minimum)" icone="cadenas" reveal="Afficher le mot de passe" required minlength="12" autocomplete="new-password" />
 
-        <x-form.field name="password_confirmation" type="password" label="Confirmation du mot de passe" required minlength="12" autocomplete="new-password" />
+        <x-form.field name="password_confirmation" type="password" label="Confirmation du mot de passe" icone="cadenas" reveal="Afficher la confirmation" required minlength="12" autocomplete="new-password" />
 
         <button type="submit" class="bouton bouton-principal w-full">Activer mon compte</button>
     </form>

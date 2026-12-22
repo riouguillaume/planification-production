@@ -30,8 +30,10 @@ class PlanningPageTest extends TestCase
             ->assertSee('data-login-url="'.route('login').'"', false)
             ->assertSee('data-orders-url="'.route('planning.orders.store').'"', false)
             ->assertSee('data-order-reset-url="'.route('planning.order.reset').'"', false)
+            ->assertSee('data-operations-url="'.route('planning.operations.store').'"', false)
             ->assertSee('aria-current="page"', false)
-            ->assertSee('class="mx-auto max-w-none px-4 py-8"', false);
+            ->assertSee('class="mx-auto max-w-none page-frise__contenu"', false)
+            ->assertSee('class="min-h-screen bg-fond-page font-sans text-texte antialiased page-frise"', false);
     }
 
     public function test_page_has_no_inline_script_or_style(): void

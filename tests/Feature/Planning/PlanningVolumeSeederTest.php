@@ -2,21 +2,25 @@
 
 namespace Tests\Feature\Planning;
 
+use App\Models\Machine;
 use App\Models\ManufacturingOrder;
 use App\Models\Operation;
 use App\Models\OperationType;
+use App\Models\Person;
 use App\Models\User;
 use App\Support\HalfDay;
 use Carbon\CarbonImmutable;
 use Database\Seeders\PlanningDemoSeeder;
 use Database\Seeders\PlanningVolumeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Jeu de volume de la mesure C-43 : protection hors local et test (LC12),
- * volumes, chevauchements et débordements, second chargement refusé.
+ * Jeu de volume de la mesure C-43, étendu par E-11 : protection hors local
+ * et test (LC12), volumes, chevauchements et débordements, ressources et
+ * affectations (lot E), second chargement refusé.
  */
 class PlanningVolumeSeederTest extends TestCase
 {
@@ -38,6 +42,52 @@ class PlanningVolumeSeederTest extends TestCase
         $this->assertSame(0, ManufacturingOrder::query()->count());
         $this->assertSame(0, Operation::query()->count());
         $this->assertSame(0, OperationType::query()->count());
+        $this->assertSame(0, Person::query()->count());
+        $this->assertSame(0, Machine::query()->count());
+    }
+
+    /**
+     * E-11 : 30 personnes et 20 machines, toutes affectées, 2 affectations
+     * par opération en moyenne, avec des doubles affectations (LE4).
+     */
+    public function test_assigns_thirty_people_and_twenty_machines(): void
+    {
+        $this->seed(PlanningVolumeSeeder::class);
+
+        $operations = Operation::query()->count();
+        $personAssignments = DB::table('operation_person')->count();
+        $machineAssignments = DB::table('machine_operation')->count();
+
+        $this->assertSame(30, Person::query()->count());
+        $this->assertSame(20, Machine::query()->count());
+        $this->assertSame(0, Person::query()->doesntHave('operations')->count());
+        $this->assertSame(0, Machine::query()->doesntHave('operations')->count());
+        $this->assertEqualsWithDelta(2.0, ($personAssignments + $machineAssignments) / $operations, 0.01);
+
+        // Double affectation : une personne sur deux opérations qui se
+        // chevauchent.
+        $person = Person::query()->with('operations')->first();
+        $overlaps = $person->operations->contains(fn (Operation $a) => $person->operations->contains(
+            fn (Operation $b) => $a->id !== $b->id && $a->start_half_day < $b->end_half_day && $b->start_half_day < $a->end_half_day,
+        ));
+        $this->assertTrue($overlaps);
+    }
+
+    /**
+     * Les personnes et machines déjà présentes sous les mêmes noms sont
+     * reprises, sans doublon ni modification.
+     */
+    public function test_existing_volume_resources_are_reused(): void
+    {
+        $person = Person::factory()->create(['last_name' => 'Volume', 'first_name' => 'Personne 01']);
+        $machine = Machine::factory()->create(['name' => 'VOL-M01', 'description' => 'Existante']);
+
+        $this->seed(PlanningVolumeSeeder::class);
+
+        $this->assertSame(30, Person::query()->count());
+        $this->assertSame(20, Machine::query()->count());
+        $this->assertSame('Existante', $machine->fresh()->description);
+        $this->assertTrue($person->operations()->exists());
     }
 
     public function test_creates_the_volumes_of_c43(): void
@@ -115,6 +165,7 @@ class PlanningVolumeSeederTest extends TestCase
         $this->seed(PlanningVolumeSeeder::class);
         $orders = ManufacturingOrder::query()->count();
         $operations = Operation::query()->count();
+        $assignments = DB::table('operation_person')->count() + DB::table('machine_operation')->count();
 
         try {
             $this->seed(PlanningVolumeSeeder::class);
@@ -125,6 +176,8 @@ class PlanningVolumeSeederTest extends TestCase
 
         $this->assertSame($orders, ManufacturingOrder::query()->count());
         $this->assertSame($operations, Operation::query()->count());
+        $this->assertSame($assignments, DB::table('operation_person')->count() + DB::table('machine_operation')->count());
+        $this->assertSame(30, Person::query()->count());
     }
 
     /**
@@ -140,5 +193,8 @@ class PlanningVolumeSeederTest extends TestCase
 
         $this->assertCount(160, $response->json('manufacturing_orders'));
         $this->assertCount(72 * 15 + 800, $response->json('operations'));
+        $this->assertCount(30, $response->json('people'));
+        $this->assertCount(20, $response->json('machines'));
+        $this->assertNotSame([], $response->json('operations.0.people'));
     }
 }

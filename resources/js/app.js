@@ -1,8 +1,14 @@
 import './bootstrap';
 import { initNavigation } from './navigation';
+import { initPasswordReveal } from './password-reveal';
+import { initSettingsLists } from './settings-list';
 
 // Menu principal : sous-menus et repli sous 1024 px (navigation.js).
 initNavigation();
+
+// Œil des champs mot de passe ; recherche et tri des listes du paramétrage.
+initPasswordReveal();
+initSettingsLists();
 
 /*
  * Confirmation avant une action destructive (DESIGN_SYSTEM.md, « Bouton

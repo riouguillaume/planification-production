@@ -3,7 +3,7 @@
 @section('title', 'Modifier le compte')
 
 @section('content')
-    <div class="max-w-xl">
+    <div class="carte max-w-xl">
         <form method="POST" action="{{ route('admin.accounts.update', $account) }}">
             @csrf
             @method('PUT')

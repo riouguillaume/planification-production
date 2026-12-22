@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\ManufacturingOrderMissing;
+use App\Exceptions\OperationMissing;
 use App\Exceptions\SettingsItemMissing;
 use App\Http\Controllers\Account\OtherSessionsController;
 use App\Http\Controllers\Account\SecurityController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Planning\ManufacturingOrderCompletionController;
 use App\Http\Controllers\Planning\ManufacturingOrderController;
 use App\Http\Controllers\Planning\ManufacturingOrderPositionController;
 use App\Http\Controllers\Planning\ManufacturingOrderSortingController;
+use App\Http\Controllers\Planning\OperationController;
 use App\Http\Controllers\Planning\PlanningController;
 use App\Http\Controllers\Planning\PlanningWindowController;
 use App\Http\Controllers\Settings\MachineController;
@@ -56,13 +58,13 @@ Route::middleware('auth')->group(function () {
     Route::redirect('/', '/planning')->name('home');
 
     // Enrôlement TOTP. Le QR code exposant le secret, la page exige une
-    // confirmation récente du mot de passe, comme les routes TOTP de Fortify.
+    // confirmation du mot de passe dans la session (C5), comme les routes TOTP de Fortify.
     Route::get('/user/two-factor-setup', [TwoFactorSetupController::class, 'show'])
         ->middleware('password.confirm')
         ->name('two-factor.setup');
 
     // Sécurité de son propre compte (R7, R8). Les actions sensibles exigent
-    // le mot de passe actuel ou une confirmation récente (C5).
+    // le mot de passe actuel ou sa confirmation dans la session (C5).
     Route::get('/user/security', [SecurityController::class, 'show'])->name('account.security');
 
     // Changement de son mot de passe (R8) : route de Fortify redéclarée à
@@ -124,6 +126,24 @@ Route::middleware('auth')->group(function () {
             Route::post('/order/reset', [ManufacturingOrderSortingController::class, 'store'])
                 ->name('order.reset');
         });
+
+        // Opérations (lot D : LD2 à LD8 ; conception des lots D et E, § 3),
+        // en JSON. 300 écritures par minute et par utilisateur (limiteur
+        // « planning-operation-writes »), compteur indépendant des trois
+        // autres (LD10, D-13). Une opération supprimée entre-temps répond
+        // 404 « Cette opération n'existe plus. » (LD8, D-10).
+        Route::middleware('throttle:planning-operation-writes')->group(function () {
+            $missingOperation = fn () => OperationMissing::response();
+
+            Route::post('/operations', [OperationController::class, 'store'])
+                ->name('operations.store');
+            Route::put('/operations/{operation}', [OperationController::class, 'update'])
+                ->missing($missingOperation)
+                ->name('operations.update');
+            Route::delete('/operations/{operation}', [OperationController::class, 'destroy'])
+                ->missing($missingOperation)
+                ->name('operations.destroy');
+        });
     });
 
     // Paramétrage de la planification (spécification 002, lot A) : tous les
@@ -151,31 +171,34 @@ Route::middleware('auth')->group(function () {
             ->missing(fn (Request $request) => SettingsItemMissing::missingResponse($request, 'settings.machines.index'));
     });
 
-    // Administration (P12, ADR 0007) : confirmation du mot de passe de moins
-    // de 15 minutes sur tout le groupe (C5, critères 12 et 18), droits
-    // contrôlés par UserPolicy et AuditLogPolicy. Un compte de rôle
-    // utilisateur est refusé (403) avant même la confirmation du mot de passe.
-    Route::middleware(['can:viewAny,'.User::class, 'password.confirm'])->prefix('admin')->name('admin.')->group(function () {
+    // Administration (P12, ADR 0007) : droits contrôlés par UserPolicy et
+    // AuditLogPolicy ; un compte de rôle utilisateur est refusé (403).
+    // La consultation (GET) ne demande pas le mot de passe ; toute
+    // modification d'un compte le demande une fois par session (C5, critères
+    // 12 et 18, révisés le 2026-12-22). Une nouvelle route d'écriture se
+    // déclare dans le sous-groupe « password.confirm ».
+    Route::middleware('can:viewAny,'.User::class)->prefix('admin')->name('admin.')->group(function () {
         Route::get('/accounts', [AccountController::class, 'index'])->name('accounts.index');
         Route::get('/accounts/create', [AccountController::class, 'create'])->name('accounts.create');
-        Route::post('/accounts', [AccountController::class, 'store'])->name('accounts.store');
         Route::get('/accounts/{account}', [AccountController::class, 'show'])->name('accounts.show');
         Route::get('/accounts/{account}/edit', [AccountController::class, 'edit'])->name('accounts.edit');
-        Route::put('/accounts/{account}', [AccountController::class, 'update'])->name('accounts.update');
-
-        Route::post('/accounts/{account}/deactivation', [AccountDeactivationController::class, 'store'])
-            ->name('accounts.deactivate');
-        Route::delete('/accounts/{account}/deactivation', [AccountDeactivationController::class, 'destroy'])
-            ->name('accounts.reactivate');
-        Route::put('/accounts/{account}/role', [AccountRoleController::class, 'update'])
-            ->name('accounts.role.update');
-        Route::post('/accounts/{account}/two-factor-reset', [AccountTwoFactorResetController::class, 'store'])
-            ->name('accounts.two-factor.reset');
-        Route::post('/accounts/{account}/activation-link', [AccountActivationLinkController::class, 'store'])
-            ->name('accounts.activation-link.store');
-        Route::delete('/accounts/{account}/sessions', [AccountSessionsController::class, 'destroy'])
-            ->name('accounts.sessions.destroy');
-
         Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
+
+        Route::middleware('password.confirm')->group(function () {
+            Route::post('/accounts', [AccountController::class, 'store'])->name('accounts.store');
+            Route::put('/accounts/{account}', [AccountController::class, 'update'])->name('accounts.update');
+            Route::post('/accounts/{account}/deactivation', [AccountDeactivationController::class, 'store'])
+                ->name('accounts.deactivate');
+            Route::delete('/accounts/{account}/deactivation', [AccountDeactivationController::class, 'destroy'])
+                ->name('accounts.reactivate');
+            Route::put('/accounts/{account}/role', [AccountRoleController::class, 'update'])
+                ->name('accounts.role.update');
+            Route::post('/accounts/{account}/two-factor-reset', [AccountTwoFactorResetController::class, 'store'])
+                ->name('accounts.two-factor.reset');
+            Route::post('/accounts/{account}/activation-link', [AccountActivationLinkController::class, 'store'])
+                ->name('accounts.activation-link.store');
+            Route::delete('/accounts/{account}/sessions', [AccountSessionsController::class, 'destroy'])
+                ->name('accounts.sessions.destroy');
+        });
     });
 });

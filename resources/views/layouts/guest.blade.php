@@ -1,9 +1,11 @@
 {{--
     Gabarit des pages hors session applicative (connexion, double
     authentification, mot de passe, activation, installation).
-    DESIGN_SYSTEM.md, « Page de connexion » : fond encre, logo au-dessus,
-    mention « Planification de production » sous le logo, carte blanche
-    centrée verticalement. Largeur de carte ajustable par @section('card_width').
+    DESIGN_SYSTEM.md, « Page de connexion » : image de l'atelier avec logo et
+    nom de l'application à gauche, formulaire sur fond blanc à droite ; sous
+    1024 px, l'image devient un bandeau au-dessus du formulaire (styles
+    accueil-* dans app.css). Largeur du formulaire ajustable par
+    @section('card_width').
 --}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -13,21 +15,26 @@
     <title>@yield('title') — {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-encre font-sans text-texte antialiased">
-    {{--
-        Bloc logo + carte centré verticalement. Le centrage passe par my-auto
-        (et non justify-center) : si la carte dépasse la hauteur de l'écran,
-        le conteneur s'allonge et rien n'est coupé en haut.
-    --}}
-    <div class="flex min-h-screen flex-col items-center px-4 py-10 sm:py-16">
-        <div class="my-auto flex w-full flex-col items-center">
-            <header class="mb-8 flex flex-col items-center gap-3">
-                <img src="{{ asset('images/damsteel-logo.png') }}" alt="Damsteel" width="1182" height="454" class="h-auto w-48 sm:w-56">
-                <p class="font-titre text-sm font-medium tracking-wide text-fond uppercase">{{ config('app.name') }}</p>
-            </header>
+<body class="bg-fond font-sans text-texte antialiased">
+    <div class="accueil">
+        <header class="accueil__visuel">
+            {{-- Image d'ambiance, sans information : texte de remplacement vide. --}}
+            <img src="{{ asset('images/login-atelier.jpg') }}" alt="" width="1254" height="1254" class="accueil__image">
+            <img src="{{ asset('images/damsteel-logo.png') }}" alt="Damsteel" width="1182" height="454" class="accueil__logo">
+            <div class="accueil__texte">
+                <span class="accueil__filet" aria-hidden="true"></span>
+                <p class="accueil__activite">Chaudronnerie industrielle</p>
+                <p class="accueil__nom">{{ config('app.name') }}</p>
+            </div>
+        </header>
 
-                <main class="w-full @yield('card_width', 'max-w-md') rounded-xs bg-fond p-6 sm:p-8">
-                <h1 class="titre-page">@yield('title')</h1>
+        {{--
+            Centrage vertical par my-auto (et non align-items) : un formulaire
+            plus haut que l'écran allonge la page, rien n'est coupé en haut.
+        --}}
+        <div class="accueil__contenu">
+            <main class="mx-auto w-full lg:my-auto @yield('card_width', 'max-w-md')">
+                <h1 class="mb-6 font-titre text-3xl font-semibold text-encre">@yield('title')</h1>
 
                 {{-- Les codes de statut de Fortify (password-updated...) sont traduits par lang/fr.json. --}}
                 @if (session('status'))

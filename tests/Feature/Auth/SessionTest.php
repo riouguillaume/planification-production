@@ -138,7 +138,8 @@ class SessionTest extends TestCase
         $this->assertSame(120, config('session.lifetime'));
         $this->assertFalse((bool) config('session.expire_on_close'));
         $this->assertSame(43200, config('auth.guards.web.remember'));
-        $this->assertSame(900, config('auth.password_timeout'));
+        // Une confirmation par session (C5) : bien au-delà de l'inactivité.
+        $this->assertSame(2592000, config('auth.password_timeout'));
     }
 
     public function test_session_expires_after_two_hours_of_inactivity(): void

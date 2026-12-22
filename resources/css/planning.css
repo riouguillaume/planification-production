@@ -1,71 +1,151 @@
 /*
- * Frise de planification (spécification 002, lot C ; ADR 0009).
- * Importé par app.css, pour partager les variables du design system.
+ * Frise de planification (spécification 002, lot C ; ADR 0009 ; mise en
+ * page LD14, sous-lot D.0). Importé par app.css, pour partager les
+ * variables du design system.
  *
  * Aucun style en ligne (CSP, ADR 0008) : les positions viennent de variables
  * CSS (--start, --span, --track, --tracks) posées par Vue via le CSSOM ; les
  * couleurs des barres viennent des classes couleur-operation-* d'app.css.
- * Colonne des OF fixe à gauche (position: sticky) pendant le défilement
- * horizontal de la frise (C-40).
+ *
+ * Hauteur (LD14, D-16) : la page de la frise ne défile jamais. Le corps de
+ * la page (classe page-frise posée par la vue Blade) occupe 100dvh en
+ * colonne : bandeau de navigation, puis le contenu (page-frise__contenu),
+ * qui prend la hauteur restante. Dans la frise : barre d'outils, bande de la
+ * palette, puis le cadre (.planning-scroll), seul à défiler, dans les deux
+ * sens ; échelle de temps fixe en haut et colonne des OF fixe à gauche
+ * (position: sticky, C-40). Chaque niveau a min-height: 0 pour que le cadre
+ * puisse rétrécir sous la hauteur de son contenu.
  *
  * Largeur (C-55 à C-57) : la page ne défile jamais horizontalement ; seule
- * la frise défile dans son cadre (.planning-scroll). La grille occupe toute
- * la largeur du cadre et les 70 demi-journées se la partagent ; sous
- * --planning-column-width (20 px) par demi-journée, la grille garde sa
- * largeur minimale et défile dans le cadre. Les barres sont placées en
- * pourcentage de la piste, donc suivent la largeur réelle des colonnes.
+ * la frise défile dans son cadre. La grille occupe toute la largeur du cadre
+ * et les 70 demi-journées se la partagent ; sous --planning-column-width
+ * (20 px) par demi-journée, la grille garde sa largeur minimale et défile
+ * dans le cadre. Les barres sont placées en pourcentage de la piste, donc
+ * suivent la largeur réelle des colonnes.
  */
 
 @layer components {
+    /* Page de la frise : hauteur de la fenêtre, sans défilement (D-16). */
+    .page-frise {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+    }
+
+    .page-frise > header {
+        flex: none;
+    }
+
+    .page-frise__contenu {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-height: 0;
+        padding: 0.375rem 1rem 0.5rem;
+    }
+
+    .planning-app {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    /*
+     * Sous 1024 px, le menu principal déplié peut être plus haut que la
+     * fenêtre : la page garde alors un défilement, et le cadre de la frise
+     * une hauteur minimale. À partir de 1024 px, aucun défilement de page.
+     */
+    .page-frise {
+        overflow: auto;
+    }
+
+    @media (width >= 64rem) {
+        .page-frise {
+            overflow: hidden;
+        }
+    }
+
     .planning {
         --planning-label-width: 15rem;
         /* Largeur minimale d'une demi-journée (C-57). */
         --planning-column-width: 1.25rem;
-        --planning-track-height: 1.75rem;
+        /* Hauteur d'une piste de barres (LD14 : lignes réduites). */
+        --planning-track-height: 1.5rem;
+        --planning-row-min-height: 2.5rem;
         --planning-columns: 70;
         --planning-line: #e5e7eb;
         --planning-today: color-mix(in srgb, var(--color-marque) 14%, transparent);
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
         min-width: 0;
+        min-height: 0;
         max-width: 100%;
         font-size: 0.875rem;
         line-height: 1.25rem;
     }
 
-    /* Barre d'outils */
+    /*
+     * Barre d'outils (LD14) : une ligne d'environ 40 px sur grand écran ;
+     * à 1024 px, la partie droite (filtre, actualisation, menu « ⋮ ») passe
+     * sur une deuxième ligne, jamais plus.
+     */
     .planning-toolbar {
+        flex: none;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 0.75rem 1.5rem;
-        margin-bottom: 1rem;
+        gap: 0.25rem 0.75rem;
+        min-height: 2.5rem;
+    }
+
+    .planning-toolbar__title {
+        flex: none;
+        padding-bottom: 0.125rem;
+        border-bottom: 3px solid var(--color-marque);
+        font-family: var(--font-titre);
+        font-size: 1.125rem;
+        line-height: 1.5rem;
+        font-weight: 600;
+        color: var(--color-encre);
+        white-space: nowrap;
+    }
+
+    .planning-toolbar__title--alone {
+        align-self: flex-start;
+        margin-top: 0.375rem;
     }
 
     .planning-toolbar__nav {
+        flex: none;
         display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-    }
-
-    .planning-toolbar__button {
-        padding: 0.5rem 1rem;
+        gap: 0.25rem;
     }
 
     .planning-toolbar__period {
-        min-width: 0;
+        flex: none;
         font-weight: 600;
         color: var(--color-encre);
+        white-space: nowrap;
     }
 
-    .planning-toolbar__busy {
-        font-weight: 400;
-        color: var(--color-texte-discret);
+    .planning-toolbar__end {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-left: auto;
     }
 
     .planning-toolbar__filter {
         display: inline-flex;
         align-items: center;
-        gap: 0.5rem;
-        min-height: 2.5rem;
+        gap: 0.375rem;
+        min-height: 2.25rem;
+        white-space: nowrap;
         cursor: pointer;
     }
 
@@ -75,22 +155,72 @@
         accent-color: var(--color-marque-fonce);
     }
 
-    /* Recherche (C.4, LC7) : champ au-dessus de la frise, bouton d'effacement à côté. */
+    /* Actualisation (C.5, C-28, C-38) : bouton à icône, heure en petit, échec discret. */
+    .planning-toolbar__refresh {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
+    .planning-toolbar__refresh-time {
+        font-size: 0.75rem;
+        line-height: 1rem;
+        color: var(--color-texte-discret);
+        white-space: nowrap;
+    }
+
+    .planning-toolbar__refresh-error {
+        font-size: 0.75rem;
+        line-height: 1rem;
+        font-style: italic;
+        color: var(--color-alerte);
+        white-space: nowrap;
+    }
+
+    .planning-toolbar__refresh-error:empty {
+        display: none;
+    }
+
+    .planning-toolbar__menu {
+        position: relative;
+    }
+
+    .bouton[aria-disabled='true'] {
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    /* Recherche (C.4, LC7 ; LD14) : champ compact, loupe et effacement dans le champ. */
     .planning-search {
-        max-width: 40rem;
-        margin-bottom: 1rem;
+        flex: 0 1 16rem;
+        min-width: 11rem;
     }
 
     .planning-search__field {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
+        position: relative;
     }
 
-    .planning-search__input {
-        flex: 1 1 16rem;
-        width: auto;
-        min-width: 0;
+    .planning-search__icon {
+        position: absolute;
+        top: 50%;
+        left: 0.625rem;
+        margin: 0;
+        transform: translateY(-50%);
+        color: var(--color-texte-discret);
+        pointer-events: none;
+    }
+
+    /* Double classe : passe devant .champ (app.css, déclaré après ce fichier). */
+    .planning-search .planning-search__input {
+        min-height: 2.25rem;
+        padding: 0.375rem 2.25rem 0.375rem 2rem;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+    }
+
+    .planning-search__input::placeholder {
+        color: var(--color-texte-discret);
+        opacity: 1;
     }
 
     /* Le bouton « Effacer la recherche » remplace la croix native du navigateur. */
@@ -99,61 +229,213 @@
     }
 
     .planning-search__clear {
-        padding: 0.5rem 1rem;
+        position: absolute;
+        top: 50%;
+        right: 0.125rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        padding: 0;
+        border: 1px solid transparent;
+        border-radius: var(--radius-champ);
+        background-color: transparent;
+        color: var(--color-marque-fonce);
+        transform: translateY(-50%);
+        cursor: pointer;
     }
 
-    .planning-search__hint {
-        margin-top: 0.375rem;
-        margin-bottom: 0;
+    .planning-search__clear:hover {
+        border-color: var(--color-marque-fonce);
+        background-color: var(--color-fond-alt);
+    }
+
+    .planning-search__clear .planning-icon {
+        margin: 0;
+    }
+
+    /*
+     * Bande sous la barre d'outils (LD14) : palette des types d'opération
+     * (lot D, vide jusqu'au sous-lot D.1) et explication du réordonnancement
+     * désactivé pendant une recherche (C-47). Hauteur réservée : la frise ne
+     * bouge pas quand la palette ou l'explication apparaissent.
+     */
+    .planning-strip {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        height: 2rem;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .planning-palette {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        overflow-x: auto;
+        list-style: none;
+        scrollbar-width: thin;
+    }
+
+    /*
+     * Pastille d'un type d'opération (LD1) : couleur du type (classes
+     * couleur-operation-*), nom écrit. Se glisse sur une ligne d'OF (LD2) ;
+     * touch-action: none : le doigt glisse la pastille au lieu de faire
+     * défiler la page (LD12).
+     */
+    .planning-palette__item {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        height: 1.5rem;
+        padding: 0 0.625rem;
+        border: 1px solid rgb(0 0 0 / 0.35);
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1rem;
+        white-space: nowrap;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+    }
+
+    @media (pointer: coarse) {
+        .planning-palette__item {
+            height: 1.75rem;
+            padding: 0 0.75rem;
+        }
+    }
+
+    .planning-strip__hint {
+        flex: none;
+        margin-left: auto;
+        font-size: 0.75rem;
+        line-height: 1rem;
+        font-style: italic;
+        color: var(--color-texte-discret);
+        white-space: nowrap;
     }
 
     .planning-empty p + p {
         margin-top: 0.25rem;
     }
 
-    /* Actualisation (C.5, C-28, C-38) : heure, bouton, échec discret. */
-    .planning-toolbar__refresh {
+    /*
+     * Zone de la frise (D-16) et notifications (LD14) : coin haut droit de
+     * cette zone, sous la barre d'outils, pour ne masquer ni le menu
+     * principal ni les commandes de la barre ; elles ne défilent pas avec la
+     * frise. Les fenêtres modales natives restent au-dessus (couche
+     * supérieure du navigateur).
+     */
+    .planning-main {
+        position: relative;
+        flex: 1 1 auto;
         display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.5rem 0.75rem;
+        flex-direction: column;
+        min-height: 0;
     }
 
-    .planning-toolbar__refresh-time {
-        color: var(--color-texte-discret);
-    }
-
-    .planning-toolbar__refresh-error {
-        color: var(--color-texte-discret);
-        font-style: italic;
-    }
-
-    /* Messages */
-    .planning-message {
+    .planning-toasts {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.75rem;
+        z-index: 40;
         display: flex;
-        flex-wrap: wrap;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.5rem;
+        width: max-content;
+        max-width: min(28rem, calc(100% - 1.5rem));
+        pointer-events: none;
+    }
+
+    .planning-toast {
+        display: flex;
         align-items: center;
-        gap: 0.75rem;
-        margin-bottom: 1rem;
-        padding: 0.75rem 1rem;
+        gap: 0.5rem;
+        max-width: 100%;
+        padding: 0.5rem 0.25rem 0.5rem 0.75rem;
         border: 1px solid var(--color-bordure);
-        border-radius: 2px;
+        border-left-width: 4px;
+        border-radius: var(--radius-champ);
+        background-color: var(--color-fond);
+        box-shadow: var(--shadow-flottant);
+        color: var(--color-texte);
+        pointer-events: auto;
     }
 
-    .planning-message--error {
+    .planning-toast--success {
+        border-left-color: var(--color-succes);
+    }
+
+    .planning-toast--success .planning-toast__icon {
+        color: var(--color-succes);
+    }
+
+    .planning-toast--error {
         border-color: var(--color-erreur);
         color: var(--color-erreur);
     }
 
-    .planning-message--success {
-        border-color: var(--color-succes);
-        border-left-width: 4px;
+    .planning-toast__icon {
+        margin: 0;
+    }
+
+    .planning-toast__text {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .planning-toast__action {
+        flex: none;
+    }
+
+    .planning-toast__close {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        padding: 0;
+        border: 1px solid transparent;
+        border-radius: var(--radius-champ);
+        background-color: transparent;
         color: var(--color-texte);
+        cursor: pointer;
+    }
+
+    .planning-toast__close:hover {
+        border-color: var(--color-bordure);
+        background-color: var(--color-fond-alt);
+    }
+
+    .planning-toast__close .planning-icon {
+        margin: 0;
+    }
+
+    .planning-loading {
+        padding: 1rem 0;
+        color: var(--color-texte-discret);
     }
 
     /* Conteneur focalisable par programme (focus rendu après une ligne disparue). */
     .planning:focus {
         outline: none;
+    }
+
+    .line-icon {
+        flex: none;
+        width: 1.125rem;
+        height: 1.125rem;
     }
 
     .planning-icon {
@@ -171,14 +453,24 @@
         color: var(--color-texte-discret);
     }
 
-    /* Zone de défilement : en-tête collé en haut, colonne des OF collée à gauche */
+    /* Cadre de la frise : toute la hauteur restante, seul à défiler (D-16). */
     .planning-scroll {
+        flex: 1 1 auto;
         max-width: 100%;
-        max-height: calc(100vh - 16rem);
-        min-height: 16rem;
+        min-height: 0;
         overflow: auto;
         border: 1px solid var(--color-bordure);
+        border-radius: var(--radius-carte);
+        background-color: var(--color-fond);
+        box-shadow: var(--shadow-carte);
         transition: opacity 0.15s;
+    }
+
+    /* Sous 1024 px (page qui peut défiler) : hauteur minimale du cadre. */
+    @media (width < 64rem) {
+        .planning-scroll {
+            min-height: 16rem;
+        }
     }
 
     .planning-scroll--busy {
@@ -264,6 +556,8 @@
     .planning-scale__day.is-weekend,
     .planning-scale__half.is-weekend {
         background-color: var(--color-fond-alt);
+        /* texte-discret n'atteint que 4,39 pour 1 sur fond-alt. */
+        color: var(--color-texte);
     }
 
     .planning-scale__day.is-today,
@@ -332,7 +626,7 @@
         gap: 0.25rem;
         width: var(--planning-label-width);
         min-width: 0;
-        padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+        padding: 0.125rem 0.25rem 0.125rem 0.75rem;
         background-color: var(--color-fond);
         border-right: 1px solid var(--color-bordure);
     }
@@ -360,10 +654,10 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 2.5rem;
-        height: 2.5rem;
+        width: 2rem;
+        height: 2rem;
         border: 1px solid transparent;
-        border-radius: 2px;
+        border-radius: var(--radius-champ);
         background-color: transparent;
         color: var(--color-marque-fonce);
         cursor: pointer;
@@ -386,26 +680,30 @@
         margin: 0;
     }
 
-    .planning-row__menu {
+    .planning-row__menu,
+    .planning-menu {
         position: absolute;
         top: 100%;
         right: 0;
         z-index: 1;
         min-width: 12rem;
-        margin: 0.125rem 0 0;
-        padding: 0.25rem 0;
+        margin: 0.25rem 0 0;
+        padding: 0.375rem;
         list-style: none;
         border: 1px solid var(--color-bordure);
-        border-radius: 2px;
+        border-radius: var(--radius-champ);
         background-color: var(--color-fond);
+        box-shadow: var(--shadow-flottant);
     }
 
-    .planning-row__menu-item {
+    .planning-row__menu-item,
+    .planning-menu__item {
         display: block;
         width: 100%;
         min-height: 2.5rem;
         padding: 0.5rem 0.75rem;
         border: 0;
+        border-radius: var(--radius-fin);
         background-color: transparent;
         color: var(--color-texte);
         text-align: left;
@@ -413,8 +711,21 @@
     }
 
     .planning-row__menu-item:hover,
-    .planning-row__menu-item:focus-visible {
+    .planning-row__menu-item:focus-visible,
+    .planning-menu__item:hover,
+    .planning-menu__item:focus-visible {
         background-color: var(--color-fond-alt);
+    }
+
+    /* Menu « ⋮ » de la barre d'outils : au-dessus de la frise, aligné à droite. */
+    .planning-menu {
+        z-index: 50;
+        min-width: 15rem;
+    }
+
+    .planning-menu__item[aria-disabled='true'] {
+        cursor: not-allowed;
+        color: var(--color-texte-discret);
     }
 
     .planning-row__menu-item--danger {
@@ -464,10 +775,10 @@
         align-items: center;
         justify-content: center;
         width: 1.5rem;
-        height: 2.5rem;
+        height: 2rem;
         padding: 0;
         border: 1px solid transparent;
-        border-radius: 2px;
+        border-radius: var(--radius-champ);
         background-color: transparent;
         color: var(--color-marque-fonce);
         cursor: pointer;
@@ -488,9 +799,19 @@
         opacity: 0.35;
     }
 
-    .planning-toolbar__button[aria-disabled='true'] {
-        cursor: not-allowed;
-        opacity: 0.6;
+    /*
+     * Lignes réduites (LD14) : boutons de 32 px de haut à la souris ; sur
+     * écran tactile (pointeur grossier), 40 px (§ 8 du design system).
+     */
+    @media (pointer: coarse) {
+        .planning-row__menu-button {
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+
+        .planning-row__move-button {
+            height: 2.5rem;
+        }
     }
 
     /* Glisser en cours : ligne glissée estompée, trait à l'endroit du dépôt. */
@@ -531,9 +852,10 @@
         margin: auto;
         padding: 1.5rem;
         border: 1px solid var(--color-bordure);
-        border-radius: 2px;
+        border-radius: var(--radius-carte);
         background-color: var(--color-fond);
         color: var(--color-texte);
+        box-shadow: var(--shadow-flottant);
     }
 
     .planning-dialog--wide {
@@ -560,7 +882,7 @@
         padding: 0.75rem 1rem;
         border: 1px solid var(--color-erreur);
         border-left-width: 4px;
-        border-radius: 2px;
+        border-radius: var(--radius-champ);
         color: var(--color-erreur);
     }
 
@@ -592,6 +914,7 @@
     .planning-dialog__current {
         padding: 0.75rem 1rem;
         border-left: 4px solid var(--color-info);
+        border-radius: var(--radius-champ);
         background-color: var(--color-fond-alt);
     }
 
@@ -623,6 +946,7 @@
 
     .planning-row__number {
         overflow: hidden;
+        line-height: 1.125rem;
         font-weight: 600;
         color: var(--color-encre);
         white-space: nowrap;
@@ -631,6 +955,7 @@
 
     .planning-row__description {
         overflow: hidden;
+        line-height: 1.125rem;
         color: var(--color-texte-discret);
         white-space: nowrap;
         text-overflow: ellipsis;
@@ -640,7 +965,7 @@
         align-self: flex-start;
         padding: 0 0.375rem;
         border: 1px solid var(--color-texte-discret);
-        border-radius: 2px;
+        border-radius: var(--radius-fin);
         font-size: 0.75rem;
         line-height: 1rem;
         color: var(--color-texte);
@@ -655,7 +980,7 @@
         flex: 1 1 auto;
         min-width: 0;
         height: calc(var(--tracks, 1) * var(--planning-track-height) + 0.5rem);
-        min-height: 3rem;
+        min-height: var(--planning-row-min-height);
     }
 
     .planning-row__bars {
@@ -664,8 +989,9 @@
         list-style: none;
     }
 
-    /* Barre d'une opération (lecture seule au lot C) */
-    .planning-bar {
+    /* Barre d'une opération (frise ; tableau des ressources au lot E) */
+    .planning-bar,
+    .planning-resource-bar {
         position: absolute;
         top: calc(0.25rem + var(--track) * var(--planning-track-height));
         left: calc(var(--start) * 100% / var(--planning-columns));
@@ -677,20 +1003,23 @@
         padding: 0 0.25rem;
         overflow: hidden;
         border: 1px solid rgb(0 0 0 / 0.35);
-        border-radius: 2px;
+        border-radius: var(--radius-fin);
         font-weight: 600;
+        line-height: 1.125rem;
         white-space: nowrap;
         cursor: default;
     }
 
     /* Repères de débordement (C-10) : bord pointillé et flèche. */
-    .planning-bar.continues-before {
+    .planning-bar.continues-before,
+    .planning-resource-bar.continues-before {
         border-left: 2px dashed var(--color-encre);
         border-top-left-radius: 0;
         border-bottom-left-radius: 0;
     }
 
-    .planning-bar.continues-after {
+    .planning-bar.continues-after,
+    .planning-resource-bar.continues-after {
         border-right: 2px dashed var(--color-encre);
         border-top-right-radius: 0;
         border-bottom-right-radius: 0;
@@ -706,5 +1035,562 @@
     .planning-bar__marker {
         flex: none;
         font-size: 0.625rem;
+    }
+
+    /*
+     * Édition des opérations (lot D). Barre focalisable (LD5, LD6) ;
+     * poignées de bord pour l'étirement (LD3), cachées si le bord est hors
+     * de la période affichée ; touch-action: none sur la barre et les
+     * poignées (LD12).
+     */
+    .planning-bar.is-editable {
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+    }
+
+    .planning-bar.is-editable:focus-visible {
+        outline-offset: 1px;
+        z-index: 1;
+    }
+
+    .planning-bar.is-busy {
+        cursor: progress;
+        opacity: 0.7;
+    }
+
+    .planning-bar__handle {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        z-index: 1;
+        /* Au plus un quart de la barre de chaque côté : le corps reste saisissable. */
+        width: clamp(0.25rem, 25%, 0.5rem);
+        cursor: ew-resize;
+        touch-action: none;
+    }
+
+    .planning-bar__handle--start {
+        left: 0;
+    }
+
+    .planning-bar__handle--end {
+        right: 0;
+    }
+
+    .planning-bar.is-editable:hover .planning-bar__handle,
+    .planning-bar.is-previewing .planning-bar__handle {
+        background-color: rgb(0 0 0 / 0.25);
+    }
+
+    @media (pointer: coarse) {
+        .planning-bar__handle {
+            width: clamp(0.375rem, 30%, 0.75rem);
+            background-color: rgb(0 0 0 / 0.2);
+        }
+    }
+
+    /* Retour visuel d'un geste (LD13) : barre à sa future période, au-dessus des autres. */
+    .planning-bar.is-previewing,
+    .planning-resource-bar.is-previewing {
+        z-index: 2;
+        outline: 2px dashed var(--color-encre);
+        outline-offset: 1px;
+        opacity: 0.9;
+    }
+
+    .planning-bar.is-out-of-view,
+    .planning-resource-bar.is-out-of-view {
+        visibility: hidden;
+    }
+
+    /* Demi-journée visée par le glisser d'une pastille (LD2). */
+    .planning-drop-target {
+        position: absolute;
+        top: 0.125rem;
+        bottom: 0.125rem;
+        left: calc(var(--start) * 100% / var(--planning-columns));
+        width: calc(var(--span) * 100% / var(--planning-columns));
+        outline: 2px dashed var(--color-encre);
+        opacity: 0.6;
+        pointer-events: none;
+    }
+
+    /* Info-bulle qui suit le pointeur pendant un geste (LD13). */
+    .planning-gesture-tip {
+        position: fixed;
+        top: calc(var(--y) + 1rem);
+        left: calc(var(--x) + 0.75rem);
+        z-index: 60;
+        max-width: 22rem;
+        padding: 0.25rem 0.5rem;
+        border: 1px solid var(--color-bordure);
+        border-radius: var(--radius-champ);
+        background-color: var(--color-fond);
+        box-shadow: var(--shadow-flottant);
+        color: var(--color-texte);
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1rem;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
+    /* Pendant un geste : pas de sélection de texte, curseur du geste partout. */
+    .planning.is-gesturing {
+        user-select: none;
+    }
+
+    .planning.is-gesturing-create,
+    .planning.is-gesturing-create *,
+    .planning.is-gesturing-move,
+    .planning.is-gesturing-move * {
+        cursor: grabbing;
+    }
+
+    .planning.is-gesturing-resize-start,
+    .planning.is-gesturing-resize-start *,
+    .planning.is-gesturing-resize-end,
+    .planning.is-gesturing-resize-end * {
+        cursor: ew-resize;
+    }
+
+    /* Fenêtres d'opération (LD5, LD7). */
+    .planning-dialog__summary {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 0.25rem 1rem;
+        margin-bottom: 1.25rem;
+        padding: 0.75rem 1rem;
+        border-radius: var(--radius-champ);
+        background-color: var(--color-fond-alt);
+    }
+
+    .planning-dialog__summary dt {
+        font-weight: 600;
+        color: var(--color-encre);
+    }
+
+    .planning-dialog__swatch {
+        display: inline-block;
+        width: 0.875rem;
+        height: 0.875rem;
+        margin-right: 0.25rem;
+        border: 1px solid rgb(0 0 0 / 0.35);
+        border-radius: var(--radius-fin);
+        vertical-align: -0.125rem;
+    }
+
+    .planning-dialog__period {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .planning-dialog__inline {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .planning-dialog__inline .champ {
+        width: auto;
+    }
+
+    /* Double classe : passe devant .bouton-secondaire (app.css). */
+    .planning-dialog .planning-dialog__delete {
+        margin-right: auto;
+        border-color: var(--color-erreur);
+        color: var(--color-erreur);
+    }
+
+    .planning-dialog .planning-dialog__delete:hover,
+    .planning-dialog .planning-dialog__delete:active {
+        color: var(--color-erreur);
+    }
+
+    /*
+     * Lot E — fenêtre « Opération » avec affectations (LE1) : hauteur
+     * bornée à la fenêtre du navigateur (utilisable à 1024 × 768). Titre,
+     * résumé et boutons restent visibles ; la zone de saisie défile.
+     */
+    .planning-dialog--operation[open] {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .planning-dialog--operation .planning-dialog__summary {
+        margin-bottom: 0.75rem;
+    }
+
+    .planning-dialog--operation .planning-dialog__form {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .planning-dialog__scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        /* Contour de focus des champs non rogné par le défilement. */
+        padding: 0.25rem;
+        margin: -0.25rem;
+    }
+
+    .planning-dialog--operation .planning-dialog__actions {
+        flex: none;
+        margin-top: 1rem;
+    }
+
+    .planning-dialog__periods,
+    .planning-dialog__assignments {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+        gap: 0.75rem 1.5rem;
+    }
+
+    .planning-dialog__assignments {
+        margin-top: 1rem;
+    }
+
+    .planning-dialog__entry {
+        min-width: 0;
+    }
+
+    .planning-assign {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    /* Double classe : passe devant .libelle (app.css, déclaré après ce fichier). */
+    .planning-assign .planning-assign__legend {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
+    .planning-assign__count {
+        font-weight: 400;
+        color: var(--color-texte-discret);
+    }
+
+    /* Ressources affectées : étiquettes retirables. */
+    .planning-assign__tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+        margin: 0 0 0.5rem;
+        padding: 0;
+        list-style: none;
+    }
+
+    .planning-assign__tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        max-width: 100%;
+        min-height: 2rem;
+        padding-left: 0.5rem;
+        border: 1px solid var(--color-bordure);
+        border-radius: var(--radius-champ);
+        background-color: var(--color-fond-alt);
+        color: var(--color-texte);
+    }
+
+    .planning-assign__tag.is-missing {
+        border-color: var(--color-erreur);
+        color: var(--color-erreur);
+    }
+
+    .planning-assign__tag-label {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .planning-assign__remove {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        align-self: stretch;
+        width: 2rem;
+        cursor: pointer;
+    }
+
+    .planning-assign__remove:hover {
+        background-color: var(--color-bordure);
+    }
+
+    .planning-assign__remove svg {
+        width: 0.875rem;
+        height: 0.875rem;
+    }
+
+    /*
+     * Liste déroulante : position fixe calculée par AssignmentList, pour ne
+     * pas être rognée par la zone de saisie qui défile.
+     */
+    .planning-assign__list {
+        position: fixed;
+        top: var(--list-top);
+        bottom: var(--list-bottom);
+        left: var(--list-left);
+        z-index: 10;
+        width: var(--list-width);
+        max-height: var(--list-height);
+        margin: 0;
+        padding: 0.25rem 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        list-style: none;
+        border: 1px solid var(--color-encre);
+        border-radius: var(--radius-champ);
+        background-color: var(--color-fond);
+        box-shadow: var(--shadow-flottant);
+    }
+
+    .planning-assign__option {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2rem;
+        padding: 0.25rem 0.75rem;
+        cursor: pointer;
+    }
+
+    .planning-assign__option:hover {
+        background-color: var(--color-fond-alt);
+    }
+
+    /* Option active au clavier : fond et filet, jamais la couleur seule. */
+    .planning-assign__option[data-active] {
+        background-color: var(--color-fond-alt);
+        outline: 2px solid var(--color-encre);
+        outline-offset: -2px;
+    }
+
+    .planning-assign__label {
+        flex: none;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        color: var(--color-texte);
+    }
+
+    .planning-assign__detail {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        font-size: 0.75rem;
+        color: var(--color-texte-discret);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .planning-assign__empty {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+        font-style: italic;
+        color: var(--color-texte-discret);
+    }
+
+    /* Cible tactile de 40 px (design system, § 8). */
+    @media (pointer: coarse) {
+        .planning-assign__option,
+        .planning-assign__tag {
+            min-height: 2.5rem;
+        }
+
+        .planning-assign__remove {
+            width: 2.5rem;
+        }
+    }
+
+    /*
+     * Lot E — tableau des ressources (LE3) : dans le cadre de la frise,
+     * sous les lignes d'OF, mêmes colonnes ; colonne des noms fixe à gauche.
+     */
+    .planning-resources {
+        position: relative;
+        border-top: 2px solid var(--color-encre);
+    }
+
+    .planning-resources__section {
+        position: relative;
+    }
+
+    .planning-resources__heading {
+        position: relative;
+        border-bottom: 1px solid var(--color-bordure);
+        background-color: var(--color-fond);
+    }
+
+    /* Onglets fixes à gauche pendant le défilement horizontal. */
+    .planning-resources__tabs {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        display: flex;
+        width: max-content;
+        padding: 0 0.25rem;
+    }
+
+    .planning-resources__tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        min-height: 2.25rem;
+        padding: 0.25rem 0.75rem;
+        border-bottom: 3px solid transparent;
+        font-family: var(--font-titre);
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        font-weight: 500;
+        color: var(--color-texte);
+        cursor: pointer;
+    }
+
+    .planning-resources__tab[aria-selected='true'] .line-icon {
+        color: var(--color-marque);
+    }
+
+    .planning-resources__tab:hover {
+        color: var(--color-encre);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .planning-resources__tab[aria-selected='true'] {
+        border-bottom-color: var(--color-marque);
+        font-weight: 600;
+        color: var(--color-encre);
+    }
+
+    /* Contour vers l'intérieur : le cadre de défilement rognerait l'extérieur. */
+    .planning-resources__tab:focus-visible {
+        outline-offset: -2px;
+    }
+
+    @media (pointer: coarse) {
+        .planning-resources__tab {
+            min-height: 2.5rem;
+        }
+    }
+
+    .planning-resources__rows {
+        position: relative;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .planning-resources__empty {
+        position: sticky;
+        left: 0;
+        width: max-content;
+        padding: 0.5rem 0.75rem;
+        font-style: italic;
+        color: var(--color-texte-discret);
+    }
+
+    .planning-resource-row {
+        display: flex;
+        border-bottom: 1px solid var(--color-bordure);
+        /* Lignes hors écran non dessinées (E-11) ; hauteur réservée exacte. */
+        content-visibility: auto;
+        contain-intrinsic-height: max(calc(var(--tracks, 1) * var(--planning-track-height) + 0.5rem), var(--planning-row-min-height));
+    }
+
+    .planning-resource-row__label {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        width: var(--planning-label-width);
+        min-width: 0;
+        padding: 0.125rem 0.5rem 0.125rem 0.75rem;
+        background-color: var(--color-fond);
+        border-right: 1px solid var(--color-bordure);
+    }
+
+    .planning-resource-row__text {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+    }
+
+    .planning-resource-row__name {
+        overflow: hidden;
+        line-height: 1.125rem;
+        font-weight: 600;
+        color: var(--color-encre);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .planning-resource-row__detail {
+        overflow: hidden;
+        line-height: 1.125rem;
+        color: var(--color-texte-discret);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .planning-resource-row__track {
+        position: relative;
+        flex: 1 1 auto;
+        min-width: 0;
+        height: calc(var(--tracks, 1) * var(--planning-track-height) + 0.5rem);
+        min-height: var(--planning-row-min-height);
+    }
+
+    /* Consultation seule (E-5) : info-bulle, aucun geste. */
+    .planning-resource-bar {
+        cursor: default;
+    }
+
+    /*
+     * Repère de double affectation (LE4) : pastille ocre (couleur d'état
+     * « alerte ») portant un point d'exclamation blanc (4,92 pour 1),
+     * cernée de blanc pour se détacher de la couleur du type.
+     */
+    .planning-conflict {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 0.875rem;
+        height: 0.875rem;
+        border-radius: var(--radius-fin);
+        background-color: var(--color-alerte);
+        box-shadow: 0 0 0 1px var(--color-fond);
+        color: var(--color-fond);
+    }
+
+    .planning-conflict__icon {
+        width: 0.75rem;
+        height: 0.75rem;
+    }
+
+    .planning-resource-row__label .planning-conflict {
+        width: 1.125rem;
+        height: 1.125rem;
+    }
+
+    .planning-resource-row__label .planning-conflict__icon {
+        width: 1rem;
+        height: 1rem;
     }
 }

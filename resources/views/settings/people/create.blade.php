@@ -5,7 +5,7 @@
 @section('content')
     @include('settings.partials.tabs')
 
-    <div class="max-w-xl">
+    <div class="carte max-w-xl">
         <p class="mb-6 text-sm text-texte-discret">Une personne peut être planifiée sans avoir de compte dans l'application.</p>
 
         <form method="POST" action="{{ route('settings.people.store') }}">

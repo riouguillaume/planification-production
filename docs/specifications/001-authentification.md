@@ -87,7 +87,7 @@ Propositions de Claude acceptées explicitement et en bloc par l'utilisateur («
 | C2 | Validité du lien d'activation | 72 heures. Un administrateur peut renvoyer le lien. |
 | C3 | Validité du lien « mot de passe oublié » | 60 minutes. |
 | C4 | Seuils de blocage (P6) | 5 échecs par minute pour un même couple e-mail + adresse IP, sur le mot de passe comme sur le code TOTP. |
-| C5 | Re-confirmation du mot de passe pour les actions sensibles (P7 bis) | Redemandé si la dernière confirmation date de plus de 15 minutes. |
+| C5 | Re-confirmation du mot de passe pour les actions sensibles (P7 bis) | **Révisée le 2026-12-22 par l'utilisateur** : demandée à la première action sensible, puis valable toute la session ; jamais pour consulter l'administration. (Initialement : redemandée après 15 minutes.) |
 | C6 | Changement de rôle | Réservé au super administrateur. |
 | C7 | Nombre minimal de super administrateurs (P5 bis) | Toute désactivation ou rétrogradation qui laisserait moins de 2 super administrateurs actifs est refusée. |
 | C8 | Journal (P10) | Table en base, consultable dans l'application (P12), conservation 12 mois puis purge automatique par tâche planifiée. |
@@ -175,7 +175,7 @@ Fonctionnalité développée, 349 tests réussis, recette utilisateur en attente
 9. Tous les formulaires sont protégés contre le CSRF ; les cookies de session portent les attributs attendus.
 10. Un administrateur ne peut ni créer, ni désactiver, ni modifier un compte administrateur ou super administrateur ; un utilisateur n'accède à aucune page de gestion des comptes.
 11. La case « Rester connecté » est décochée par défaut ; cochée, la session survit 30 jours ; décochée, elle expire après la durée d'inactivité configurée.
-12. Une action de gestion des comptes redemande le mot de passe si la dernière confirmation est ancienne.
+12. (révisé le 2026-12-22) Une modification de compte demande le mot de passe s'il n'a pas été confirmé dans la session ; consulter les comptes et le journal ne le demande pas.
 13. Chaque critère est couvert par un test automatisé réellement exécuté.
 
 Critères ajoutés après les cas particuliers C1 à C11 (validés par l'utilisateur le 2026-12-21) :
@@ -184,7 +184,7 @@ Critères ajoutés après les cas particuliers C1 à C11 (validés par l'utilisa
 15. (C2) Un lien d'activation fonctionne pendant 72 heures et une seule fois ; passé ce délai, il est refusé. Un administrateur peut en envoyer un nouveau, ce qui invalide le précédent.
 16. (C3) Un lien de réinitialisation fonctionne pendant 60 minutes et une seule fois.
 17. (C4) Pour un même couple e-mail + adresse IP, la 6e tentative échouée dans la même minute est refusée, sur le mot de passe comme sur le code TOTP.
-18. (C5) Une action sensible redemande le mot de passe si la dernière confirmation date de plus de 15 minutes, et ne le redemande pas avant.
+18. (C5, révisé le 2026-12-22) Une fois confirmé, le mot de passe n'est plus redemandé jusqu'à la déconnexion ou l'expiration de la session ; la connexion ne vaut pas confirmation.
 19. (C6) Un administrateur ne voit ni ne peut soumettre de changement de rôle ; un super administrateur le peut.
 20. (C7) La désactivation ou la rétrogradation d'un super administrateur est refusée, avec un message explicite, si elle laisse moins de 2 super administrateurs actifs.
 21. (C8) Les entrées du journal de plus de 12 mois sont supprimées par la tâche planifiée ; les plus récentes sont conservées.

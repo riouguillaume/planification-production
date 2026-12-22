@@ -14,9 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Fortify ne l'utilise que pour un compte qui n'a pas encore confirmé son
  * TOTP (sinon la connexion passe par l'étape TOTP et TwoFactorLoginResponse).
- * Le mot de passe venant d'être saisi, la session est marquée comme
- * confirmée pour ne pas le redemander pendant l'enrôlement, puis le compte
- * est dirigé vers l'enrôlement (P4).
+ * Le compte est dirigé vers l'enrôlement (P4). La connexion ne vaut pas
+ * confirmation du mot de passe (C5, révisée le 2026-12-22) : la page
+ * d'enrôlement, qui expose le secret, la demande.
  */
 class LoginResponse implements LoginResponseContract
 {
@@ -28,8 +28,6 @@ class LoginResponse implements LoginResponseContract
         $user = $request->user();
 
         if ($user instanceof User && ! $user->hasConfirmedTwoFactor()) {
-            $request->session()->passwordConfirmed();
-
             return $request->wantsJson()
                 ? new JsonResponse(['two_factor' => false])
                 : redirect()->route('two-factor.setup');

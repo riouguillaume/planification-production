@@ -12,7 +12,7 @@
         'info' => 'border-info text-info',
     ][$type] ?? 'border-info text-info';
 @endphp
-<div {{ $attributes->class(['mb-6 flex gap-3 border-l-4 bg-fond-alt p-4', $couleur]) }}>
+<div {{ $attributes->class(['mb-6 flex gap-3 rounded-champ border-l-4 bg-fond p-4 shadow-carte', $couleur]) }}>
     <x-icone :nom="$type" class="mt-0.5" />
     <div class="min-w-0 flex-1 text-texte">{{ $slot }}</div>
 </div>

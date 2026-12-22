@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ConfirmPassword;
 use App\Http\Middleware\EnforceTwoFactor;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\SecurityHeaders;
@@ -35,6 +36,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // (connexion, activation...) : renvoi vers la frise, page d'arrivée
         // (spécification 002, LC15).
         $middleware->redirectUsersTo(fn () => route('planning.index'));
+
+        // Confirmation du mot de passe : contrôle de Laravel, qui garde en
+        // plus la saisie du formulaire interrompu.
+        $middleware->alias(['password.confirm' => ConfirmPassword::class]);
 
         // Contrôles à refus par défaut, appliqués à toute route du groupe
         // web (ADR 0007).

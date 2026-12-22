@@ -35,6 +35,13 @@ class AppServiceProvider extends ServiceProvider
     public const PLANNING_ORDER_WRITES_PER_MINUTE = 300;
 
     /**
+     * Limite technique des écritures d'opérations (créer, étirer, déplacer,
+     * modifier, supprimer), par utilisateur (LD10, D-13), indépendante des
+     * trois autres.
+     */
+    public const PLANNING_OPERATION_WRITES_PER_MINUTE = 300;
+
+    /**
      * Register any application services.
      */
     public function register(): void
@@ -68,7 +75,9 @@ class AppServiceProvider extends ServiceProvider
      * - planning-of-writes : création, modification, passage à terminé,
      *   réouverture et suppression d'un OF (C-33), 60 par minute ;
      * - planning-order-writes : déplacement d'une ligne d'OF et
-     *   rétablissement du tri (C-33), 300 par minute.
+     *   rétablissement du tri (C-33), 300 par minute ;
+     * - planning-operation-writes : création, modification et suppression
+     *   d'une opération (LD10, D-13), 300 par minute.
      */
     private function configureWriteLimiters(): void
     {
@@ -76,6 +85,7 @@ class AppServiceProvider extends ServiceProvider
             'settings-writes' => self::SETTINGS_WRITES_PER_MINUTE,
             'planning-of-writes' => self::PLANNING_OF_WRITES_PER_MINUTE,
             'planning-order-writes' => self::PLANNING_ORDER_WRITES_PER_MINUTE,
+            'planning-operation-writes' => self::PLANNING_OPERATION_WRITES_PER_MINUTE,
         ];
 
         foreach ($limiters as $name => $perMinute) {

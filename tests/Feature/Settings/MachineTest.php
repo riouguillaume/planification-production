@@ -20,7 +20,7 @@ use Tests\TestCase;
 /**
  * Machines (spécification 002, lot A) : critères A-17 à A-20, et A-23 et
  * A-26 pour les machines. A-22 (refus pour une machine affectée) est
- * reporté au lot E.
+ * couvert au lot E par AssignedResourceDeletionTest.
  */
 class MachineTest extends TestCase
 {

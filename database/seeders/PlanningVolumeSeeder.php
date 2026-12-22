@@ -3,9 +3,11 @@
 namespace Database\Seeders;
 
 use App\Enums\OperationColor;
+use App\Models\Machine;
 use App\Models\ManufacturingOrder;
 use App\Models\Operation;
 use App\Models\OperationType;
+use App\Models\Person;
 use App\Services\Planning\ManufacturingOrderPositions;
 use App\Support\HalfDay;
 use Illuminate\Database\Seeder;
@@ -22,7 +24,12 @@ use RuntimeException;
  *   chevauchent sur trois niveaux, avec des débordements à gauche et à
  *   droite de la fenêtre ;
  * - 80 OF terminés (VOL-101 à VOL-180), masqués par défaut, portant chacun
- *   10 opérations dans la même fenêtre.
+ *   10 opérations dans la même fenêtre ;
+ * - lot E (E-11) : 30 personnes (« Volume Personne 01 » à « 30 ») et
+ *   20 machines (VOL-M01 à VOL-M20), reprises si elles existent déjà ;
+ *   chaque opération du jeu reçoit en moyenne 2 affectations, selon un
+ *   cycle de trois (2 personnes et 1 machine, 1 personne, 1 personne et
+ *   1 machine), ce qui produit des doubles affectations (LE4).
  *
  * Comme PlanningDemoSeeder : refusé par le code hors des environnements
  * local et testing (LC12), non appelé par DatabaseSeeder (lancement
@@ -40,6 +47,10 @@ class PlanningVolumeSeeder extends Seeder
     public const COMPLETED_ORDERS = 80;
 
     public const OPERATIONS_PER_COMPLETED_ORDER = 10;
+
+    public const PEOPLE = 30;
+
+    public const MACHINES = 20;
 
     /**
      * Types créés seulement s'il n'existe aucun type actif.
@@ -71,6 +82,7 @@ class PlanningVolumeSeeder extends Seeder
             $types = $this->operationTypes();
             $position = $this->positions->endOfList() - ManufacturingOrder::POSITION_STEP;
             $operations = [];
+            $orderIds = [];
 
             foreach ($this->orders($w) as $data) {
                 $position += ManufacturingOrder::POSITION_STEP;
@@ -79,6 +91,7 @@ class PlanningVolumeSeeder extends Seeder
                 $order->position = $position;
                 $order->completed_at = $data['completed'] ? now() : null;
                 $order->save();
+                $orderIds[] = $order->id;
 
                 foreach ($data['operations'] as $i => [$start, $end]) {
                     $operations[] = [
@@ -96,7 +109,81 @@ class PlanningVolumeSeeder extends Seeder
             foreach (array_chunk($operations, 500) as $chunk) {
                 Operation::query()->insert($chunk);
             }
+
+            $this->assign($orderIds);
         });
+    }
+
+    /**
+     * Affectations des opérations du jeu (lot E, E-11) : en moyenne 2 par
+     * opération, réparties en tourniquet sur les 30 personnes et les
+     * 20 machines.
+     *
+     * @param  list<int>  $orderIds
+     */
+    private function assign(array $orderIds): void
+    {
+        $people = $this->people();
+        $machines = $this->machines();
+        $operationIds = Operation::query()->whereIn('manufacturing_order_id', $orderIds)->orderBy('id')->pluck('id');
+
+        $personRows = [];
+        $machineRows = [];
+        $p = 0;
+        $m = 0;
+
+        foreach ($operationIds as $i => $operationId) {
+            [$personCount, $machineCount] = match ($i % 3) {
+                0 => [2, 1],
+                1 => [1, 0],
+                default => [1, 1],
+            };
+
+            for ($k = 0; $k < $personCount; $k++) {
+                $personRows[] = ['operation_id' => $operationId, 'person_id' => $people[$p++ % count($people)]];
+            }
+
+            for ($k = 0; $k < $machineCount; $k++) {
+                $machineRows[] = ['operation_id' => $operationId, 'machine_id' => $machines[$m++ % count($machines)]];
+            }
+        }
+
+        foreach (array_chunk($personRows, 500) as $chunk) {
+            DB::table('operation_person')->insert($chunk);
+        }
+
+        foreach (array_chunk($machineRows, 500) as $chunk) {
+            DB::table('machine_operation')->insert($chunk);
+        }
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function people(): array
+    {
+        $ids = [];
+        for ($n = 1; $n <= self::PEOPLE; $n++) {
+            $ids[] = Person::query()->firstOrCreate(['last_name' => 'Volume', 'first_name' => sprintf('Personne %02d', $n)])->id;
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function machines(): array
+    {
+        $ids = [];
+        for ($n = 1; $n <= self::MACHINES; $n++) {
+            $ids[] = Machine::query()->firstOrCreate(
+                ['name' => sprintf('VOL-M%02d', $n)],
+                ['description' => "Machine de volume n° {$n}"],
+            )->id;
+        }
+
+        return $ids;
     }
 
     /**

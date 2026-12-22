@@ -5,7 +5,7 @@
 @section('content')
     @include('settings.partials.tabs')
 
-    <div class="max-w-xl">
+    <div class="carte max-w-xl">
         <form method="POST" action="{{ route('settings.machines.update', $machine) }}">
             @csrf
             @method('PUT')

@@ -3,7 +3,7 @@
 @section('title', 'Créer un compte')
 
 @section('content')
-    <div class="max-w-xl">
+    <div class="carte max-w-xl">
         <p class="mb-6">Un lien d'activation sera envoyé à l'adresse e-mail saisie. L'administrateur ne connaît jamais le mot de passe du compte.</p>
 
         <form method="POST" action="{{ route('admin.accounts.store') }}">

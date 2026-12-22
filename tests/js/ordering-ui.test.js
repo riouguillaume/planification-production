@@ -356,7 +356,7 @@ describe('Rétablir le tri par numéro (C-24, QC22)', () => {
         expect(api.resetOrder).toHaveBeenCalledWith(RESET_URL);
         expect(root.querySelector('dialog')).toBeNull();
         expect(numbers()).toEqual(['OF-10', 'OF-2', 'of-3']);
-        expect(root.querySelector('.planning-message--success').textContent).toContain('Tri par numéro rétabli.');
+        expect(root.querySelector('.planning-toast--success').textContent).toContain('Tri par numéro rétabli.');
     });
 
     it('429 : message dans la fenêtre, qui reste ouverte, ordre inchangé', async () => {

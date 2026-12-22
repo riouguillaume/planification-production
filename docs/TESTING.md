@@ -36,6 +36,16 @@ Définir `XDEBUG_MODE=off` accélère nettement l'exécution des tests PHP.
 - **Fuseau** : `vitest.config.js` force `process.env.TZ = 'Europe/Paris'`, pour vérifier que les calculs de demi-journées ne dépendent pas des changements d'heure (C-6).
 - Outils de développement uniquement : rien n'entre dans le build déployé.
 
+## Tests en navigateur (Playwright, ADR 0011)
+
+- Commande : `npm run test:e2e` (build puis tests). Fichiers `tests/e2e/**/*.spec.js` ; configuration `playwright.config.js`.
+- Navigateur : le **Chrome installé** (`channel: 'chrome'`), aucun navigateur téléchargé. Profils « bureau » (1440 × 900) et « tablette » (1024 × 768, toucher : vrais événements tactiles envoyés par le protocole DevTools).
+- Serveur : PHP intégré de WampServer sur `127.0.0.1:8010` (chemin dans `tests/e2e/support/environment.js`, variable `PHP_BINARY` pour un autre poste), base dédiée **`planification_e2e`** (créée le 2026-12-21). Le nom de la base est contrôlé avant toute migration ; `E2eSeeder` refuse toute autre base. Peut tourner en même temps que `php artisan test`.
+- Connexion réelle (mot de passe et TOTP) d'un compte de test dont le mot de passe et le secret sont tirés au hasard à chaque exécution ; session supprimée en fin d'exécution. Les traces d'échec (`test-results/`, ignoré par Git) contiennent ce mot de passe éphémère : ne pas les partager.
+- Données : 30 OF de fond « E2E-FOND-… » créés une fois ; chaque test crée et supprime ses propres OF et opérations, sous les limites d'écritures (C-33).
+- Couverture : mise en page de la frise (D-16), gestes du lot D (D-2, D-4 à D-6, D-8, D-15), affectations au clavier, à la souris et au doigt, tableau des ressources et double affectation (E-1, E-4 à E-6), charte et refonte visuelle (`charte.spec.js` : connexion en deux panneaux et en bandeau, menu, recherche et tri du paramétrage, boutons orange à texte noir, absence de débordement à 360 px).
+- Le compte de test est administrateur depuis le 2026-12-22, pour couvrir le menu « Administration » ; aucun parcours navigateur n'utilise donc plus le rôle Utilisateur (droits couverts par les tests PHP).
+
 ## Organisation
 
 - `tests/Unit` : énumérations (`RoleTest`, `AuditEventTest`), `HalfDayTest`, `ManufacturingOrderNaturalSortTest`.
@@ -73,6 +83,26 @@ Mesure faite par la session principale le 2026-12-21 ; verdict : **les trois seu
 | Recherche, par caractère | médiane 33 ms, maximum 150 ms (retour arrière de 10 à 80 lignes : 127 à 150 ms) | 0,2 s |
 
 Limites : le total est une addition (JSON statique côté client ; serveur mesuré séparément, sans HTTP, sans middlewares ni session) ; page de mesure sans le menu ; actualisation automatique déclenchée en appelant directement le rappel du minuteur. Marges faibles : recherche et filtre des OF terminés (`TECHNICAL_DEBT.md` DT-013).
+
+## Mesure E-11 (lot E, 2026-12-22)
+
+Verdict : **seuils de E-11 respectés sur le poste local** après correction ; à refaire par HTTP réel, puis sur OVH.
+
+- Conditions : Windows 11 Pro, PHP 8.3.6, MySQL 8.3.0, Chrome installé sans interface, 1440 et 1024 px. `PlanningVolumeSeeder` dans la base de test, transaction annulée : 1 080 opérations visibles (1 880 avec les OF terminés), 30 personnes et 20 machines, 2 160 barres dans le tableau des ressources ; réponse de 165 ko (267 ko).
+- Serveur : requête complète de l'application en test (middlewares compris), 10 répétitions. Client : JSON servi localement, du clic à la dernière mise à jour de l'affichage, 4 ou 5 répétitions. Le total est l'addition des deux médianes, serveur avec Xdebug en mode `develop` (comme l'Apache de WampServer).
+
+| Cas | Avant correction | Après correction | Seuil |
+|---|---|---|---|
+| Ouverture | environ 2,3 à 2,4 s | environ 1,1 s | 2 s |
+| « Semaine suivante » | environ 1,5 s | environ 0,75 s | 1 s |
+| « Aujourd'hui » | environ 2,1 s | environ 0,87 s | 1 s |
+| « Actualiser maintenant » | environ 1,9 s | environ 0,73 s | 1 s |
+| Cocher « Afficher les OF terminés » | environ 3,2 s | **environ 1,4 s** (0,9 s sans Xdebug) | 1 s (C-43) |
+| Recherche, par caractère | médiane 78 ms, maximum 114 ms | médiane 72 ms, maximum 85 ms | 0,2 s |
+
+- Corrections : identifiants d'affectation lus directement dans les tables pivots, sans modèle Eloquent (serveur : 1 402 à 449 ms à l'ouverture) ; lignes du tableau hors écran non dessinées (`content-visibility`).
+- **Dépassement restant** : le filtre des OF terminés avec Xdebug (`TECHNICAL_DEBT.md` DT-013). Sans Xdebug, situation attendue en production, le serveur répond en 100 à 185 ms.
+- Limites : addition de deux mesures séparées ; page de mesure sans le menu ; première requête à froid non retenue par la médiane (4,3 s relevées une fois).
 
 ## Limites connues
 

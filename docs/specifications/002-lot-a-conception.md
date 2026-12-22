@@ -81,6 +81,8 @@ Caractères (QA12) : refuser les caractères de contrôle (`not_regex:/\p{Cc}/u`
 
 ## 3. Journal (A2, QA13, QA14, QA15)
 
+> Modifié le 2026-12-22 (demande de l'utilisateur) : aucun nom de personne dans le journal. Pour `person.*`, `label` vaut « Personne n° <id> » et `person.updated` ne porte que `fields` (champs modifiés), sans anciennes ni nouvelles valeurs. Le reste de cette section vaut pour les types et les machines.
+
 Nouveaux codes (`App\Enums\AuditEvent`, libellés français) :
 
 | Code | Libellé proposé | Lot |

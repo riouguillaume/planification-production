@@ -20,19 +20,19 @@
 
         {{-- Fond blanc et marge de silence autour du QR code pour garantir sa lecture. --}}
         <div class="mb-4 flex justify-center">
-            <div class="border border-bordure bg-fond p-4">{!! $qrCodeSvg !!}</div>
+            <div class="rounded-champ border border-bordure bg-fond p-4">{!! $qrCodeSvg !!}</div>
         </div>
 
         <div class="mb-6">
             <p class="aide">Impossible de scanner ? Saisie manuelle de la clé :</p>
-            <p><code class="block bg-fond-alt px-3 py-2 text-center font-mono text-base tracking-wider break-all text-encre select-all">{{ $secretKey }}</code></p>
+            <p><code class="block rounded-champ bg-fond-alt px-3 py-2 text-center font-mono text-base tracking-wider break-all text-encre select-all">{{ $secretKey }}</code></p>
         </div>
 
         <x-form-errors bag="confirmTwoFactorAuthentication" />
 
         <form method="POST" action="{{ route('two-factor.confirm') }}">
             @csrf
-            <x-form.field name="code" label="Code à 6 chiffres" bag="confirmTwoFactorAuthentication" inputmode="numeric" autocomplete="one-time-code" required autofocus class="font-mono tracking-widest" />
+            <x-form.field name="code" label="Code à 6 chiffres" bag="confirmTwoFactorAuthentication" icone="telephone" inputmode="numeric" autocomplete="one-time-code" required autofocus class="font-mono tracking-widest" />
             <button type="submit" class="bouton bouton-principal w-full">Confirmer</button>
         </form>
     @else

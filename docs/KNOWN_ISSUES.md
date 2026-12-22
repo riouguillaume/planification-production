@@ -59,9 +59,10 @@
 ### AN-009 — Marges faibles de performance de la frise
 - Constatée le : 2026-12-21 (mesure C-43, session 006)
 - Description : seuils respectés sur le poste local, mais la recherche atteint 150 ms par caractère (seuil 200 ms) lors d'un retour arrière, et cocher « Afficher les OF terminés » environ 0,79 s (seuil 1 s).
+- Mise à jour du 2026-12-22 (mesure E-11, lot E) : cocher « Afficher les OF terminés » **dépasse le seuil avec Xdebug** (environ 1,4 s pour 1 s ; 0,9 s sans Xdebug). Recherche : 85 ms au maximum.
 - Impact : risque de dépassement sur OVH ou avec l'accumulation des OF terminés.
 - Contournement : aucun ; mesure à refaire (`TECHNICAL_DEBT.md` DT-013).
-- Statut : ouverte (surveillance)
+- Statut : ouverte (seuil dépassé en développement ; à mesurer sur OVH)
 
 ### AN-010 — Ordre de démonstration incorrect en base de développement
 - Constatée le : 2026-12-21 (session 006)

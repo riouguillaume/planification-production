@@ -163,6 +163,7 @@ class AuthenticationAuditTest extends TestCase
         $user = User::factory()->create();
 
         $this->submitPassword($user);
+        $this->confirmPassword();
         $this->from(route('two-factor.setup'))->post(route('two-factor.enable'));
         $user->refresh();
         $this->from(route('two-factor.setup'))

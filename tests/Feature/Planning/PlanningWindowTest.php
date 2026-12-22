@@ -4,9 +4,11 @@ namespace Tests\Feature\Planning;
 
 use App\Enums\OperationColor;
 use App\Enums\Role;
+use App\Models\Machine;
 use App\Models\ManufacturingOrder;
 use App\Models\Operation;
 use App\Models\OperationType;
+use App\Models\Person;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +18,10 @@ use Tests\TestCase;
 
 /**
  * Lecture d'une fenêtre de la frise : contrat figé de la conception du
- * lot C, § 3.2 ; critères C-3, C-4, C-8 (nom et couleur actuels), C-10
- * (bornes réelles), C-12, C-19, C-42 (type archivé affiché).
+ * lot C, § 3.2, étendu par la conception des lots D et E, § 2 ; critères
+ * C-3, C-4, C-8 (nom et couleur actuels), C-10 (bornes réelles), C-12, C-19,
+ * C-42 (type archivé affiché), D-1 (types actifs de la palette), lot E
+ * (ressources et affectations, LE1, LE3, LE8).
  */
 class PlanningWindowTest extends TestCase
 {
@@ -38,7 +42,7 @@ class PlanningWindowTest extends TestCase
     }
 
     /**
-     * Contrat § 3.2 : forme exacte de la réponse.
+     * Contrat § 3.2 (lot C) et § 2 (lot D) : forme exacte de la réponse.
      */
     public function test_response_matches_the_contract_exactly(): void
     {
@@ -47,6 +51,13 @@ class PlanningWindowTest extends TestCase
             'number' => 'OF-12', 'description' => 'Bride DN150 inox', 'position' => 4096,
         ]);
         $operation = Operation::factory()->for($order)->for($type)->between(self::MONDAY - 2, self::MONDAY + 8)->create();
+        $durand = Person::factory()->create(['last_name' => 'Durand', 'first_name' => 'Zoé']);
+        $martin = Person::factory()->create(['last_name' => 'Martin', 'first_name' => 'Claire']);
+        $idle = Person::factory()->create(['last_name' => 'Bernard', 'first_name' => 'Luc']);
+        $press = Machine::factory()->create(['name' => 'Presse', 'description' => null]);
+        $lathe = Machine::factory()->create(['name' => 'Tour', 'description' => 'Tour CN 5 axes']);
+        $operation->people()->attach([$martin->id, $durand->id]);
+        $operation->machines()->attach([$lathe->id]);
 
         $this->getJson(route('planning.window'))
             ->assertOk()
@@ -62,7 +73,18 @@ class PlanningWindowTest extends TestCase
                 ],
                 'operations' => [
                     ['id' => $operation->id, 'manufacturing_order_id' => $order->id, 'operation_type_id' => $type->id,
-                        'start' => self::MONDAY - 2, 'end' => self::MONDAY + 8],
+                        'start' => self::MONDAY - 2, 'end' => self::MONDAY + 8, 'version' => 1,
+                        'people' => [$durand->id, $martin->id], 'machines' => [$lathe->id]],
+                ],
+                // Toutes les ressources, affectées ou non, triées (lot E, § 2).
+                'people' => [
+                    ['id' => $idle->id, 'last_name' => 'Bernard', 'first_name' => 'Luc'],
+                    ['id' => $durand->id, 'last_name' => 'Durand', 'first_name' => 'Zoé'],
+                    ['id' => $martin->id, 'last_name' => 'Martin', 'first_name' => 'Claire'],
+                ],
+                'machines' => [
+                    ['id' => $press->id, 'name' => 'Presse', 'description' => null],
+                    ['id' => $lathe->id, 'name' => 'Tour', 'description' => 'Tour CN 5 axes'],
                 ],
             ]);
     }
@@ -73,7 +95,9 @@ class PlanningWindowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('operation_types', [])
             ->assertJsonPath('manufacturing_orders', [])
-            ->assertJsonPath('operations', []);
+            ->assertJsonPath('operations', [])
+            ->assertJsonPath('people', [])
+            ->assertJsonPath('machines', []);
     }
 
     /**
@@ -168,15 +192,16 @@ class PlanningWindowTest extends TestCase
     }
 
     /**
-     * C-8, C-42 : seuls les types référencés sont renvoyés, actifs ou
-     * archivés, avec leur nom et leur couleur actuels.
+     * C-8, C-42, D-1 : tous les types actifs (palette), utilisés ou non, et
+     * les types archivés référencés par les opérations renvoyées, avec leur
+     * nom et leur couleur actuels, triés par nom.
      */
-    public function test_returns_referenced_types_with_current_name_and_color(): void
+    public function test_returns_active_and_referenced_types_with_current_name_and_color(): void
     {
         $order = ManufacturingOrder::factory()->create();
         $renamed = OperationType::factory()->create(['name' => 'Usinage', 'color' => OperationColor::Blue]);
         $archived = OperationType::factory()->archived()->create(['name' => 'Soudage', 'color' => OperationColor::Green]);
-        OperationType::factory()->create(['name' => 'Inutilisé']);
+        $unused = OperationType::factory()->create(['name' => 'Inutilisé', 'color' => OperationColor::Pink]);
         Operation::factory()->for($order)->for($renamed)->between(self::MONDAY, self::MONDAY + 2)->create();
         Operation::factory()->for($order)->for($archived)->between(self::MONDAY + 2, self::MONDAY + 4)->create();
 
@@ -185,27 +210,64 @@ class PlanningWindowTest extends TestCase
         $this->getJson(route('planning.window'))
             ->assertOk()
             ->assertJsonPath('operation_types', [
-                ['id' => $renamed->id, 'name' => 'Usinage CN', 'color' => 'teal', 'archived' => false],
+                ['id' => $unused->id, 'name' => 'Inutilisé', 'color' => 'pink', 'archived' => false],
                 ['id' => $archived->id, 'name' => 'Soudage', 'color' => 'green', 'archived' => true],
+                ['id' => $renamed->id, 'name' => 'Usinage CN', 'color' => 'teal', 'archived' => false],
             ]);
     }
 
     /**
-     * Volume (C-43) : nombre de requêtes constant, sans N+1.
+     * D-1 : un type archivé sans opération dans la fenêtre n'est pas
+     * renvoyé (absent de la palette) ; rétabli, il revient.
+     */
+    public function test_d1_unreferenced_archived_type_is_omitted_until_restored(): void
+    {
+        $active = OperationType::factory()->create(['name' => 'Peinture']);
+        $archived = OperationType::factory()->archived()->create(['name' => 'Ébavurage']);
+        // Opération hors de la fenêtre : le type n'est pas référencé.
+        Operation::factory()->for($archived)->between(self::MONDAY - 40, self::MONDAY - 30)->create();
+
+        $this->assertSame([$active->id], array_column($this->getJson(route('planning.window'))->json('operation_types'), 'id'));
+
+        $this->post(route('settings.operation-types.restore', $archived))->assertSessionHasNoErrors();
+
+        $this->assertEqualsCanonicalizing(
+            [$active->id, $archived->id],
+            array_column($this->getJson(route('planning.window'))->json('operation_types'), 'id'),
+        );
+    }
+
+    /**
+     * Volume (C-43, E-11) : nombre de requêtes constant, sans N+1, quel que
+     * soit le nombre d'opérations et d'affectations : OF, opérations,
+     * affectations des personnes, des machines, types, personnes, machines.
      */
     public function test_reads_with_a_constant_number_of_queries(): void
     {
-        $orders = ManufacturingOrder::factory()->count(5)->create();
-        foreach ($orders as $order) {
-            Operation::factory()->count(3)->for($order)->between(self::MONDAY, self::MONDAY + 4)->create();
+        $this->assertSame(7, $this->windowQueryCount(1));
+        $this->assertSame(7, $this->windowQueryCount(5));
+    }
+
+    private function windowQueryCount(int $orders): int
+    {
+        $people = Person::factory()->count(3)->create();
+        $machines = Machine::factory()->count(2)->create();
+
+        foreach (ManufacturingOrder::factory()->count($orders)->create() as $order) {
+            foreach (Operation::factory()->count(3)->for($order)->between(self::MONDAY, self::MONDAY + 4)->create() as $operation) {
+                $operation->people()->attach($people->pluck('id'));
+                $operation->machines()->attach($machines->pluck('id'));
+            }
         }
 
+        DB::flushQueryLog();
         DB::enableQueryLog();
         $this->getJson(route('planning.window'))->assertOk();
-        $queries = collect(DB::getQueryLog())->pluck('query')
-            ->filter(fn (string $sql): bool => str_contains($sql, 'manufacturing_orders') || str_contains($sql, 'operation'));
+        DB::disableQueryLog();
 
-        $this->assertCount(3, $queries);
+        return collect(DB::getQueryLog())->pluck('query')
+            ->filter(fn (string $sql): bool => preg_match('/manufacturing_orders|operation|people|machines/', $sql) === 1)
+            ->count();
     }
 
     /**

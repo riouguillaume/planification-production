@@ -18,6 +18,9 @@
  * modifié est un nouvel objet : sa clé est recalculée.
  */
 
+/** Aide de la recherche, en info-bulle du champ (LD14). */
+export const SEARCH_HELP = 'Numéro ou description, sans tenir compte des majuscules, accents ni tirets.';
+
 const DIACRITICS = /\p{M}/gu;
 const NOT_SEARCHABLE = /[^\p{L}\p{N}]/gu;
 

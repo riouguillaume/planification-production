@@ -14,6 +14,9 @@ return [
             'two_factor_account' => 'double authentification (limite par compte)',
             'inactive_account' => 'compte inactif',
         ],
+        'assignments' => [
+            'changed' => 'modifiées',
+        ],
         'scope' => [
             'all' => 'toutes les sessions',
             'others' => 'autres sessions',
@@ -24,7 +27,7 @@ return [
         ],
     ],
 
-    // Champs du compte cités par metadata.fields (modification d'un compte).
+    // Champs cités par metadata.fields (modification d'un compte ou d'une personne).
     'account_fields' => [
         'last_name' => 'nom',
         'first_name' => 'prénom',

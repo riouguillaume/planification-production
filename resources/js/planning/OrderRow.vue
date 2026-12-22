@@ -10,6 +10,7 @@
  * aria-expanded, liste de boutons) pour tenir dans la colonne à 1024 px.
  * Au choix d'une action, le menu se ferme et le focus revient sur le bouton
  * du menu avant l'émission : le parent le retrouve comme élément d'origine.
+ * Comportement du menu (clavier, clic extérieur) : useDisclosureMenu.js.
  *
  * Ordre manuel (C.3, LC4, C-21, C-22) : poignée de glisser (Pointer Events,
  * souris et stylet ; le glisser lui-même est piloté par PlanningApp, qui
@@ -18,10 +19,20 @@
  * Requête en cours ou réordonnancement interdit (recherche active, C-47) :
  * aria-disabled, pour que le focus ne soit pas perdu et que l'explication
  * reste lisible au clavier ; le parent ignore alors l'action.
+ *
+ * Édition des opérations (lot D, si `editable`) : barres interactives
+ * (OperationBar), entrée « Ajouter une opération… » du menu (LD7) et
+ * repère de la demi-journée visée pendant le glisser d'une pastille
+ * (`dropTarget`, LD2). Les gestes sont pilotés par useOperationEditing.
+ *
+ * Double affectation (lot E, LE4) : `conflicts` associe à une opération les
+ * ressources concernées ; la barre porte alors le repère.
  */
-import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue';
+import { computed } from 'vue';
 import OperationBar from './OperationBar.vue';
+import { useDisclosureMenu } from './useDisclosureMenu.js';
 import { REORDER_DISABLED_HINT } from './ordering.js';
+import { doubleAssignmentLabel } from './resources.js';
 
 const props = defineProps({
     order: { type: Object, required: true },
@@ -40,9 +51,44 @@ const props = defineProps({
     // Retour visuel du glisser : ligne glissée, position de dépôt sur cette ligne.
     dragging: { type: Boolean, default: false },
     dropPlacement: { type: String, default: null },
+    // Lot D : édition des opérations.
+    windowEnd: { type: Number, default: null },
+    editable: { type: Boolean, default: false },
+    // Période affichée d'une barre pendant un geste : (id) => { start, end } | null.
+    previewFor: { type: Function, default: () => null },
+    // Identifiants des opérations en cours d'enregistrement.
+    savingIds: { type: Set, default: () => new Set() },
+    // Demi-journée visée par le glisser d'une pastille : { start, type } | null.
+    dropTarget: { type: Object, default: null },
+    // Lot E : ressources en double affectation par opération, Map(id → libellés).
+    conflicts: { type: Map, default: () => new Map() },
 });
 
-const emit = defineEmits(['edit', 'complete', 'reopen', 'delete', 'move-up', 'move-down', 'drag-start']);
+const emit = defineEmits([
+    'edit',
+    'complete',
+    'reopen',
+    'delete',
+    'move-up',
+    'move-down',
+    'drag-start',
+    'add-operation',
+    'operation-gesture',
+    'operation-open',
+    'operation-remove',
+]);
+
+const dropPosition = computed(() =>
+    props.dropTarget ? { '--start': props.dropTarget.start - props.windowStart, '--span': 1 } : null,
+);
+
+const dropColorClass = computed(
+    () => `couleur-operation-${(props.dropTarget?.type?.color ?? 'gray').replace(/_/g, '-')}`,
+);
+
+function barBusy(operation) {
+    return Boolean(operation.pending) || props.savingIds.has(operation.id);
+}
 
 const moveBlocked = computed(() => props.orderingBusy || props.reorderDisabled);
 
@@ -75,89 +121,12 @@ const label = computed(() => {
     return parts.join(', ');
 });
 
-const menuId = useId();
-const open = ref(false);
-const wrapper = ref(null);
-const toggle = ref(null);
-const menu = ref(null);
-
-function items() {
-    return menu.value ? [...menu.value.querySelectorAll('button')] : [];
-}
-
-function onDocumentPointerDown(event) {
-    if (wrapper.value && !wrapper.value.contains(event.target)) {
-        closeMenu(false);
-    }
-}
-
-async function openMenu() {
-    open.value = true;
-    document.addEventListener('pointerdown', onDocumentPointerDown);
-    await nextTick();
-    items()[0]?.focus();
-}
-
-function closeMenu(returnFocus) {
-    if (!open.value) {
-        return;
-    }
-
-    open.value = false;
-    document.removeEventListener('pointerdown', onDocumentPointerDown);
-
-    if (returnFocus) {
-        toggle.value?.focus();
-    }
-}
-
-function onToggle() {
-    if (open.value) {
-        closeMenu(true);
-    } else {
-        openMenu();
-    }
-}
-
-function onMenuKeydown(event) {
-    const list = items();
-    const index = list.indexOf(document.activeElement);
-
-    if (event.key === 'Escape') {
-        event.preventDefault();
-        closeMenu(true);
-    } else if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        list[(index + 1) % list.length]?.focus();
-    } else if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        list[(index - 1 + list.length) % list.length]?.focus();
-    } else if (event.key === 'Home') {
-        event.preventDefault();
-        list[0]?.focus();
-    } else if (event.key === 'End') {
-        event.preventDefault();
-        list[list.length - 1]?.focus();
-    }
-}
-
-// Tab qui sort du menu : il se ferme. relatedTarget est nul lors d'un clic
-// sur un bouton dans certains navigateurs : le clic extérieur est traité par
-// pointerdown.
-function onFocusOut(event) {
-    if (event.relatedTarget && wrapper.value && !wrapper.value.contains(event.relatedTarget)) {
-        closeMenu(false);
-    }
-}
+const { menuId, open, wrapper, toggle, menu, closeMenu, onToggle, onMenuKeydown, onFocusOut } = useDisclosureMenu();
 
 function choose(action) {
     closeMenu(true);
     emit(action, props.order);
 }
-
-onBeforeUnmount(() => {
-    document.removeEventListener('pointerdown', onDocumentPointerDown);
-});
 </script>
 
 <template>
@@ -262,6 +231,11 @@ onBeforeUnmount(() => {
                     <li>
                         <button type="button" class="planning-row__menu-item" @click="choose('edit')">Modifier…</button>
                     </li>
+                    <li v-if="editable">
+                        <button type="button" class="planning-row__menu-item" @click="choose('add-operation')">
+                            Ajouter une opération…
+                        </button>
+                    </li>
                     <li v-if="order.completed">
                         <button type="button" class="planning-row__menu-item" @click="choose('reopen')">Rouvrir</button>
                     </li>
@@ -283,7 +257,7 @@ onBeforeUnmount(() => {
             </div>
         </div>
         <div class="planning-row__track">
-            <ul v-if="bars.length" class="planning-row__bars" :aria-label="`Opérations de l'OF ${order.number}`">
+            <div v-if="bars.length" class="planning-row__bars" role="group" :aria-label="`Opérations de l'OF ${order.number}`">
                 <OperationBar
                     v-for="bar in bars"
                     :key="bar.operation.id"
@@ -291,8 +265,23 @@ onBeforeUnmount(() => {
                     :type="typesById.get(bar.operation.operation_type_id)"
                     :order-number="order.number"
                     :window-start="windowStart"
+                    :window-end="windowEnd"
+                    :editable="editable"
+                    :busy="barBusy(bar.operation)"
+                    :preview="previewFor(bar.operation.id)"
+                    :conflict="doubleAssignmentLabel(conflicts.get(bar.operation.id))"
+                    @gesture="(kind, event, element) => emit('operation-gesture', kind, bar.operation, order, event, element)"
+                    @open="(element) => emit('operation-open', bar.operation, order, element)"
+                    @remove="(element) => emit('operation-remove', bar.operation, order, element)"
                 />
-            </ul>
+            </div>
+            <div
+                v-if="dropTarget"
+                class="planning-drop-target"
+                :class="dropColorClass"
+                :style="dropPosition"
+                aria-hidden="true"
+            ></div>
         </div>
     </li>
 </template>

@@ -36,6 +36,17 @@ class AuditMetadataFormatter
         'fields' => 'Champs modifiés',
         'remembered' => 'Session prolongée',
         'deleted_operations' => 'Opérations supprimées',
+        'manufacturing_order_number' => 'OF',
+        'operation_type' => "Type d'opération",
+        'period' => 'Période',
+        'old_period' => 'Ancienne période',
+        'new_period' => 'Nouvelle période',
+        'assignments' => 'Affectations',
+        // Entrées antérieures au 2026-12-22 seulement : plus écrites depuis.
+        'people_added' => 'Personnes ajoutées',
+        'people_removed' => 'Personnes retirées',
+        'machines_added' => 'Machines ajoutées',
+        'machines_removed' => 'Machines retirées',
     ];
 
     /**
@@ -56,12 +67,13 @@ class AuditMetadataFormatter
     private const ROLE_KEYS = ['role', 'from', 'to'];
 
     /**
-     * Élément du paramétrage concerné (metadata.label), affiché dans la
-     * colonne de l'élément concerné à défaut de compte.
+     * Élément concerné (metadata.label, ou le numéro de l'OF pour une
+     * opération), affiché dans la colonne de l'élément concerné à défaut de
+     * compte.
      */
     public function element(AuditLog $entry): ?string
     {
-        $label = $entry->metadata['label'] ?? null;
+        $label = $entry->metadata['label'] ?? $entry->metadata['manufacturing_order_number'] ?? null;
 
         return is_scalar($label) ? (string) $label : null;
     }
@@ -80,7 +92,7 @@ class AuditMetadataFormatter
         foreach ($entry->metadata ?? [] as $key => $value) {
             $key = (string) $key;
 
-            if ($key === 'label') {
+            if ($key === 'label' || ($key === 'manufacturing_order_number' && ! isset($entry->metadata['label']))) {
                 continue;
             }
 

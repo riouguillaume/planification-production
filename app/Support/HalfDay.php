@@ -97,6 +97,31 @@ final class HalfDay
         return $index - ((($index % self::PER_WEEK) + self::PER_WEEK) % self::PER_WEEK);
     }
 
+    /**
+     * Libellé lisible d'une demi-journée (journal, LD9) :
+     * « lun. 21 déc. 2026 matin ».
+     */
+    public static function label(int $index): string
+    {
+        $date = self::toDate($index)->locale('fr')->isoFormat('ddd D MMM YYYY');
+
+        return $date.' '.(self::slot($index) === self::MORNING ? 'matin' : 'après-midi');
+    }
+
+    /**
+     * Libellé lisible de l'intervalle [start, end[ (end exclusif) :
+     * « du lun. 21 déc. 2026 matin au mar. 22 déc. 2026 après-midi », ou
+     * « le lun. 21 déc. 2026 matin » pour une seule demi-journée.
+     */
+    public static function periodLabel(int $start, int $end): string
+    {
+        if ($end - $start <= 1) {
+            return 'le '.self::label($start);
+        }
+
+        return 'du '.self::label($start).' au '.self::label($end - 1);
+    }
+
     private static function origin(): CarbonImmutable
     {
         return CarbonImmutable::parse(self::ORIGIN, 'UTC')->startOfDay();

@@ -1,6 +1,6 @@
 # Architecture logicielle
 
-**Statut (2026-12-21, session 006) : authentification et paramétrage (lot A) dans `main`, recettes utilisateur en attente ; lot C de la planification (frise en consultation, OF) développé sur la branche `feat/planification-consultation`, non fusionnée, recette utilisateur en attente.**
+**Statut (2026-12-22) : authentification et paramétrage (lot A) dans `main`, recettes utilisateur en attente ; planification : lots C (frise en consultation, OF), D (édition), E (affectations) et refonte visuelle dans `main`, recettes utilisateur en attente.**
 Stack et justification : `TECH_STACK.md` et ADR 0003.
 
 ## Principes retenus
@@ -60,13 +60,13 @@ InnoDB est imposé côté application, car le moteur par défaut d'un serveur n'
 ## À documenter
 
 - Découpage en modules métier et dépendances entre modules (phase 4).
-- Stratégie de gestion des accès concurrents aux opérations (lot D) ; celle des OF et de l'ordre des lignes est décrite dans `DATABASE.md`, section « Planification — lot C ». Aucun ADR dédié n'a été écrit : la conception du lot C en tient lieu pour les OF.
+- Accès concurrents : décrits dans `DATABASE.md` (sections « Planification — lot C » et « Planification — lots D et E »). Aucun ADR dédié : les conceptions des lots C, D et E en tiennent lieu.
 
 ## Authentification (branche `feat/authentification`)
 
 - Fortify fournit la connexion, l'étape TOTP, la réinitialisation et le changement de mot de passe ; vues Blade, actions et réponses propres au projet (ADR 0004).
 - Middlewares : `SecurityHeaders` sur toutes les réponses ; dans le groupe web, `EnsureAccountIsActive` puis `EnforceTwoFactor` (liste blanche de routes accessibles sans TOTP confirmé).
-- Autorisations : Policies + groupe `admin.*` sous `can:viewAny` et `password.confirm` (ADR 0007).
+- Autorisations : Policies + groupe `admin.*` sous `can:viewAny`, et `password.confirm` sur ses seules routes d'écriture (ADR 0007, révisé le 2026-12-22).
 - Règle des deux super administrateurs : verrou pessimiste (`lockForUpdate`) sous transaction.
 - Envois d'e-mails synchrones, différés après la réponse ; tâches quotidiennes par `cron/daily.php` (ADR 0006).
 - Conception détaillée : `specifications/001-authentification-conception.md` ; recette : `specifications/001-authentification-recette.md`.
@@ -135,12 +135,25 @@ Point d'entrée `main.js`, monté sur `#planning-app` de `resources/views/planni
 
 | Composant | Rôle |
 |---|---|
-| `PlanningApp.vue` | État (fenêtre, filtre, recherche, ordre), chargements, actions, messages et région `aria-live`. 1 039 lignes dont 881 de script : à découper (DT-007) |
+| `PlanningApp.vue` | État (fenêtre, filtre, recherche, ordre), chargements, actions, messages et région `aria-live`. Découpé au lot D en composables (voir ci-dessous) |
 | `PlanningToolbar.vue` | « Nouvel OF », navigation, période, filtre des OF terminés, « Rétablir le tri par numéro », zone d'actualisation |
 | `PlanningSearch.vue` | Barre de recherche et bouton « Effacer la recherche » |
 | `TimeScale.vue` | Échelle : semaines ISO, jours, M / A, week-ends, jour courant |
 | `OrderRow.vue` | Colonne fixe de l'OF (numéro, description, « Terminé », poignée de glisser, monter / descendre, menu « ⋯ ») et piste des barres |
-| `OperationBar.vue` | Barre d'opération en lecture seule |
+| `OperationBar.vue` | Barre d'opération, éditable depuis le lot D (gestes, clavier) |
 | `ModalDialog.vue`, `OrderDialog.vue`, `ConfirmDialog.vue`, `FieldError.vue` | Fenêtres de saisie et de confirmation (`<dialog>` natif), erreurs sous les champs |
+
+Ajouts des lots D et E (dans `main` depuis le 2026-12-22) :
+
+| Fichier | Rôle |
+|---|---|
+| `gestures.js`, `resources.js` | Modules purs : calcul des gestes ; regroupement par ressource et double affectation |
+| `useOrderActions.js`, `useRowOrdering.js`, `useNotifications.js`, `useDisclosureMenu.js` | Composables issus du découpage de `PlanningApp.vue` : fenêtres et actions des OF, ordre des lignes, notifications, menus |
+| `useOperationEditing.js`, `useOperationData.js`, `useOperationGestures.js`, `useOperationDialogs.js` | Édition des opérations : assemblage, données locales, gestes (Pointer Events), fenêtres |
+| `OperationPalette.vue`, `GestureTip.vue`, `PlanningToast.vue` | Palette des types, info-bulle d'un geste, notifications |
+| `OperationDialog.vue`, `AddOperationDialog.vue`, `AssignmentList.vue` | Fenêtre « Opération », ajout au clavier, affectation (étiquettes et combobox) |
+| `ResourceTable.vue`, `ResourceRow.vue`, `ResourceBar.vue`, `DoubleAssignmentMark.vue` | Tableau des ressources en consultation, repère de double affectation |
+
+Côté serveur : `App\Actions\Planning\{Create,Update,Delete}Operation`, `OperationController`, exceptions `OperationMissing`, `OperationStale` et `SettingsResourceAssigned`. Contrats : `specifications/002-lots-d-e-conception.md`.
 
 Styles : `resources/css/planning.css` (grille, pistes, positions par variables CSS). Menu principal : `resources/views/layouts/partials/navigation.blade.php` et `resources/js/navigation.js` (`DESIGN_SYSTEM.md`, « Menu principal »).

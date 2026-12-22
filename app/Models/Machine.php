@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -48,5 +49,15 @@ class Machine extends Model
 
             return $value === '' ? null : $value;
         });
+    }
+
+    /**
+     * Opérations auxquelles la machine est affectée (lot E, LE1).
+     *
+     * @return BelongsToMany<Operation, $this>
+     */
+    public function operations(): BelongsToMany
+    {
+        return $this->belongsToMany(Operation::class);
     }
 }

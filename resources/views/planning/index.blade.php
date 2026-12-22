@@ -4,6 +4,12 @@
     #planning-app et charge les données en JSON depuis data-window-url.
     Aucune donnée ni aucun script en ligne (CSP, ADR 0008) : seules des URL
     générées par route() sont transmises, en attributs data-*.
+
+    Mise en page LD14 (sous-lot D.0) : la page occupe la hauteur de la
+    fenêtre sans défiler (classes page-frise, page-frise__contenu et
+    planning-app, resources/css/planning.css) ; le titre « Planification »
+    est dans la barre d'outils de la frise, d'où hide-page-title. Le titre
+    ci-dessous ne sert qu'avant le montage du composant ou sans JavaScript.
 --}}
 @extends('layouts.app')
 
@@ -11,13 +17,21 @@
 
 @section('main-width', 'max-w-none')
 
+@section('main-spacing', 'page-frise__contenu')
+
+@section('body-class', 'page-frise')
+
+@section('hide-page-title', '1')
+
 @section('content')
-    <div id="planning-app"
+    <div id="planning-app" class="planning-app"
          data-window-url="{{ route('planning.window') }}"
          data-refresh-url="{{ route('planning.window.refresh') }}"
          data-orders-url="{{ route('planning.orders.store') }}"
          data-order-reset-url="{{ route('planning.order.reset') }}"
+         data-operations-url="{{ route('planning.operations.store') }}"
          data-login-url="{{ route('login') }}">
+        <h1 class="titre-page">Planification</h1>
         <p class="text-sm">Chargement de la frise…</p>
         <noscript>
             <p>La frise de planification nécessite JavaScript.</p>
