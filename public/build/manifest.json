@@ -1,0 +1,37 @@
+{
+  "_search-CXWrUIqA.js": {
+    "file": "assets/search-CXWrUIqA.js",
+    "name": "search"
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-NwFihheD.css",
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "name": "app",
+    "names": [
+      "app.css"
+    ]
+  },
+  "resources/fonts/montserrat/Montserrat-wght.ttf": {
+    "file": "assets/Montserrat-wght-BB6x-mlj.ttf",
+    "src": "resources/fonts/montserrat/Montserrat-wght.ttf"
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-BgFnszc6.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true,
+    "imports": [
+      "_search-CXWrUIqA.js"
+    ]
+  },
+  "resources/js/planning/main.js": {
+    "file": "assets/main-DcEJ5fdC.js",
+    "name": "main",
+    "src": "resources/js/planning/main.js",
+    "isEntry": true,
+    "imports": [
+      "_search-CXWrUIqA.js"
+    ]
+  }
+}
