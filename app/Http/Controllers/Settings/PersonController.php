@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Actions\Settings\CreatePerson;
 use App\Actions\Settings\DeletePerson;
 use App\Actions\Settings\UpdatePerson;
+use App\Exceptions\LinkedPersonProtected;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PersonRequest;
 use App\Models\Person;
@@ -20,10 +21,16 @@ class PersonController extends Controller
 {
     public function index(): View
     {
-        // QA10 : par nom puis prénom.
-        return view('settings.people.index', [
-            'people' => Person::query()->orderBy('last_name')->orderBy('first_name')->orderBy('id')->get(),
-        ]);
+        // QA10 : par nom puis prénom ; inactives à part (ADR 0014).
+        [$active, $inactive] = Person::query()
+            ->with('user')
+            ->orderBy('last_name')
+            ->orderBy('first_name')
+            ->orderBy('id')
+            ->get()
+            ->partition(fn (Person $person): bool => $person->isActive());
+
+        return view('settings.people.index', ['activePeople' => $active, 'inactivePeople' => $inactive]);
     }
 
     public function create(): View
@@ -40,6 +47,10 @@ class PersonController extends Controller
 
     public function edit(Person $person): View
     {
+        if ($person->isLinked()) {
+            throw LinkedPersonProtected::rename();
+        }
+
         return view('settings.people.edit', ['person' => $person]);
     }
 

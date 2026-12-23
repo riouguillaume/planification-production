@@ -75,6 +75,14 @@ class AnonymizeDeactivatedAccounts
             'anonymized_at' => now(),
         ])->save();
 
+        // La personne liée garde ses affectations, plus son nom (ADR 0014).
+        // Son numéro distingue plusieurs personnes anonymisées.
+        $person = $account->person()->lockForUpdate()->first();
+        $person?->update([
+            'last_name' => self::LAST_NAME,
+            'first_name' => $person->auditLabel(),
+        ]);
+
         return true;
     }
 

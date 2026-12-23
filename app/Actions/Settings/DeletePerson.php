@@ -3,6 +3,7 @@
 namespace App\Actions\Settings;
 
 use App\Enums\AuditEvent;
+use App\Exceptions\LinkedPersonProtected;
 use App\Exceptions\SettingsItemMissing;
 use App\Exceptions\SettingsResourceAssigned;
 use App\Models\Person;
@@ -22,6 +23,8 @@ use Illuminate\Support\Facades\DB;
  * étrangère operation_person.person_id (ON DELETE RESTRICT) refuse la
  * suppression, traduite en même refus.
  *
+ * Une personne liée à un compte ne se supprime qu'une fois inactive (ADR 0014).
+ *
  * Le journal ne garde que le numéro de la personne, jamais son nom (QA15).
  */
 class DeletePerson
@@ -38,6 +41,10 @@ class DeletePerson
         DB::transaction(function () use ($person, $actor): void {
             $current = Person::query()->lockForUpdate()->find($person->getKey())
                 ?? throw new SettingsItemMissing('settings.people.index');
+
+            if ($current->isLinked() && $current->isActive()) {
+                throw LinkedPersonProtected::delete();
+            }
 
             $this->refuseIfAssigned($current);
 

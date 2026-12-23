@@ -6,7 +6,7 @@
     @include('settings.partials.tabs')
 
     <div class="carte max-w-xl">
-        <p class="mb-6 text-sm text-texte-discret">Une personne peut être planifiée sans avoir de compte dans l'application.</p>
+        <p class="mb-6 text-sm text-texte-discret">Une personne peut être planifiée sans avoir de compte dans l'application. Un utilisateur ou un administrateur figure déjà dans la liste : sa personne est créée avec son compte.</p>
 
         <form method="POST" action="{{ route('settings.people.store') }}">
             @csrf

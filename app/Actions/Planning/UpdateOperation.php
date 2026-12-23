@@ -39,6 +39,11 @@ use Illuminate\Validation\ValidationException;
  * (end > start). Les ressources demandées sont relues sous verrou partagé :
  * une personne ou une machine supprimée depuis la validation est refusée
  * (422), et aucune ne peut être supprimée avant la fin de la transaction.
+ *
+ * Une personne inactive (ADR 0014) déjà affectée peut le rester ; elle ne
+ * peut pas être ajoutée. Transaction rejouée en cas d'interblocage : une
+ * modification de compte (UpdateAccount) verrouille le compte puis sa personne,
+ * dans l'ordre inverse d'ici (personne, puis compte de l'auteur du journal).
  */
 class UpdateOperation
 {
@@ -70,6 +75,8 @@ class UpdateOperation
             }
 
             $commentChanged = $current->isDirty('comment');
+
+            $this->refuseInactivePeople($current, $peopleIds ?? []);
 
             $people = $peopleIds === null ? null : $this->sync(
                 $current->people(),
@@ -111,7 +118,20 @@ class UpdateOperation
             ], fn (mixed $value): bool => $value !== ''));
 
             return $current;
-        });
+        }, attempts: 3);
+    }
+
+    /**
+     * @param  list<int>  $ids  personnes demandées
+     */
+    private function refuseInactivePeople(Operation $operation, array $ids): void
+    {
+        // Requête directe : la relation chargée ici fausserait la réponse après sync().
+        $added = array_diff($ids, $operation->people()->pluck('people.id')->all());
+
+        if ($added !== [] && Person::query()->with('user')->findMany($added)->contains(fn (Person $person): bool => ! $person->isActive())) {
+            throw ValidationException::withMessages(['people' => UpdateOperationRequest::INACTIVE_PEOPLE_MESSAGE]);
+        }
     }
 
     /**

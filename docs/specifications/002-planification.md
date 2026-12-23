@@ -2,6 +2,7 @@
 
 - Statut : **validée par lots**. Exigences des sections 2 et 3 acquises ; lots A et C validés (sections 8 à 13) ; lots D et E rédigés le 2026-12-21 (session 007, sections 14 et 15) sur consigne de l'utilisateur, **choix par défaut à valider en fin de lot** ; lot F à instruire ; la question 1 de la section 4 bis (écran d'atelier) reste ouverte, renvoyée à une spécification 004. Mise à jour : 2026-12-21, session 006.
 - Révision du 2026-12-22 (demande de l'utilisateur) : la date de livraison, retirée par E1, est **réintroduite**, un champ client est ajouté et les OF peuvent être importés d'un export Altior ; E1, E2 et G5 révisées ci-dessous. Détail : `003-import-altior.md`.
+- Révision du 2026-12-23 (demande de l'utilisateur) : les ressources humaines sont **liées aux comptes** ; E14 bis révisée, détail en section 19 et ADR 0014.
 - Mise à jour du 2026-12-21 (session 005) : P8 acceptée, questions 2 et 3 de la section 4 bis tranchées, découpage en lots et décisions consignés en section 8.
 - Statut du **lot A (paramétrage)** : **validé** par l'utilisateur le 2026-12-21 (session 005) — décisions (section 8), cas particuliers (section 9, réponses en section 9 bis) et critères A-1 à A-27 (section 10, adaptés). Gestion des OF rattachée au lot C (accepté).
 - Statut du **lot C (frise en consultation, gestion des OF, recherche)** : **validé** par l'utilisateur le 2026-12-21 (session 006) — décisions LC1 à LC13 (section 11), cas particuliers QC1 à QC43 (section 12, réponses en section 12 bis) et critères C-1 à C-51 (section 13) ; ajouts du 2026-12-21 après la première présentation de la frise : LC14 et critères C-52 à C-58 (choix par défaut à valider en fin de lot), puis LC15 (page d'arrivée : la frise) et critère C-59 ; critères C-1 à C-59. Aucune question du lot C ne reste ouverte.
@@ -20,7 +21,7 @@ Planifier des ordres de fabrication (OF) sur une frise, en y plaçant des opéra
 | OF | Ordre de fabrication. Décrit par un numéro, une description, un client et une date de livraison (E1 révisée). Peut être marqué terminé. |
 | Type d'opération | Catégorie d'opération gérée dans le paramétrage (exemples de la maquette : usinage, montage, pliage). |
 | Opération | Occurrence d'un type d'opération, placée sur un OF, avec un début et une durée. |
-| Ressource humaine | Personne pouvant être affectée à une opération. Décrite par un nom et un prénom. Sans lien avec les comptes utilisateurs. |
+| Ressource humaine | Personne pouvant être affectée à une opération. Décrite par un nom et un prénom. Liée à un compte, ou saisie à la main (E14 bis révisée). |
 | Machine | Équipement pouvant être affecté à une opération. Décrit par un nom et un descriptif libre facultatif. |
 | Demi-journée | Plus petite unité de temps de la planification. |
 
@@ -59,7 +60,7 @@ Planifier des ordres de fabrication (OF) sur une frise, en y plaçant des opéra
 - **E13** — L'affectation se fait dans une fenêtre de détail ouverte depuis l'opération, pas par glisser-déposer.
 - **E14** — Aucune restriction entre machines et types d'opérations : toute machine peut être affectée à toute opération.
 
-- **E14 bis** — Les ressources humaines forment une liste à part, indépendante des comptes utilisateurs : une personne peut être planifiée sans avoir de compte.
+- **E14 bis** (révisée le 2026-12-23) — Les ressources humaines forment une liste à part. Tout compte administrateur ou utilisateur y a une personne liée, créée avec lui ; un super administrateur n'en a pas. Une personne peut toujours être saisie à la main et planifiée sans avoir de compte. Détail : section 19.
 - **E14 ter** — Une personne est décrite par son nom et son prénom. Une machine est décrite par un nom et un petit champ libre facultatif pour un descriptif.
 - **E14 quater** — La double affectation est possible : une même personne ou une même machine peut être affectée à des opérations qui se chevauchent.
 - **E14 quinquies** — Le tableau des ressources de la maquette est conservé : une ligne par personne et par machine, montrant les opérations qui leur sont affectées.
@@ -706,3 +707,33 @@ Limites :
 - **B-3** (LI3) — L'info-bulle liste toutes les personnes, puis le commentaire.
 - **B-4** (LI4) — Le client s'affiche sous la description, tronqué sans déborder, et complet dans l'info-bulle.
 - **B-5** — Les initiales n'emploient que la couleur du texte de la barre ; aucune couleur n'est ajoutée à la charte.
+
+## 19. Ressource humaine liée au compte
+
+Demande de l'utilisateur du 2026-12-23, plan validé le même jour. Décision technique : ADR 0014.
+
+### 19.1 Décisions
+
+| # | Décision |
+|---|---|
+| LR1 | **Création** : créer un compte administrateur ou utilisateur crée une personne liée, avec son nom et son prénom. Aucune pour un super administrateur. La saisie manuelle d'une personne reste possible. |
+| LR2 | **Active ou inactive** : état déduit du compte, jamais saisi. Une personne liée est inactive si son compte est désactivé ou super administrateur. Une personne saisie à la main est toujours active. |
+| LR3 | **Conservation** : une personne qui devient inactive garde sa fiche et ses affectations, futures comprises. Une réactivation ou une rétrogradation la rend de nouveau active, et la crée si elle n'existe pas. |
+| LR4 | **Affectation** : une personne inactive n'est plus proposée et le serveur refuse son ajout. Déjà affectée, elle garde son étiquette « (inactive) », peut être retirée et ne bloque pas l'enregistrement. |
+| LR5 | **Tableau des ressources** : une personne inactive n'a de ligne que si elle a une opération sur la période affichée, avec la mention « inactive ». |
+| LR6 | **Paramétrage** : les personnes inactives sont listées à part. Le nom d'une personne liée ne s'y modifie pas, il suit celui du compte. Elle ne se supprime qu'une fois inactive et sans affectation (complète E14 septies). |
+| LR7 | **Anonymisation** : anonymiser un compte (001, Q3) remplace aussi le nom de sa personne ; les affectations restent. |
+| LR8 | **Doublon** : une personne déjà saisie à la main n'est jamais fusionnée avec la personne liée. Résolution manuelle décrite dans l'ADR 0014. |
+
+### 19.2 Critères d'acceptation
+
+- **RH-1** (LR1) — Créer un compte administrateur ou utilisateur ajoute une personne active à son nom, aussitôt proposée dans le planning ; une création de compte refusée n'ajoute personne.
+- **RH-2** (LR1) — Créer un super administrateur n'ajoute personne, quel que soit le moyen.
+- **RH-3** (LR2, LR3) — Désactiver un compte rend sa personne inactive et conserve ses affectations ; le réactiver la rend active.
+- **RH-4** (LR2, LR3) — Promouvoir un compte super administrateur rend sa personne inactive ; le rétrograder rend la même personne active, ou la crée si elle n'existait pas.
+- **RH-5** (LR4) — Une personne inactive n'est pas proposée, et le serveur refuse son ajout (422) ; une opération où elle figure déjà s'enregistre, et elle peut en être retirée.
+- **RH-6** (LR5) — Le tableau des ressources ne montre une personne inactive que si elle a une opération sur la période, avec la mention « inactive ».
+- **RH-7** (LR6) — Renommer le compte renomme la personne ; le paramétrage refuse de la renommer.
+- **RH-8** (LR6) — Supprimer une personne liée est refusé tant qu'elle est active ou affectée.
+- **RH-9** (LR7) — Anonymiser un compte anonymise sa personne sans retirer ses affectations.
+- **RH-10** — La reprise crée la personne liée de chaque compte administrateur ou utilisateur qui n'en a pas, hors comptes anonymisés ; relancée, elle n'ajoute rien.

@@ -16,7 +16,10 @@ use Illuminate\Support\Facades\DB;
  */
 class ReactivateAccount
 {
-    public function __construct(private readonly AuditLogger $logger) {}
+    public function __construct(
+        private readonly EnsureLinkedPerson $ensurePerson,
+        private readonly AuditLogger $logger,
+    ) {}
 
     public function __invoke(User $target, User $actor): void
     {
@@ -37,6 +40,9 @@ class ReactivateAccount
             ])->save();
 
             $this->logger->record(AuditEvent::UserReactivated, $actor, $account);
-        });
+
+            // Personne supprimée du paramétrage pendant la désactivation.
+            ($this->ensurePerson)($account, $actor);
+        }, attempts: 3);
     }
 }

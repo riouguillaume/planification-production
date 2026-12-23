@@ -6,6 +6,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 
 ### Ajouté
 
+- Ressource humaine créée automatiquement avec chaque compte administrateur ou utilisateur, et inactive quand le compte est désactivé ou super administrateur ; reprise des comptes existants (ADR 0014).
 - Envoi des e-mails par Microsoft Graph (mailer `microsoft-graph`), à la place du SMTP Microsoft 365 (ADR 0013).
 - Socle documentaire du projet (`CLAUDE.md`, `docs/`).
 - Agents spécialisés Claude Code (`.claude/agents/`).

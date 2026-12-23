@@ -19,3 +19,4 @@ Une décision n'est jamais modifiée après acceptation : si elle change, un nou
 | 0011 | Tests en navigateur : Playwright avec le Chrome installé | Proposée (à confirmer en fin de lot D) |
 | 0012 | Lecture des fichiers .xlsx : lecteur interne limité | Acceptée |
 | 0013 | Envoi des e-mails par Microsoft Graph | Acceptée |
+| 0014 | Ressource humaine liée au compte, état « inactive » déduit | Acceptée |

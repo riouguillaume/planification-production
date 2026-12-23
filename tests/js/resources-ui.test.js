@@ -241,6 +241,41 @@ describe('personnes sur les barres de la frise (LI1 à LI3)', () => {
     });
 });
 
+describe('personne inactive (ADR 0014, RH-5, RH-6)', () => {
+    // Petit Ana (9), affectée aux opérations 100 et 103 ; Martin Paul (7), à 103.
+    async function mountWithInactive(id) {
+        const data = windowData();
+        data.people.find((person) => person.id === id).active = false;
+        api.fetchWindow.mockResolvedValue(data);
+        await mount();
+    }
+
+    it('tableau : ligne conservée avec la mention « inactive »', async () => {
+        await mountWithInactive(9);
+        await showTab('people');
+        expect(resourceRow('Petit Ana').querySelector('.planning-resource-row__detail').textContent).toBe('inactive');
+        expect(resourceRow('Durand Léa').querySelector('.planning-resource-row__detail')).toBeNull();
+    });
+
+    it('fenêtre : étiquette conservée et retirable, sans être proposée', async () => {
+        await mountWithInactive(9);
+        await openDialog(100);
+        expect(tagLabels('Personnes')).toEqual(['Durand Léa', 'Petit Ana (inactive)']);
+        await remove('Personnes', 'Petit Ana (inactive)');
+        combobox('Personnes').focus();
+        await flush();
+        expect(shownLabels('Personnes')).toEqual(['Martin Paul']);
+    });
+
+    it('fenêtre : non proposée pour une opération où elle ne figure pas', async () => {
+        await mountWithInactive(9);
+        await openDialog(101);
+        combobox('Personnes').focus();
+        await flush();
+        expect(shownLabels('Personnes')).toEqual(['Martin Paul']);
+    });
+});
+
 describe('Tableau des ressources (E-4, LE3)', () => {
     it('sous les lignes d’OF, dans le même cadre : onglets « Machines » (par défaut) et « Ressources humaines »', async () => {
         await mount();
@@ -699,10 +734,10 @@ describe('Fenêtre « Opération » : affectations (E-1, LE1)', () => {
         await submit();
         await flush();
 
-        expect(tagLabels('Personnes')).toEqual(['Personne n° 3 (supprimée)']);
+        expect(tagLabels('Personnes')).toEqual(['Personne n° 3 (indisponible)']);
         await add('Personnes', 'Martin Paul');
-        expect(tagLabels('Personnes')).toEqual(['Martin Paul', 'Personne n° 3 (supprimée)']);
-        await remove('Personnes', 'Personne n° 3 (supprimée)');
+        expect(tagLabels('Personnes')).toEqual(['Martin Paul', 'Personne n° 3 (indisponible)']);
+        await remove('Personnes', 'Personne n° 3 (indisponible)');
         api.updateOperation.mockResolvedValue({ ...updated.operations.find((o) => o.id === 101), people: [7], version: 2 });
         await submit();
         expect(api.updateOperation.mock.lastCall[2].people).toEqual([7]);

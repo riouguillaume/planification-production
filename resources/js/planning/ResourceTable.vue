@@ -8,8 +8,9 @@
  *
  * Deux onglets, « Machines » (actif par défaut) et « Ressources humaines » :
  * un seul est dessiné à la fois, une ligne par ressource, y compris sans
- * opération. Les lignes (regroupement, empilement, double affectation) sont
- * calculées par PlanningApp avec resources.js, sur les opérations chargées
+ * opération ; une personne inactive (ADR 0014) seulement si elle en a une sur
+ * la période, avec la mention « inactive ». Les lignes (regroupement,
+ * empilement, double affectation) sont calculées par PlanningApp avec resources.js, sur les opérations chargées
  * qui passent le filtre des OF terminés ; la recherche n'a pas d'effet ici.
  * Les repères de double affectation de la frise couvrent les deux
  * catégories, quel que soit l'onglet affiché.
@@ -21,6 +22,7 @@
 import { computed, nextTick, ref, useId } from 'vue';
 import LineIcon from './LineIcon.vue';
 import ResourceRow from './ResourceRow.vue';
+import { isInactive } from './resources.js';
 
 const props = defineProps({
     people: { type: Array, required: true },
@@ -44,6 +46,11 @@ const tabList = ref(null);
 
 const active = computed(() => TABS.find((tab) => tab.key === activeKey.value));
 const rows = computed(() => (activeKey.value === 'machines' ? props.machines : props.people));
+
+/** Complément du nom : descriptif d'une machine, état d'une personne. */
+function detailOf({ resource }) {
+    return activeKey.value === 'machines' ? (resource.description ?? '') : isInactive(resource) ? 'inactive' : '';
+}
 
 function onKeydown(event) {
     // Raccourcis du navigateur (Alt + flèche gauche : page précédente).
@@ -118,7 +125,7 @@ function onKeydown(event) {
                     v-for="row in rows"
                     :key="row.resource.id"
                     :row="row"
-                    :detail="activeKey === 'machines' ? (row.resource.description ?? '') : ''"
+                    :detail="detailOf(row)"
                     :types-by-id="typesById"
                     :orders-by-id="ordersById"
                     :window-start="windowStart"

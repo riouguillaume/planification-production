@@ -56,7 +56,10 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 - Types d'opérations : ajout, modification, suppression (E15). Nom unique, 50 caractères au plus, y compris face à un type archivé (A3, A6). Couleur choisie dans la palette fermée de 8 couleurs ; plusieurs types peuvent partager une couleur ; pas de limite au nombre de types (E16 bis, A7).
 - Supprimer un type jamais utilisé le supprime réellement ; supprimer un type **utilisé** (référencé par au moins une opération, même d'un OF terminé) l'archive : il n'est plus proposé, le planning existant est conservé ; un type archivé peut être rétabli (E16, A3, QA4, QC30, C-42).
 - Les opérations affichent toujours le nom et la couleur **actuels** de leur type (QA6).
-- Personnes : nom et prénom obligatoires, 100 caractères chacun ; homonymes autorisés ; sans lien avec les comptes (E14 bis, E14 ter, A4, A6, QA11).
+- Personnes : nom et prénom obligatoires, 100 caractères chacun ; homonymes autorisés (E14 ter, A4, A6, QA11).
+- Créer un compte administrateur ou utilisateur crée une personne liée, à son nom ; aucune pour un super administrateur. La saisie manuelle reste possible, sans fusion automatique des doublons (E14 bis révisée, LR1, LR8, ADR 0014).
+- Une personne liée est **inactive** si son compte est désactivé ou super administrateur : fiche et affectations conservées, plus proposée aux nouvelles affectations. Elle redevient active avec une réactivation ou une rétrogradation (LR2 à LR5).
+- Le nom d'une personne liée suit son compte et ne se modifie pas dans le paramétrage ; elle ne se supprime qu'inactive et sans affectation ; l'anonymisation du compte efface aussi son nom (LR6, LR7).
 - Machines : nom unique de 100 caractères, descriptif facultatif de 255 (E14 ter, A4, A6).
 - Unicité insensible à la casse, aux accents et aux espaces de début et de fin (A5, QA12 modifiée). Saisie sur une ligne, sans caractère de contrôle, espaces de début et de fin retirés (QA12).
 - Personnes et machines se suppriment, ne s'archivent pas ; suppression refusée tant qu'elles sont affectées à une opération, même d'un OF terminé (E14 septies, G3 ; vérifiable au lot E).

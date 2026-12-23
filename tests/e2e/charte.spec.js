@@ -203,8 +203,10 @@ test('paramétrage : recherche, nombre d’éléments, tri et actions par icône
         await expect(page.locator('[data-list-count]')).toHaveText(/^2 sur \d+$/);
         await expect(rows.first()).toContainText(`${mark}A`);
 
-        await page.getByRole('button', { name: 'Prénom' }).click();
-        await expect(page.getByRole('columnheader', { name: 'Prénom' })).toHaveAttribute('aria-sort', 'ascending');
+        // Personnes actives ; les inactives ont leur propre tableau (ADR 0014).
+        const active = page.locator('[data-list-table]').first();
+        await active.getByRole('button', { name: 'Prénom' }).click();
+        await expect(active.getByRole('columnheader', { name: 'Prénom' })).toHaveAttribute('aria-sort', 'ascending');
         await expect(rows.first()).toContainText('Élodie');
 
         await expect(rows.first().getByRole('link', { name: `Modifier ${mark}B Élodie` })).toBeVisible();

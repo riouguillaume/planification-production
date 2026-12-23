@@ -82,9 +82,9 @@ class PlanningWindowTest extends TestCase
                 ],
                 // Toutes les ressources, affectées ou non, triées (lot E, § 2).
                 'people' => [
-                    ['id' => $idle->id, 'last_name' => 'Bernard', 'first_name' => 'Luc'],
-                    ['id' => $durand->id, 'last_name' => 'Durand', 'first_name' => 'Zoé'],
-                    ['id' => $martin->id, 'last_name' => 'Martin', 'first_name' => 'Claire'],
+                    ['id' => $idle->id, 'last_name' => 'Bernard', 'first_name' => 'Luc', 'active' => true],
+                    ['id' => $durand->id, 'last_name' => 'Durand', 'first_name' => 'Zoé', 'active' => true],
+                    ['id' => $martin->id, 'last_name' => 'Martin', 'first_name' => 'Claire', 'active' => true],
                 ],
                 'machines' => [
                     ['id' => $press->id, 'name' => 'Presse', 'description' => null],

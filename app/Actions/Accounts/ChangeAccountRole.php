@@ -21,6 +21,7 @@ class ChangeAccountRole
 {
     public function __construct(
         private readonly EnsureSuperAdminQuorum $ensureQuorum,
+        private readonly EnsureLinkedPerson $ensurePerson,
         private readonly AuditLogger $logger,
     ) {}
 
@@ -44,6 +45,9 @@ class ChangeAccountRole
                 'from' => $previous->value,
                 'to' => $role->value,
             ]);
+
+            // Rétrogradation d'un compte qui n'a jamais eu de personne liée.
+            ($this->ensurePerson)($account, $actor);
         }, attempts: 3);
     }
 }

@@ -60,8 +60,10 @@ class E2eSeeder extends Seeder
         $user->forceFill([
             'last_name' => 'Navigateur',
             'first_name' => 'Test',
-            // Administrateur : le menu « Administration » est vérifié au navigateur.
-            'role' => Role::Admin,
+            // Le menu « Administration » est vérifié au navigateur. Super
+            // administrateur : sans personne liée active (ADR 0014), le tableau
+            // des ressources reste masqué tant qu'un test n'en crée pas.
+            'role' => Role::SuperAdmin,
             'password' => Hash::make($password),
             'activated_at' => now(),
             'deactivated_at' => null,

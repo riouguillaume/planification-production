@@ -22,6 +22,7 @@ class CreateAccount
 {
     public function __construct(
         private readonly SendActivationLink $sendActivationLink,
+        private readonly EnsureLinkedPerson $ensurePerson,
         private readonly AuditLogger $logger,
     ) {}
 
@@ -40,6 +41,8 @@ class CreateAccount
                 $account->forceFill(['role' => $role])->save();
 
                 $this->logger->record(AuditEvent::UserCreated, $actor, $account, ['role' => $role->value]);
+
+                ($this->ensurePerson)($account, $actor);
 
                 ($this->sendActivationLink)($account);
 
