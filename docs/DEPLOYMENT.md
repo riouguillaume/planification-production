@@ -1,6 +1,6 @@
 # Déploiement
 
-**Statut : procédure à définir (agent `devops-ovh`). Liste de contrôle de production issue de l'audit de sécurité du 2026-12-21 ci-dessous.**
+**Statut : mode d'emploi rédigé le 2026-12-22, jamais exécuté : `HOSTING_OVH.md`, section « Déploiement en production »** (préparation, dépôt, migrations, recette, sauvegardes, retour arrière). Ce fichier garde les règles et la liste de contrôle issue de l'audit de sécurité du 2026-12-21.
 
 ## Règles
 
@@ -21,8 +21,6 @@
 
 ## À documenter ici
 
-- Environnements et leurs adresses
-- Procédure de déploiement pas à pas (sans SSH : build et `vendor/` préparés en local, migrations)
-- Procédure de retour arrière
-- Sauvegarde et restauration (fichiers et base)
-- Journalisation en production
+- Résultat du premier déploiement et des mesures sur OVH
+- Environnement de recette éventuel
+- Surveillance des journaux en production
