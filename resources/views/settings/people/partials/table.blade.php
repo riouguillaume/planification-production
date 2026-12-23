@@ -23,6 +23,9 @@
                         @if ($person->isLinked())
                             <span class="text-sm text-texte-discret">Liée à un compte</span>
                         @endif
+                        @if ($mergeable && ! $person->isLinked())
+                            <a href="{{ route('settings.people.merge', $person) }}" class="bouton bouton-secondaire bouton-icone" title="Fusionner {{ $person->fullName() }}"><x-icone nom="fusion" /><span class="sr-only">Fusionner {{ $person->fullName() }}</span></a>
+                        @endif
                         @unless ($person->isLinked() && $person->isActive())
                             @include('settings.partials.row-actions', [
                                 'element' => $person->fullName(),

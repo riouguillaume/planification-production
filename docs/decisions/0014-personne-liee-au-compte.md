@@ -1,7 +1,7 @@
 # 0014 — Ressource humaine liée au compte, état « inactive » déduit
 
 - Date : 2026-12-23
-- Statut : Acceptée par l'utilisateur le 2026-12-23
+- Statut : Acceptée par l'utilisateur le 2026-12-23 ; section « Doublons » révisée le même jour à sa demande
 
 ## Contexte
 
@@ -47,12 +47,20 @@ Une personne inactive n'est plus proposée et le serveur refuse de l'ajouter à 
 
 ## Doublons
 
-**Aucune fusion ni détection automatique** : deux personnes de même nom peuvent être deux salariés différents (homonymes autorisés, A4). Si une personne avait déjà été saisie à la main, elle coexiste avec la personne liée. Pour résoudre le doublon :
+Section révisée le 2026-12-23, après recette : une personne saisie à la main avec deux opérations avait été doublée par la création de son compte, et sa fiche ne pouvait plus être supprimée.
 
-1. dans le planning, remplacer la fiche manuelle par la personne liée sur chaque opération ;
-2. supprimer la fiche manuelle dans le paramétrage : le refus indique le nombre d'opérations restantes.
+**Rien n'est lié ni fusionné automatiquement** : deux personnes de même nom peuvent être deux salariés différents (homonymes autorisés, A4). L'utilisateur décide, à deux moments.
 
-La personne liée se reconnaît à la mention « Liée à un compte » du paramétrage. Dans la fenêtre « Opération », rien ne distingue deux homonymes : renommer d'abord la fiche manuelle, par exemple « Martin (ancienne fiche) ».
+- **Prévention, à la création du compte** : si une personne sans compte porte le même nom et le même prénom, le formulaire revient avec un choix, lier le compte à cette personne (par défaut) ou en créer une nouvelle. La personne est relue sous verrou à l'enregistrement.
+- **Fusion, dans le paramétrage** : les opérations de la fiche manuelle sont réaffectées à la personne liée, puis la fiche est supprimée, dans une même transaction. Aucune opération n'est supprimée. La version de chaque opération réaffectée augmente, pour qu'une fenêtre « Opération » déjà ouverte ne réenregistre pas l'ancienne fiche.
+
+Points à connaître :
+
+- la fusion est définitive : revenir en arrière demande de réaffecter les opérations à la main, et le journal n'en garde que le nombre, pas la liste (il ne dit jamais qui est affecté à quoi, LE6) ;
+- elle est ouverte à tous les rôles, comme la suppression d'une personne et l'affectation (A9) ;
+- elle peut produire une double affectation si les deux fiches étaient planifiées en même temps ; le planning la signale comme les autres ;
+- le journal garde une entrée par fusion (`person.merged` : numéros des deux personnes et nombre d'opérations), pas une par opération ; une liaison y est inscrite sous `person.linked` ;
+- la rétrogradation d'un super administrateur, la réactivation d'un compte sans personne et la reprise de l'existant ne posent pas la question : elles peuvent encore créer un doublon, à résoudre par la fusion.
 
 ## Reprise de l'existant
 

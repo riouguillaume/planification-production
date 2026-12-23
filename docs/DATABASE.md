@@ -266,7 +266,7 @@ Vérifié en lecture seule sur MySQL 8.3.0 local, collation `utf8mb4_unicode_ci`
 
 ### Journal du paramétrage
 
-Aucune modification de `audit_logs`. Codes prévus : `operation_type.created`, `.updated`, `.deleted`, `.restored` (lot A), `operation_type.archived` (avancé au lot C, QC30) ; `person.created`, `.updated`, `.deleted` ; `machine.created`, `.updated`, `.deleted`. `target_user_id` nul ; `metadata` à plat : `id`, `label`, et pour une modification `<champ>.old` / `<champ>.new` des seuls champs modifiés. Filtre de la page Journal par `event` servi par l'index existant `(event, created_at)`. Purge à 12 mois : la purge existante (`AuditLog::prunable`, sans filtre d'événement) couvre ces entrées.
+Aucune modification de `audit_logs`. Codes prévus : `operation_type.created`, `.updated`, `.deleted`, `.restored` (lot A), `operation_type.archived` (avancé au lot C, QC30) ; `person.created`, `.updated`, `.deleted`, `.linked`, `.merged` (ADR 0014 ; fusion : `merged_into`, `moved_operations`) ; `machine.created`, `.updated`, `.deleted`. `target_user_id` nul ; `metadata` à plat : `id`, `label`, et pour une modification `<champ>.old` / `<champ>.new` des seuls champs modifiés. Filtre de la page Journal par `event` servi par l'index existant `(event, created_at)`. Purge à 12 mois : la purge existante (`AuditLog::prunable`, sans filtre d'événement) couvre ces entrées.
 
 ### Migrations écrites (lot A)
 

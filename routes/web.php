@@ -28,6 +28,7 @@ use App\Http\Controllers\Settings\MachineController;
 use App\Http\Controllers\Settings\OperationTypeController;
 use App\Http\Controllers\Settings\OperationTypeRestorationController;
 use App\Http\Controllers\Settings\PersonController;
+use App\Http\Controllers\Settings\PersonMergeController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -176,9 +177,17 @@ Route::middleware('auth')->group(function () {
             ->missing($missingOperationType)
             ->name('operation-types.restore');
 
+        $missingPerson = fn (Request $request) => SettingsItemMissing::missingResponse($request, 'settings.people.index');
+
         Route::resource('people', PersonController::class)
             ->except('show')
-            ->missing(fn (Request $request) => SettingsItemMissing::missingResponse($request, 'settings.people.index'));
+            ->missing($missingPerson);
+        Route::get('/people/{person}/merge', [PersonMergeController::class, 'create'])
+            ->missing($missingPerson)
+            ->name('people.merge');
+        Route::post('/people/{person}/merge', [PersonMergeController::class, 'store'])
+            ->missing($missingPerson)
+            ->name('people.merge.store');
 
         Route::resource('machines', MachineController::class)
             ->except('show')

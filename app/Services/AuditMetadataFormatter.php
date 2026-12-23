@@ -36,6 +36,8 @@ class AuditMetadataFormatter
         'fields' => 'Champs modifiés',
         'remembered' => 'Session prolongée',
         'deleted_operations' => 'Opérations supprimées',
+        'merged_into' => 'Fusionnée dans',
+        'moved_operations' => 'Opérations réaffectées',
         'created' => 'OF créés',
         'updated' => 'OF mis à jour',
         'unchanged' => 'OF inchangés',

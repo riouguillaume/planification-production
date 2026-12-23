@@ -26,6 +26,11 @@ class LinkedPersonProtected extends RuntimeException implements ShouldntReport
         return new self('Cette personne est liée à un compte actif : elle ne peut pas être supprimée.');
     }
 
+    public static function merge(): self
+    {
+        return new self('Cette personne est liée à un compte : seule une fiche saisie à la main peut être fusionnée.');
+    }
+
     public function render(Request $request): JsonResponse|RedirectResponse
     {
         if ($request->expectsJson()) {

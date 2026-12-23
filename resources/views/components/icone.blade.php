@@ -28,6 +28,7 @@
         'ordinateur' => '<rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8.5 20h7M12 16v4" />',
         'crayon' => '<path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 3 0l.5.5a2 2 0 0 1 0 3L8.5 19z" /><path d="m14.5 6 3.5 3.5" />',
         'corbeille' => '<path d="M4 6.5h16M9 6.5V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 6.5l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M10 10.5v6M14 10.5v6" />',
+        'fusion' => '<path d="M6 3.5v4a4.5 4.5 0 0 0 4.5 4.5h3A4.5 4.5 0 0 0 18 7.5v-4M12 12v8.5M8.5 17l3.5 3.5 3.5-3.5" />',
         'retablir' => '<path d="M4 4.5v5h5" /><path d="M4.5 9.5A8 8 0 1 1 4 13.5" />',
         'recherche' => '<circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" />',
         'plus' => '<path d="M12 5v14M5 12h14" />',

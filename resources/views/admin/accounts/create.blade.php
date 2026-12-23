@@ -18,6 +18,10 @@
                 @endforeach
             </x-form.select>
 
+            @if ($homonyms->isNotEmpty())
+                @include('admin.accounts.partials.person-choice')
+            @endif
+
             <div class="flex flex-wrap items-center gap-4">
                 <button type="submit" class="bouton bouton-principal">Créer le compte</button>
                 <a href="{{ route('admin.accounts.index') }}" class="lien">Annuler</a>

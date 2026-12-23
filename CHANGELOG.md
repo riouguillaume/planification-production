@@ -7,6 +7,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 ### Ajouté
 
 - Ressource humaine créée automatiquement avec chaque compte administrateur ou utilisateur, et inactive quand le compte est désactivé ou super administrateur ; reprise des comptes existants (ADR 0014).
+- Doublons de ressources humaines : la création d'un compte propose de lier la personne du même nom déjà saisie, et une action « Fusionner » réaffecte les opérations d'une fiche manuelle à la personne liée avant de la supprimer.
 - Envoi des e-mails par Microsoft Graph (mailer `microsoft-graph`), à la place du SMTP Microsoft 365 (ADR 0013).
 - Socle documentaire du projet (`CLAUDE.md`, `docs/`).
 - Agents spécialisés Claude Code (`.claude/agents/`).

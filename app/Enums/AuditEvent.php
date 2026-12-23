@@ -60,6 +60,10 @@ enum AuditEvent: string
     case PersonCreated = 'person.created';
     case PersonUpdated = 'person.updated';
     case PersonDeleted = 'person.deleted';
+    // Doublons (LR9, LR10, ADR 0014). metadata : id, label ; pour une fusion,
+    // merged_into (« Personne n° X ») et moved_operations.
+    case PersonLinked = 'person.linked';
+    case PersonMerged = 'person.merged';
     case MachineCreated = 'machine.created';
     case MachineUpdated = 'machine.updated';
     case MachineDeleted = 'machine.deleted';
@@ -119,6 +123,8 @@ enum AuditEvent: string
             self::PersonCreated => 'Personne créée',
             self::PersonUpdated => 'Personne modifiée',
             self::PersonDeleted => 'Personne supprimée',
+            self::PersonLinked => 'Personne liée à un compte',
+            self::PersonMerged => 'Personne fusionnée',
             self::MachineCreated => 'Machine créée',
             self::MachineUpdated => 'Machine modifiée',
             self::MachineDeleted => 'Machine supprimée',

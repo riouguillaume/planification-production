@@ -30,7 +30,12 @@ class PersonController extends Controller
             ->get()
             ->partition(fn (Person $person): bool => $person->isActive());
 
-        return view('settings.people.index', ['activePeople' => $active, 'inactivePeople' => $inactive]);
+        return view('settings.people.index', [
+            'activePeople' => $active,
+            'inactivePeople' => $inactive,
+            // Fusion possible seulement vers une personne liée active (LR10).
+            'mergeable' => $active->contains(fn (Person $person): bool => $person->isLinked()),
+        ]);
     }
 
     public function create(): View

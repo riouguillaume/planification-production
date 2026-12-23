@@ -23,7 +23,7 @@ use Tests\TestCase;
 /**
  * Ressource humaine liée à un compte (spécification 002, E14 bis révisée et
  * section 19 ; ADR 0014) : critères RH-1 à RH-9. La reprise (RH-10) est
- * vérifiée par LinkedPersonBackfillTest.
+ * vérifiée par LinkedPersonBackfillTest, les doublons par DuplicatePersonTest.
  */
 class LinkedPersonTest extends TestCase
 {
@@ -288,20 +288,6 @@ class LinkedPersonTest extends TestCase
         $this->assertFalse($person->fresh()->isActive());
         $this->assertDatabaseCount('operation_person', 1);
         $this->assertSame('Martin Claire', $homonym->fresh()->fullName());
-    }
-
-    /**
-     * Doublon : aucune fusion avec une personne déjà saisie à la main.
-     */
-    public function test_a_manual_homonym_is_neither_merged_nor_modified(): void
-    {
-        $manual = Person::factory()->create(['last_name' => 'Martin', 'first_name' => 'Claire']);
-
-        $account = $this->createAccount(Role::User);
-
-        $this->assertDatabaseCount('people', 2);
-        $this->assertNull($manual->fresh()->user_id);
-        $this->assertNotSame($manual->id, $account->person->id);
     }
 
     /**
