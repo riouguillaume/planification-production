@@ -12,6 +12,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>@yield('title') — {{ config('app.name') }}</title>
+    @include('layouts.partials.favicon')
     {{-- Feuille externe (public/css/erreurs.css) : la politique de sécurité
          du contenu interdit les styles en ligne. --}}
     <link rel="stylesheet" href="{{ asset('css/erreurs.css') }}">

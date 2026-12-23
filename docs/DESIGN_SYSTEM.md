@@ -168,6 +168,7 @@ Mise en œuvre : composants `resources/js/planning/*.vue`, styles `resources/css
 - Fichier relevé sur le site : `https://damsteel.fr/wp-content/uploads/2026/07/DAMSTEEL-logo-01.png` (1024 × 393 px).
 - Copié dans le projet le 2026-12-21 : `public/images/damsteel-logo.png` (PNG 1182 × 454 px, 27 Ko ; dimensions réelles du fichier téléchargé). Placé dans `public/` plutôt que `resources/images/` : image statique servie telle quelle, sans passage par Vite. Aucun lien direct vers le site.
 - Image de la page de connexion : `public/images/login-atelier.jpg` (JPEG 1254 × 1254 px, 218 Ko), fournie par l'utilisateur le 2026-12-22, servie par l'application.
+- Icône du site (2026-12-23) : `public/favicon.svg`, `public/favicon.ico` (16, 32 et 48 px) et `public/apple-touch-icon.png` (180 px, fond `anthracite`). Symbole du logo (flamme et « D »), vectorisé à partir du PNG, sans ses filets décoratifs, invisibles à cette taille. Balises dans `layouts/partials/favicon.blade.php`. À remplacer si un logo vectoriel officiel est fourni.
 - Une version vectorielle (SVG) et une version pour fond clair sont à demander si elles existent.
 
 ## 7. Couleurs des opérations dans la frise

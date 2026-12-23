@@ -110,6 +110,25 @@ class LayoutRenderingTest extends TestCase
             ->assertSeeInOrder(['aria-current="page"', 'Sécurité du compte'], false);
     }
 
+    /**
+     * Icône du site sur les trois gabarits ; fichiers présents et non vides.
+     */
+    public function test_every_layout_declares_the_site_icons(): void
+    {
+        $pages = [
+            $this->get(route('login'))->assertOk(),
+            $this->get('/adresse-inexistante')->assertNotFound(),
+            $this->actingAs($this->accountWithRole(Role::User))->get(route('account.security'))->assertOk(),
+        ];
+
+        foreach (['favicon.ico' => "\x00\x00\x01\x00\x03\x00", 'favicon.svg' => '<svg', 'apple-touch-icon.png' => "\x89PNG"] as $file => $signature) {
+            $this->assertStringStartsWith($signature, (string) file_get_contents(public_path($file)));
+            foreach ($pages as $page) {
+                $page->assertSee('href="'.asset($file).'"', false);
+            }
+        }
+    }
+
     public function test_destructive_account_actions_ask_for_confirmation(): void
     {
         $superAdmin = $this->accountWithRole(Role::SuperAdmin);
