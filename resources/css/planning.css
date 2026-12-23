@@ -572,6 +572,66 @@
         max-height: max-content;
     }
 
+    /*
+     * Hauteur choisie avec la poignée (D-22) : le tableau la prend, la zone
+     * des OF occupe le reste, toujours limitée à 10 lignes.
+     */
+    .planning-zone--orders:has(+ .planning-splitter.is-set) {
+        flex: 1 1 0;
+    }
+
+    .planning-splitter.is-set + .planning-zone--resources {
+        flex: 0 1 var(--planning-resources-height);
+        max-height: none;
+    }
+
+    /* Poignée de hauteur entre la zone des OF et le tableau des ressources. */
+    .planning-splitter {
+        position: relative;
+        flex: none;
+        height: 0.5rem;
+        border-top: 1px solid var(--color-bordure);
+        background-color: var(--color-fond-alt);
+        cursor: row-resize;
+        touch-action: none;
+        user-select: none;
+    }
+
+    /* Repère de prise, au milieu. */
+    .planning-splitter::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 1.5rem;
+        height: 2px;
+        transform: translate(-50%, -50%);
+        border-radius: var(--radius-fin);
+        background-color: var(--color-texte-discret);
+    }
+
+    .planning-splitter:hover,
+    .planning-splitter.is-dragging {
+        background-color: var(--color-marque);
+    }
+
+    .planning-splitter:hover::after,
+    .planning-splitter.is-dragging::after {
+        background-color: var(--color-encre);
+    }
+
+    /* Contour vers l'intérieur : le cadre rognerait l'extérieur. */
+    .planning-splitter:focus-visible {
+        outline-offset: -2px;
+    }
+
+    /* Plus facile à saisir au doigt. */
+    @media (pointer: coarse) {
+        .planning-splitter {
+            height: 1rem;
+        }
+    }
+
     .planning-scroll,
     .planning-scroll-resources {
         flex: 0 1 auto;

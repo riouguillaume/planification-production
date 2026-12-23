@@ -2,7 +2,7 @@
 /*
  * Poignée entre la colonne des OF et la timeline (D-21) : on la tire (souris,
  * doigt) ou on la déplace au clavier (flèches ; Début et Fin pour les bornes).
- * Échap annule un glissement en cours.
+ * Échap annule un glissement en cours (useResizeHandle.js).
  *
  * La largeur est posée en variable CSS sur la racine de la frise, sans passer
  * par PlanningApp : les lignes ne sont pas recalculées pendant le geste. Le
@@ -10,7 +10,8 @@
  * sans modifier ce choix.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { clampWidth, parseWidth, widthLimits } from './columnWidth.js';
+import { clampSize, parseSize, widthLimits } from './frameSizes.js';
+import { useResizeHandle } from './useResizeHandle.js';
 import { readPreference, writePreference } from './userPreferences.js';
 
 const props = defineProps({
@@ -23,14 +24,25 @@ const PREFERENCE = 'order-column-width';
 const VARIABLE = '--planning-order-width';
 const FALLBACK_REM = 15;
 
-const chosen = ref(parseWidth(readPreference(PREFERENCE, props.userId)));
+const chosen = ref(parseSize(readPreference(PREFERENCE, props.userId)));
 const rem = ref(16);
 const defaultWidth = ref(FALLBACK_REM * rem.value);
 const frameWidth = ref(Infinity);
-const drag = ref(null);
 
 const limits = computed(() => widthLimits(rem.value, defaultWidth.value, frameWidth.value));
-const width = computed(() => clampWidth(chosen.value ?? defaultWidth.value, limits.value));
+const width = computed(() => clampSize(chosen.value ?? defaultWidth.value, limits.value));
+
+const { drag, onPointerDown, onPointerMove, onPointerUp, cancelDrag, onKeydown } = useResizeHandle({
+    chosen,
+    size: width,
+    limits,
+    step: rem,
+    coordinate: 'clientX',
+    sign: 1,
+    less: 'ArrowLeft',
+    more: 'ArrowRight',
+    save: () => writePreference(PREFERENCE, props.userId, chosen.value),
+});
 
 let observer = null;
 
@@ -65,64 +77,6 @@ onMounted(() => {
         { immediate: true },
     );
 });
-
-function save() {
-    writePreference(PREFERENCE, props.userId, chosen.value);
-}
-
-function onPointerDown(event) {
-    if (event.button !== 0 || drag.value) {
-        return;
-    }
-
-    event.preventDefault();
-    event.currentTarget.focus({ preventScroll: true });
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    drag.value = { pointerId: event.pointerId, x: event.clientX, width: width.value, previous: chosen.value };
-}
-
-function onPointerMove(event) {
-    if (drag.value?.pointerId === event.pointerId) {
-        chosen.value = clampWidth(drag.value.width + event.clientX - drag.value.x, limits.value);
-    }
-}
-
-function onPointerUp(event) {
-    if (drag.value?.pointerId === event.pointerId) {
-        drag.value = null;
-        save();
-    }
-}
-
-function cancelDrag() {
-    if (drag.value) {
-        chosen.value = drag.value.previous;
-        drag.value = null;
-    }
-}
-
-function onKeydown(event) {
-    if (event.key === 'Escape') {
-        cancelDrag();
-
-        return;
-    }
-
-    const next = {
-        ArrowLeft: width.value - rem.value,
-        ArrowRight: width.value + rem.value,
-        Home: limits.value.min,
-        End: limits.value.max,
-    }[event.key];
-
-    if (next === undefined || drag.value || event.ctrlKey || event.altKey || event.metaKey) {
-        return;
-    }
-
-    event.preventDefault();
-    chosen.value = clampWidth(next, limits.value);
-    save();
-}
 
 onBeforeUnmount(() => observer?.disconnect());
 </script>

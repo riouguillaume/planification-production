@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, nextTick } from 'vue';
 import ColumnResizer from '../../resources/js/planning/ColumnResizer.vue';
-import { clampWidth, parseWidth, widthLimits } from '../../resources/js/planning/columnWidth.js';
+import { clampSize, parseSize, widthLimits } from '../../resources/js/planning/frameSizes.js';
 
 /* Largeur de la colonne des OF (D-21). jsdom : 16 px de texte, cadre sans largeur. */
 const KEY = 'planning.order-column-width.7';
@@ -54,14 +54,14 @@ describe('bornes', () => {
         expect(widthLimits(16, 240, Infinity)).toEqual({ min: 208, max: 640 });
         expect(widthLimits(16, 240, 1000)).toEqual({ min: 208, max: 500 });
         expect(widthLimits(16, 240, 360)).toEqual({ min: 208, max: 240 });
-        expect(clampWidth(100, { min: 208, max: 640 })).toBe(208);
-        expect(clampWidth(300.4, { min: 208, max: 640 })).toBe(300);
-        expect(clampWidth(900, { min: 208, max: 640 })).toBe(640);
+        expect(clampSize(100, { min: 208, max: 640 })).toBe(208);
+        expect(clampSize(300.4, { min: 208, max: 640 })).toBe(300);
+        expect(clampSize(900, { min: 208, max: 640 })).toBe(640);
     });
 
     it('valeur mémorisée illisible ignorée', () => {
-        expect(parseWidth('320')).toBe(320);
-        [null, '', 'large', '-5', 'Infinity'].forEach((value) => expect(parseWidth(value)).toBeNull());
+        expect(parseSize('320')).toBe(320);
+        [null, '', 'large', '-5', 'Infinity'].forEach((value) => expect(parseSize(value)).toBeNull());
     });
 });
 

@@ -12,6 +12,7 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 - [ ] **Recette : tri personnel depuis l'en-tête « OF », conservé au rechargement** (D-20)
 - [ ] **Recette : vues jour, semaine et mois** (section 17 de `002-planification.md`, `003-recette.md` B4), dont les choix par défaut : mois civil exact, vue « Mois » à la première ouverture
 - [ ] **Recette : largeur de la colonne des OF** (D-21)
+- [ ] **Recette : hauteur du tableau des ressources** (D-22)
 - [ ] **Recette : commentaire d'une opération** (section 16 de `002-planification.md`, `003-recette.md` B5)
 - [ ] Refaire la mesure C-43 : la fenêtre a changé (mois civil, jusqu'à 62 demi-journées, 2026-12-22) ; le jeu de volume couvre quatre semaines à partir de la semaine en cours, donc se placer sur un mois qui les contient
 - [ ] Essais sur tablette réelle : décider comment y accéder, le site local étant réservé au poste (`Require local`)

@@ -73,6 +73,7 @@ import GestureTip from './GestureTip.vue';
 import ResourceTable from './ResourceTable.vue';
 import ScrollRail from './ScrollRail.vue';
 import ColumnResizer from './ColumnResizer.vue';
+import ResourceResizer from './ResourceResizer.vue';
 
 const props = defineProps({
     windowUrl: { type: String, required: true },
@@ -879,6 +880,9 @@ onMounted(() => {
                     <ScrollRail :target="scroller" header-selector=".planning-scale" />
                     <ColumnResizer :target="root" :user-id="userId" />
                 </div>
+
+                <!-- Poignée de hauteur, directement entre les deux zones (D-22). -->
+                <ResourceResizer v-if="hasResources" :user-id="userId" />
 
                 <!-- Tableau des ressources : défilement vertical propre, horizontal commun. -->
                 <div v-if="hasResources" class="planning-zone planning-zone--resources">

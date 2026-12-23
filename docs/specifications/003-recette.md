@@ -144,6 +144,8 @@ Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peu
 | B4-3 | Tirer au plus large, puis au plus étroit | La colonne s'arrête à la moitié de la frise au plus, et à une largeur minimale | D-21 | |
 | B4-4 | Recharger la page (F5) | Largeur conservée | D-21 | |
 | B4-5 | Au clavier : Tab jusqu'à la poignée, flèches gauche et droite | Largeur modifiée pas à pas ; contour de focus visible | D-21 | |
+| B4-6 | Tirer vers le haut, puis vers le bas, la poignée entre les OF et le tableau des ressources (au moins une ressource paramétrée) | Tableau plus ou moins haut ; moins d'OF affichés, ascenseur actif ; ni la frise ni le tableau ne disparaît | D-22 | |
+| B4-7 | Recharger la page (F5), puis Tab jusqu'à cette poignée, flèches haut et bas | Hauteur conservée, puis modifiée pas à pas ; contour de focus visible | D-22 | |
 
 ### B5. Commentaire d'une opération
 

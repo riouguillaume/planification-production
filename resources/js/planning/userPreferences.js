@@ -4,8 +4,8 @@
  * Rien n'est envoyé au serveur. Stockage indisponible (navigation privée,
  * stratégie du poste) : la préférence vaut jusqu'au rechargement.
  *
- * Préférences : `order-sort` (D-20), `order-column-width` (D-21), `view`
- * (section 17). La valeur relue est contrôlée par l'appelant.
+ * Préférences : `order-sort` (D-20), `order-column-width` (D-21),
+ * `resources-height` (D-22), `view` (section 17). La valeur relue est contrôlée par l'appelant.
  */
 const keyFor = (name, userId) => `planning.${name}.${userId}`;
 
