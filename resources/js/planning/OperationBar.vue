@@ -28,12 +28,18 @@
  * l'info-bulle, simple mention dans le texte accessible, pour que le nom de
  * la barre reste court (l'info-bulle le complète comme description).
  *
+ * Personnes affectées (LI1 à LI3) : initiales de la première, puis « +N »
+ * pour les autres. Masquées par le CSS sur une barre courte, où le nom du
+ * type garde la place ; noms complets dans l'info-bulle, nombre dans le
+ * texte accessible.
+ *
  * Position : variables CSS posées par :style en objet, que Vue applique par
  * le CSSOM (style.setProperty) et non par un attribut style : compatible
  * avec la CSP style-src 'self' (ADR 0008, 0009).
  */
 import { computed, ref } from 'vue';
 import { periodLabel } from './time.js';
+import { assignedPeople, personInitials, personLabel } from './resources.js';
 import DoubleAssignmentMark from './DoubleAssignmentMark.vue';
 
 const props = defineProps({
@@ -46,6 +52,8 @@ const props = defineProps({
     busy: { type: Boolean, default: false },
     preview: { type: Object, default: null },
     conflict: { type: String, default: '' },
+    // Personnes du paramétrage, Map(id → personne), dans l'ordre du serveur.
+    peopleById: { type: Map, default: () => new Map() },
 });
 
 const emit = defineEmits(['gesture', 'open', 'remove']);
@@ -89,7 +97,35 @@ const description = computed(() => {
 });
 
 const comment = computed(() => props.bar.operation.comment ?? '');
-const title = computed(() => (comment.value ? `${description.value}\nCommentaire : ${comment.value}` : description.value));
+const people = computed(() => assignedPeople(props.bar.operation.people, props.peopleById));
+
+const peopleMark = computed(() => {
+    const [first, ...others] = people.value;
+
+    if (!first) {
+        return '';
+    }
+
+    return others.length ? `${personInitials(first)} +${others.length}` : personInitials(first);
+});
+
+const peopleCount = computed(() =>
+    people.value.length > 1 ? `${people.value.length} personnes affectées` : '1 personne affectée',
+);
+
+const title = computed(() => {
+    const lines = [description.value];
+
+    if (people.value.length) {
+        lines.push(`${people.value.length > 1 ? 'Personnes' : 'Personne'} : ${people.value.map(personLabel).join(', ')}`);
+    }
+
+    if (comment.value) {
+        lines.push(`Commentaire : ${comment.value}`);
+    }
+
+    return lines.join('\n');
+});
 
 const position = computed(() => ({
     '--start': shown.value.start - props.windowStart,
@@ -140,6 +176,7 @@ function onKeydown(event) {
                 'is-previewing': preview !== null,
                 'is-out-of-view': shown.end <= shown.start,
                 'has-conflict': conflict !== '',
+                'has-comment': comment !== '',
             },
         ]"
         :style="position"
@@ -161,7 +198,8 @@ function onKeydown(event) {
         <span v-if="shown.continuesBefore" class="planning-bar__marker" aria-hidden="true">◀</span>
         <DoubleAssignmentMark v-if="conflict" :label="conflict" :announce="false" />
         <span class="planning-bar__name" aria-hidden="true">{{ name }}</span>
-        <span class="sr-only">{{ description }}<template v-if="comment">, avec un commentaire</template></span>
+        <span v-if="peopleMark" class="planning-bar__people" data-people-mark aria-hidden="true">{{ peopleMark }}</span>
+        <span class="sr-only">{{ description }}<template v-if="peopleMark">, {{ peopleCount }}</template><template v-if="comment">, avec un commentaire</template></span>
         <span v-if="comment" class="planning-bar__comment" data-comment-mark aria-hidden="true"></span>
         <span v-if="shown.continuesAfter" class="planning-bar__marker" aria-hidden="true">▶</span>
         <span

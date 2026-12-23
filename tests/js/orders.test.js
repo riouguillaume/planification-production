@@ -467,6 +467,11 @@ describe('Client et délai (003, lot 1)', () => {
         const title = row('OF-2').querySelector('.planning-row__text').title;
         expect(title).toContain('Client : Client A');
         expect(title).toContain('Délai : 15/01/2027');
+        // Client sous le numéro et la description (LI4) ; pas de ligne vide sans client.
+        const parts = [...row('OF-2').querySelector('.planning-row__text').children].map((element) => element.className);
+        expect(parts.at(-1)).toBe('planning-row__customer');
+        expect(row('OF-2').querySelector('.planning-row__customer').textContent).toBe('Client A');
+        expect(row('of-3').querySelector('.planning-row__customer')).toBeNull();
         expect(row('of-3').querySelector('time')).toBeNull();
         expect(row('of-3').querySelector('.planning-row__text').title).not.toContain('Client');
     });

@@ -21,6 +21,32 @@ export function personLabel(person) {
     return `${person.last_name} ${person.first_name}`.trim();
 }
 
+/** Initiales d'une personne, prénom puis nom, comme dans le menu du compte (LI1). */
+export function personInitials(person) {
+    return [person.first_name, person.last_name]
+        .map((part) => [...(part ?? '').trim()][0] ?? '')
+        .join('')
+        .toLocaleUpperCase('fr');
+}
+
+/**
+ * Personnes affectées à une opération, dans l'ordre des listes du serveur
+ * (`peopleById` conserve cet ordre). Un identifiant inconnu est ignoré.
+ * @param {number[]|undefined} ids
+ * @param {Map<number, object>} peopleById
+ */
+export function assignedPeople(ids, peopleById) {
+    if (!ids?.length) {
+        return [];
+    }
+
+    const wanted = new Set(ids);
+
+    return ids.length === 1
+        ? [peopleById.get(ids[0])].filter(Boolean)
+        : [...peopleById.values()].filter((person) => wanted.has(person.id));
+}
+
 /** Libellé d'une machine : son nom (le descriptif est un complément). */
 export function machineLabel(machine) {
     return machine.name;

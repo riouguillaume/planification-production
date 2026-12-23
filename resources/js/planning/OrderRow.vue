@@ -1,8 +1,8 @@
 <script setup>
 /*
  * Ligne d'un OF : colonne fixe à gauche (numéro, délai court, description
- * tronquée, info-bulle complète avec le client (003, Q7), mention
- * « Terminé », menu d'actions) et piste des barres empilées (C-9). Un OF sans opération dans la fenêtre est une ligne vide
+ * et client tronqués (LI4), info-bulle complète, mention « Terminé », menu
+ * d'actions) et piste des barres empilées (C-9). Un OF sans opération dans la fenêtre est une ligne vide
  * (C-12).
  *
  * Actions (C.2, LC3, QC18) : Modifier, Marquer terminé ou Rouvrir,
@@ -12,7 +12,7 @@
  * du menu avant l'émission : le parent le retrouve comme élément d'origine.
  * Comportement du menu (clavier, clic extérieur) : useDisclosureMenu.js.
  *
- * Libellé (numéro, délai, description) : bouton qui ouvre la fenêtre de
+ * Libellé (numéro, délai, description, client) : bouton qui ouvre la fenêtre de
  * l'OF, comme « Modifier… » (demande de l'utilisateur, 2026-12-22).
  *
  * Ordre manuel (C.3, LC4, C-21, C-22) : poignée de glisser (Pointer Events,
@@ -71,6 +71,8 @@ const props = defineProps({
     dropTarget: { type: Object, default: null },
     // Lot E : ressources en double affectation par opération, Map(id → libellés).
     conflicts: { type: Map, default: () => new Map() },
+    // Personnes du paramétrage, pour les initiales des barres (LI1).
+    peopleById: { type: Map, default: () => new Map() },
 });
 
 const emit = defineEmits([
@@ -226,7 +228,7 @@ function choose(action) {
                 </svg>
             </span>
 
-            <!-- Numéro, délai et description : ouvrent la même fenêtre que « Modifier… », même pendant une recherche. -->
+            <!-- Numéro, délai, description et client : ouvrent la même fenêtre que « Modifier… », même pendant une recherche. -->
             <button
                 type="button"
                 class="planning-row__text"
@@ -243,6 +245,7 @@ function choose(action) {
                 </span>
                 <span v-if="order.completed" class="planning-row__completed">Terminé</span>
                 <span v-if="order.description" class="planning-row__description">{{ order.description }}</span>
+                <span v-if="order.customer" class="planning-row__customer">{{ order.customer }}</span>
             </button>
 
             <div class="planning-row__move" role="group" :aria-label="`Ordre de l'OF ${order.number}`">
@@ -347,6 +350,7 @@ function choose(action) {
                     :editable="editable"
                     :busy="barBusy(bar.operation)"
                     :preview="previewFor(bar.operation.id)"
+                    :people-by-id="peopleById"
                     :conflict="doubleAssignmentLabel(conflicts.get(bar.operation.id))"
                     @gesture="(kind, event, element) => emit('operation-gesture', kind, bar.operation, order, event, element)"
                     @open="(element) => emit('operation-open', bar.operation, order, element)"

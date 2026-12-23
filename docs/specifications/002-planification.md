@@ -679,3 +679,29 @@ Limites :
 - **V-6** (LH6) — Le jour courant est visible à l'ouverture dans les trois vues ; la page ne défile pas ; la barre d'outils tient sur une ligne à 1440 px et deux à 1024 px.
 - **V-7** (LH1) — Un glissement déplace une opération d'une demi-journée dans les vues « Jour » et « Semaine » comme dans la vue « Mois ».
 - **V-8** (C-36) — Chaque critère est couvert par un test automatisé réellement exécuté.
+
+## 18. Barres enrichies et client de l'OF (essai)
+
+Demande de l'utilisateur du 2026-12-23. **Essai sur la branche `essai/barres-enrichies`, qui peut être abandonné** : rien n'est acquis tant que l'utilisateur ne l'a pas retenu. Aucun changement de données, de charte ni de palette. Points marqués **[défaut]** : choix à valider.
+
+### 18.1 Décisions
+
+| # | Décision |
+|---|---|
+| LI1 | **Personnes sur la barre** : après le nom du type, initiales (prénom puis nom, comme dans le menu du compte) de la personne affectée ; s'il y en a plusieurs, initiales de la première dans l'ordre des listes, puis « +N » pour les autres (« LD +2 ») **[défaut]**. Rien sans personne affectée. Les machines n'y figurent pas. |
+| LI2 | **Barre courte** : en dessous de 90 px de large environ (5 rem à l'intérieur de la barre), les initiales sont masquées et le nom du type garde la place **[défaut]**. Les repères de commentaire (LG2) et de double affectation (LE4) restent toujours affichés. |
+| LI3 | **Détail** : l'info-bulle donne le nom complet de toutes les personnes, avant le commentaire. Au toucher, sans survol, il se lit dans la fenêtre « Opération ». Un lecteur d'écran annonce le nombre de personnes affectées. |
+| LI4 | **Client** : troisième ligne du libellé de l'OF, sous le numéro et la description, tronquée si besoin ; complet dans l'info-bulle. Absent : pas de ligne. Toutes les lignes d'OF passent de 40 à 56 px, même sans client, pour rester régulières **[défaut]**. |
+
+Limites :
+
+- Des lignes plus hautes montrent moins d'OF à la fois quand la fenêtre est basse ; le maximum de 10 (D-16 bis) est inchangé.
+- Deux personnes peuvent avoir les mêmes initiales : l'info-bulle les distingue.
+
+### 18.2 Critères d'acceptation
+
+- **B-1** (LI1) — Une barre assez large porte le nom du type, puis « LD » pour une personne ou « LD +1 » pour deux ; rien sans personne.
+- **B-2** (LI2) — Sur une demi-journée en vue « Mois », les initiales sont masquées ; les repères de commentaire et de double affectation restent visibles et ne sont pas recouverts.
+- **B-3** (LI3) — L'info-bulle liste toutes les personnes, puis le commentaire.
+- **B-4** (LI4) — Le client s'affiche sous la description, tronqué sans déborder, et complet dans l'info-bulle.
+- **B-5** — Les initiales n'emploient que la couleur du texte de la barre ; aucune couleur n'est ajoutée à la charte.

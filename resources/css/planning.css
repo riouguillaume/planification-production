@@ -100,8 +100,10 @@
         /* Hauteur d'une piste de barres (LD14 : lignes réduites). */
         --planning-track-height: 1.5rem;
         --planning-row-min-height: 2.5rem;
+        /* Ligne d'OF : numéro, description et client (LI4), marges comprises. */
+        --planning-order-min-height: 3.5rem;
         /* Ligne d'OF sur une piste, bordure comprise ; nombre de lignes montrées. */
-        --planning-row-height: calc(var(--planning-row-min-height) + 1px);
+        --planning-row-height: calc(var(--planning-order-min-height) + 1px);
         --planning-visible-rows: 10;
         --planning-scale-height: 4.875rem;
         /* Demi-journées affichées : fixé par PlanningApp selon la vue. */
@@ -123,8 +125,6 @@
     @media (pointer: coarse) {
         .planning {
             --planning-order-width: 16rem;
-            /* Boutons de 2.5rem et marges de la colonne. */
-            --planning-row-height: calc(2.75rem + 1px);
         }
     }
 
@@ -1252,6 +1252,15 @@
         text-overflow: ellipsis;
     }
 
+    .planning-row__customer {
+        overflow: hidden;
+        font-size: 0.75rem;
+        line-height: 1rem;
+        color: var(--color-texte);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
     .planning-row__completed {
         align-self: flex-start;
         padding: 0 0.375rem;
@@ -1271,7 +1280,9 @@
         flex: 1 1 auto;
         min-width: 0;
         height: calc(var(--tracks, 1) * var(--planning-track-height) + 0.5rem);
-        min-height: var(--planning-row-min-height);
+        min-height: var(--planning-order-min-height);
+        /* Barres centrées quand elles occupent moins que la hauteur minimale. */
+        --planning-bars-top: max(0.25rem, (var(--planning-order-min-height) - var(--tracks, 1) * var(--planning-track-height)) / 2);
     }
 
     .planning-row__bars {
@@ -1284,7 +1295,7 @@
     .planning-bar,
     .planning-resource-bar {
         position: absolute;
-        top: calc(0.25rem + var(--track) * var(--planning-track-height));
+        top: calc(var(--planning-bars-top, 0.25rem) + var(--track) * var(--planning-track-height));
         left: calc(var(--start) * 100% / var(--planning-columns));
         width: calc(var(--span) * 100% / var(--planning-columns));
         height: calc(var(--planning-track-height) - 0.1875rem);
@@ -1321,6 +1332,36 @@
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    /*
+     * Personnes affectées (LI1, LI2) : étiquette au contour de la couleur du
+     * texte de la barre, sans autre couleur. Affichée à partir de 5rem de
+     * large, marges intérieures exclues : en dessous, le nom garde la place.
+     */
+    .planning-bar {
+        container-type: inline-size;
+    }
+
+    .planning-bar__people {
+        display: none;
+        flex: none;
+        padding: 0 0.1875rem;
+        border: 1px solid currentColor;
+        border-radius: var(--radius-fin);
+        font-size: 0.6875rem;
+        line-height: 0.875rem;
+    }
+
+    /* Le coin replié du commentaire reste dégagé. */
+    .planning-bar.has-comment .planning-bar__people {
+        margin-right: 0.375rem;
+    }
+
+    @container (width >= 5rem) {
+        .planning-bar__people {
+            display: block;
+        }
     }
 
     .planning-bar__marker {

@@ -4,11 +4,13 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+    assignedPeople,
     conflictsByOperation,
     doubleAssignmentLabel,
     groupByResource,
     machineLabel,
     overlappingIds,
+    personInitials,
     personLabel,
     resourceRows,
 } from '../../resources/js/planning/resources.js';
@@ -21,6 +23,22 @@ const op = (id, start, end, people = [], machines = []) => ({
     end,
     people,
     machines,
+});
+
+describe('personnes d’une barre (LI1)', () => {
+    it('initiales : prénom puis nom, en majuscules, accents et parties absentes compris', () => {
+        expect(personInitials({ last_name: 'Durand', first_name: 'Léa' })).toBe('LD');
+        expect(personInitials({ last_name: 'étienne', first_name: 'zoé' })).toBe('ZÉ');
+        expect(personInitials({ last_name: 'Martin', first_name: '' })).toBe('M');
+    });
+
+    it('personnes dans l’ordre du serveur, identifiants inconnus ignorés', () => {
+        const people = new Map([[9, { id: 9 }], [3, { id: 3 }], [7, { id: 7 }]]);
+        expect(assignedPeople([3, 9, 50], people).map(({ id }) => id)).toEqual([9, 3]);
+        expect(assignedPeople([7], people).map(({ id }) => id)).toEqual([7]);
+        expect(assignedPeople([50], people)).toEqual([]);
+        expect(assignedPeople(undefined, people)).toEqual([]);
+    });
 });
 
 describe('libellés', () => {

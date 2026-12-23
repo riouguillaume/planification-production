@@ -216,6 +216,31 @@ afterEach(() => {
     root?.remove();
 });
 
+describe('personnes sur les barres de la frise (LI1 à LI3)', () => {
+    const bar = (id) => root.querySelector(`[data-operation-id="${id}"]`);
+    const mark = (id) => bar(id).querySelector('[data-people-mark]')?.textContent;
+
+    it('initiales, « +N » au-delà d’une personne, rien sans personne', async () => {
+        await mount();
+        expect(mark(101)).toBe('LD');
+        expect(mark(100)).toBe('LD +1');
+        expect(mark(102)).toBeUndefined();
+    });
+
+    it('noms complets au survol, nombre pour les lecteurs d’écran, repères conservés', async () => {
+        const data = windowData();
+        data.operations.find(({ id }) => id === 100).comment = 'Pont roulant';
+        api.fetchWindow.mockResolvedValue(data);
+        await mount();
+        expect(bar(100).title).toMatch(/\nPersonnes : Durand Léa, Petit Ana\nCommentaire : Pont roulant$/);
+        expect(bar(101).title).toMatch(/\nPersonne : Durand Léa$/);
+        expect(bar(102).title).not.toContain('Personne');
+        expect(bar(100).querySelector('.sr-only').textContent).toMatch(/, 2 personnes affectées, avec un commentaire$/);
+        expect(bar(100).querySelector('[data-comment-mark]')).not.toBeNull();
+        expect(bar(100).querySelector('[data-double-assignment]')).not.toBeNull();
+    });
+});
+
 describe('Tableau des ressources (E-4, LE3)', () => {
     it('sous les lignes d’OF, dans le même cadre : onglets « Machines » (par défaut) et « Ressources humaines »', async () => {
         await mount();

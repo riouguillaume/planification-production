@@ -382,6 +382,7 @@ const columns = computed(() =>
     data.value ? windowColumns(data.value.window.start, data.value.window.end, data.value.window.today) : [],
 );
 
+const peopleById = computed(() => new Map((data.value?.people ?? []).map((person) => [person.id, person])));
 const typesById = computed(() => new Map((data.value?.operation_types ?? []).map((type) => [type.id, type])));
 
 /* ---------- Recherche (sous-lot C.4) ---------- */
@@ -847,6 +848,7 @@ onMounted(() => {
                                         :saving-ids="savingIds"
                                         :drop-target="dropTargetFor(row.order.id)"
                                         :conflicts="conflicts"
+                                        :people-by-id="peopleById"
                                         @move-up="moveUp"
                                         @move-down="moveDown"
                                         @drag-start="startDrag"
