@@ -155,6 +155,14 @@ class User extends Authenticatable
         return $this->hasOne(Person::class);
     }
 
+    /**
+     * Libellé du compte dans le journal une fois supprimé : son numéro (ADR 0015).
+     */
+    public function auditLabel(): string
+    {
+        return "Compte n° {$this->id}";
+    }
+
     public function fullName(): string
     {
         return $this->first_name.' '.$this->last_name;

@@ -89,6 +89,14 @@
                     </form>
                 @endcan
             @endif
+
+            @if (! $account->isAnonymized())
+                @can('remove', $account)
+                    <div class="bloc">
+                        <p><a href="{{ route('admin.accounts.remove', $account) }}" class="bouton bouton-destructif">Supprimer le compte…</a></p>
+                    </div>
+                @endcan
+            @endif
         </div>
 
         <p class="mt-8"><a href="{{ route('admin.accounts.index') }}" class="lien">Retour à la liste des comptes</a></p>

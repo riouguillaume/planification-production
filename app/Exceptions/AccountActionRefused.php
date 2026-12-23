@@ -20,6 +20,8 @@ class AccountActionRefused extends RuntimeException
 {
     public const ERROR_KEY = 'account';
 
+    private bool $accountIsMissing = false;
+
     public static function superAdminQuorum(): self
     {
         return new self('Action refusée : au moins deux super administrateurs actifs (compte activé et double authentification configurée) sont requis.');
@@ -44,6 +46,28 @@ class AccountActionRefused extends RuntimeException
     public static function anonymizedNotEditable(): self
     {
         return new self('Ce compte a été anonymisé : ses données ne peuvent plus être modifiées. Créez un nouveau compte si nécessaire.');
+    }
+
+    /**
+     * Compte supprimé entre-temps (ADR 0015) : retour à la liste, sa page
+     * n'existant plus.
+     */
+    public static function missing(): self
+    {
+        $refusal = new self("Ce compte n'existe plus.");
+        $refusal->accountIsMissing = true;
+
+        return $refusal;
+    }
+
+    public static function alreadyAnonymized(): self
+    {
+        return new self('Ce compte est déjà anonymisé.');
+    }
+
+    public static function removalOutdated(): self
+    {
+        return new self('La situation du compte a changé : vérifiez ce qui sera fait, puis confirmez de nouveau.');
     }
 
     public static function alreadyDeactivated(): self
@@ -87,6 +111,6 @@ class AccountActionRefused extends RuntimeException
             return response()->json(['message' => $this->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        return back()->withErrors([self::ERROR_KEY => $this->getMessage()]);
+        return ($this->accountIsMissing ? redirect()->route('admin.accounts.index') : back())->withErrors([self::ERROR_KEY => $this->getMessage()]);
     }
 }

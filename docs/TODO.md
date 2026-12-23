@@ -14,12 +14,14 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 - [ ] **Recette : largeur de la colonne des OF** (D-21)
 - [ ] **Recette : hauteur du tableau des ressources** (D-22)
 - [ ] **Recette : ressource humaine liée au compte** (critères RH-1 à RH-12, dont le doublon à refaire, section 19 de `002-planification.md`), sur la branche `feat/comptes-ressources`, avant sa fusion dans `feat/import-altior`
+- [ ] **Recette : suppression d'un compte** (critères 26 à 34 de `001-authentification.md`, RH-13), sur `feat/suppression-compte`, d'un seul tenant avec les ressources humaines et les doublons, avant toute mise en production
 - [ ] **Recette : barres enrichies et client sous la description** (section 18 de `002-planification.md`)
 - [ ] **Recette : commentaire d'une opération** (section 16 de `002-planification.md`, `003-recette.md` B5)
 - [ ] Refaire la mesure C-43 : la fenêtre a changé (mois civil, jusqu'à 62 demi-journées, 2026-12-22) ; le jeu de volume couvre quatre semaines à partir de la semaine en cours, donc se placer sur un mois qui les contient
 - [ ] Essais sur tablette réelle : décider comment y accéder, le site local étant réservé au poste (`Require local`)
 - [ ] Menu fixe de la frise : à confirmer sur tablette réelle, barre d'adresse du navigateur visible
-- [ ] Décider de S4 (journaliser les erreurs sur le mot de passe actuel) et S5 (limiteurs) (`SECURITY.md`)
+- [x] S4 (échecs de mot de passe journalisés et plafonnés) et S5 (limiteurs) : corrigés le 2026-12-23 (`SECURITY.md`)
+- [ ] Décider de S6 (plafond par compte sur la connexion) ; vérifier S7 (`zend.exception_ignore_args`) au déploiement (`SECURITY.md`)
 - [ ] Audit du 2026-12-22, F2 : liste d'autorisation pour la saisie gardée en session par `ConfirmPassword` (`SECURITY.md`)
 - [ ] Fermeture, réouverture et suppression d'un OF : ajouter une relance en cas d'interblocage, comme les autres écritures (relecture du lot 3, supposé, non reproduit)
 - [ ] **Recette utilisateur de l'authentification** (procédure : `sessions/2026-12-21-004-authentification.md`) — non faite au 2026-12-21

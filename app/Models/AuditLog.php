@@ -11,11 +11,12 @@ use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
  * Entrée du journal d'audit (P10, C8). Le journal est en ajout seul :
- * aucune entrée n'est modifiée après écriture.
+ * aucune entrée n'est modifiée après écriture, sauf par detachAccount().
  *
  * @property int $id
  * @property AuditEvent $event
@@ -69,6 +70,20 @@ class AuditLog extends Model
         static::updating(function (): void {
             throw new LogicException('Une entrée du journal d\'audit ne peut pas être modifiée.');
         });
+    }
+
+    /**
+     * Seule modification admise du journal (ADR 0015) : avant la suppression
+     * d'un compte sans historique, les entrées qui le concernent (création,
+     * envoi du lien...) le désignent par son numéro, au lieu d'une clé
+     * étrangère qui interdirait la suppression. Rien d'autre ne change.
+     */
+    public static function detachAccount(User $account): void
+    {
+        DB::update(
+            "UPDATE audit_logs SET metadata = JSON_SET(COALESCE(metadata, JSON_OBJECT()), '$.label', ?), target_user_id = NULL WHERE target_user_id = ?",
+            [$account->auditLabel(), $account->getKey()],
+        );
     }
 
     /**

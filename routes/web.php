@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\AccountActionRefused;
 use App\Exceptions\ManufacturingOrderMissing;
 use App\Exceptions\OperationMissing;
 use App\Exceptions\SettingsItemMissing;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Account\SecurityController;
 use App\Http\Controllers\Admin\AccountActivationLinkController;
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\AccountDeactivationController;
+use App\Http\Controllers\Admin\AccountRemovalController;
 use App\Http\Controllers\Admin\AccountRoleController;
 use App\Http\Controllers\Admin\AccountSessionsController;
 use App\Http\Controllers\Admin\AccountTwoFactorResetController;
@@ -33,6 +35,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\PasswordController;
+use Laravel\Fortify\Http\Controllers\RecoveryCodeController;
 
 // Les routes de connexion, de double authentification et de mot de passe
 // sont déclarées par Laravel Fortify (config/fortify.php).
@@ -77,8 +80,13 @@ Route::middleware('auth')->group(function () {
     Route::put('/user/password', [PasswordController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('user-password.update');
+    // Limites propres à chaque action (S5) : 6 par minute. La régénération
+    // des codes de secours est redéclarée comme la route ci-dessus.
+    Route::post('/user/two-factor-recovery-codes', [RecoveryCodeController::class, 'store'])
+        ->middleware(['throttle:6,1,recovery-codes', 'password.confirm'])
+        ->name('two-factor.regenerate-recovery-codes');
     Route::delete('/user/other-sessions', [OtherSessionsController::class, 'destroy'])
-        ->middleware('password.confirm')
+        ->middleware(['throttle:6,1,other-sessions', 'password.confirm'])
         ->name('account.other-sessions.destroy');
 
     // Frise de planification (spécification 002, lot C) : tous les rôles
@@ -205,6 +213,18 @@ Route::middleware('auth')->group(function () {
         Route::get('/accounts/create', [AccountController::class, 'create'])->name('accounts.create');
         Route::get('/accounts/{account}', [AccountController::class, 'show'])->name('accounts.show');
         Route::get('/accounts/{account}/edit', [AccountController::class, 'edit'])->name('accounts.edit');
+        $missingAccount = fn (Request $request) => AccountActionRefused::missing()->render($request);
+
+        // Suppression ou anonymisation (ADR 0015) : le mot de passe est saisi
+        // dans le formulaire à chaque fois, donc hors de « password.confirm » ;
+        // essais limités comme pour le changement de mot de passe.
+        Route::get('/accounts/{account}/removal', [AccountRemovalController::class, 'create'])
+            ->missing($missingAccount)
+            ->name('accounts.remove');
+        Route::post('/accounts/{account}/removal', [AccountRemovalController::class, 'store'])
+            ->middleware('throttle:6,1')
+            ->missing($missingAccount)
+            ->name('accounts.remove.store');
         Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
 
         Route::middleware('password.confirm')->group(function () {

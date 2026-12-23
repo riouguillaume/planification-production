@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Maintenance;
 
+use App\Actions\Accounts\AnonymizeAccount;
 use App\Actions\Accounts\AnonymizeDeactivatedAccounts;
 use App\Enums\AuditEvent;
 use App\Models\AuditLog;
@@ -57,10 +58,12 @@ class DailyMaintenanceTest extends TestCase
         $this->artisan('app:daily-maintenance')->assertSuccessful();
 
         $toAnonymize->refresh();
-        $this->assertSame(AnonymizeDeactivatedAccounts::LAST_NAME, $toAnonymize->last_name);
-        $this->assertSame(AnonymizeDeactivatedAccounts::FIRST_NAME, $toAnonymize->first_name);
+        $this->assertSame(AnonymizeAccount::LAST_NAME, $toAnonymize->last_name);
+        $this->assertSame(AnonymizeAccount::FIRST_NAME, $toAnonymize->first_name);
         $this->assertSame('compte-'.$toAnonymize->id.'@anonymise.invalid', $toAnonymize->email);
         $this->assertNotNull($toAnonymize->anonymized_at);
+        $this->assertNull($toAnonymize->password);
+        $this->assertNull($toAnonymize->two_factor_secret);
         // L'identifiant et les liens sont conservés.
         $this->assertSame($admin->id, $toAnonymize->deactivated_by);
         $this->assertSame($toAnonymize->id, $log->fresh()->target_user_id);

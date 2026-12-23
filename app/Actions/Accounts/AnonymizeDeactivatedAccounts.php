@@ -9,10 +9,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Anonymise les comptes désactivés depuis plus de 12 mois (décision Q3).
  *
- * Le nom, le prénom et l'adresse e-mail sont remplacés ; l'identifiant est
- * conservé, ce qui garde la cohérence du journal d'audit et de
- * users.deactivated_by. L'adresse de remplacement reste unique et utilise
- * le domaine réservé « .invalid » (RFC 2606), qui ne reçoit jamais d'e-mail.
+ * L'effacement lui-même est fait par AnonymizeAccount.
  *
  * Chaque compte est relu sous verrou avant d'être anonymisé : un compte
  * réactivé (Q8) entre la sélection et l'écriture n'est pas anonymisé.
@@ -22,11 +19,7 @@ class AnonymizeDeactivatedAccounts
 {
     public const DELAY_MONTHS = 12;
 
-    public const LAST_NAME = 'Anonymisé';
-
-    public const FIRST_NAME = 'Compte';
-
-    public function __construct(private readonly DeleteAccountTokens $deleteTokens) {}
+    public function __construct(private readonly AnonymizeAccount $anonymizeAccount) {}
 
     /**
      * @return int nombre de comptes anonymisés
@@ -65,29 +58,8 @@ class AnonymizeDeactivatedAccounts
             return false;
         }
 
-        // Jetons éventuellement restants, rattachés à l'ancienne adresse.
-        ($this->deleteTokens)($account->email);
-
-        $account->forceFill([
-            'last_name' => self::LAST_NAME,
-            'first_name' => self::FIRST_NAME,
-            'email' => self::anonymizedEmail($account),
-            'anonymized_at' => now(),
-        ])->save();
-
-        // La personne liée garde ses affectations, plus son nom (ADR 0014).
-        // Son numéro distingue plusieurs personnes anonymisées.
-        $person = $account->person()->lockForUpdate()->first();
-        $person?->update([
-            'last_name' => self::LAST_NAME,
-            'first_name' => $person->auditLabel(),
-        ]);
+        ($this->anonymizeAccount)($account);
 
         return true;
-    }
-
-    public static function anonymizedEmail(User $user): string
-    {
-        return 'compte-'.$user->getKey().'@anonymise.invalid';
     }
 }

@@ -3,7 +3,10 @@
 namespace Tests\Feature\Auth;
 
 use App\Enums\Role;
+use App\Http\Requests\Admin\RemoveAccountRequest;
 use App\Models\User;
+use App\Rules\CurrentPassword;
+use App\Services\CurrentPasswordVerifier;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -37,7 +40,9 @@ class PasswordConfirmationTest extends TestCase
 
     /**
      * Garde-fou pour les routes futures : aucune lecture ne demande le mot
-     * de passe, toute écriture le demande.
+     * de passe, toute écriture le demande. Seule exception : la suppression
+     * d'un compte (ADR 0015), dont le formulaire exige le mot de passe à
+     * chaque envoi (AccountRemovalTest), avec des essais limités.
      */
     public function test_every_administration_write_and_no_read_requires_confirmation(): void
     {
@@ -50,11 +55,36 @@ class PasswordConfirmationTest extends TestCase
 
             $isRead = in_array('GET', $route->methods(), true);
             $isRead ? $reads++ : $writes++;
+
+            if ($route->getName() === 'admin.accounts.remove.store') {
+                $this->assertContains('throttle:6,1', $route->gatherMiddleware());
+                $this->assertContainsEquals(new CurrentPassword(CurrentPasswordVerifier::ACCOUNT_REMOVAL), $this->removalRules()['password']);
+
+                continue;
+            }
+
             $this->assertSame(! $isRead, in_array('password.confirm', $route->gatherMiddleware(), true), $route->getName());
         }
 
         $this->assertGreaterThan(0, $reads);
         $this->assertGreaterThan(0, $writes);
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function removalRules(): array
+    {
+        $request = RemoveAccountRequest::create('/');
+        $request->setRouteResolver(fn () => new class
+        {
+            public function parameter(): User
+            {
+                return new User;
+            }
+        });
+
+        return $request->rules();
     }
 
     public function test_real_login_does_not_count_as_confirmation_and_password_is_asked_once(): void

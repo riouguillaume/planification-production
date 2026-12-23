@@ -13,6 +13,7 @@ return [
             'two_factor' => 'double authentification',
             'two_factor_account' => 'double authentification (limite par compte)',
             'inactive_account' => 'compte inactif',
+            'current_password' => "mot de passe d'un compte connecté",
         ],
         'assignments' => [
             'changed' => 'modifiées',
@@ -27,6 +28,9 @@ return [
         'source' => [
             'console' => 'ligne de commande',
             'installation' => "page d'installation",
+            'password_confirmation' => 'confirmation du mot de passe',
+            'password_change' => 'changement de mot de passe',
+            'account_removal' => "suppression d'un compte",
         ],
     ],
 

@@ -14,9 +14,10 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 - Trois rôles : super administrateur, administrateur, utilisateur (4 bis). Droits (P12) : les trois utilisent la planification ; administrateur et super administrateur gèrent les comptes « utilisateur » et consultent le journal ; seul le super administrateur gère les administrateurs ; seul le super administrateur change un rôle (C6).
 - Données d'un compte : nom, prénom, adresse e-mail unique, rôle (C9). Identifiant de connexion : l'adresse e-mail (P1).
 - Activation par lien envoyé par e-mail, valable 72 heures, à usage unique, renvoyable par un administrateur ; l'administrateur ne connaît jamais le mot de passe (P2, C2).
-- Un compte se désactive, il ne se supprime pas (P9) ; il peut être réactivé par les mêmes rôles (Q8), sauf s'il a été anonymisé (D1). Nom, prénom et e-mail d'un compte désactivé sont anonymisés 12 mois après la désactivation (Q3).
+- Un super administrateur peut supprimer un compte, jamais le sien : jamais activé, sans action et sans opération, il disparaît ; sinon il est anonymisé immédiatement et définitivement (P9 révisée, S1 à S5, ADR 0015). Sa personne liée est supprimée si elle n'a pas d'opération, sinon conservée, inactive et anonymisée (LR11).
+- Un compte se désactive (P9) ; il peut être réactivé par les mêmes rôles (Q8), sauf s'il a été anonymisé (D1). Nom, prénom et e-mail d'un compte désactivé sont anonymisés 12 mois après la désactivation (Q3).
 - Nom, prénom et e-mail modifiables, avec les droits de la désactivation (R3). Se désactiver soi-même ou changer son propre rôle est interdit (R4).
-- Au moins deux super administrateurs actifs (activés et TOTP confirmé) : toute désactivation, rétrogradation ou réinitialisation du TOTP qui en laisserait moins est refusée (C7, Q1, M3), sauf la commande serveur de dernier recours (M3).
+- Au moins deux super administrateurs actifs (activés et TOTP confirmé) : toute désactivation, suppression, rétrogradation ou réinitialisation du TOTP qui en laisserait moins est refusée (C7, Q1, M3), sauf la commande serveur de dernier recours (M3).
 
 ### Mot de passe et double authentification
 

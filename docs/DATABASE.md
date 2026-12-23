@@ -66,7 +66,7 @@ users.email ··· account_activation_tokens.email
 | `activated_at` | `TIMESTAMP` | oui | `NULL` | Date à laquelle l'utilisateur a choisi son mot de passe via le lien d'activation |
 | `deactivated_at` | `TIMESTAMP` | oui | `NULL` | Date de désactivation (P9). Nulle = compte non désactivé |
 | `deactivated_by` | `BIGINT UNSIGNED` | oui | `NULL` | Auteur de la désactivation, FK `users.id` |
-| `anonymized_at` | `TIMESTAMP` | oui | `NULL` | Date d'anonymisation du nom, du prénom et de l'e-mail, 12 mois après la désactivation (décision Q3). Nulle = non anonymisé |
+| `anonymized_at` | `TIMESTAMP` | oui | `NULL` | Date d'anonymisation du nom, du prénom et de l'e-mail, 12 mois après la désactivation (décision Q3) ou immédiatement (ADR 0015). Nulle = non anonymisé |
 | `two_factor_secret` | `TEXT` | oui | `NULL` | Secret TOTP, chiffré par Fortify (clé `APP_KEY`) |
 | `two_factor_recovery_codes` | `TEXT` | oui | `NULL` | Codes de secours, liste JSON chiffrée par Fortify |
 | `two_factor_confirmed_at` | `TIMESTAMP` | oui | `NULL` | Confirmation du TOTP par un premier code (P4). Nulle = accès limité à l'activation du TOTP (critère 2) |
@@ -80,7 +80,7 @@ Contraintes et index :
 |---|---|---|
 | `users_email_unique` | `UNIQUE (email)` | Unicité exigée (critère 22). Avec `utf8mb4_unicode_ci`, `Jean@X.fr` et `jean@x.fr` sont considérés égaux : c'est voulu. L'application enregistre l'adresse en minuscules pour l'affichage et la cohérence avec la clé de limitation de Fortify. |
 | `users_role_deactivated_at_index` | `INDEX (role, deactivated_at)` | Comptage et verrouillage des super administrateurs actifs (critère 20), liste des comptes par rôle. Sert aussi à limiter la portée des verrous (voir Concurrence). |
-| `users_deactivated_by_foreign` | `FOREIGN KEY (deactivated_by) REFERENCES users(id) ON DELETE RESTRICT` | Les comptes ne se suppriment pas (P9) ; `RESTRICT` empêche qu'une suppression accidentelle efface la trace de l'auteur. |
+| `users_deactivated_by_foreign` | `FOREIGN KEY (deactivated_by) REFERENCES users(id) ON DELETE RESTRICT` | Seul un compte sans historique se supprime (P9 révisée, ADR 0015) ; `RESTRICT` empêche qu'une suppression accidentelle efface la trace de l'auteur. |
 | `users_role_check` | `CHECK (role IN ('super_admin','admin','user'))` | Défense en profondeur en plus de l'énumération PHP. **Appliquée par MySQL à partir de 8.0.16 seulement** (ignorée silencieusement avant) : à confirmer avec la version OVH. Ajoutée par `DB::statement`, Laravel n'ayant pas de méthode dédiée. |
 
 Choix expliqués :
@@ -187,7 +187,7 @@ Index :
 
 Ces index correspondent aux filtres probables de l'écran de consultation (P12) ; l'écran n'étant pas encore spécifié, l'index `(event, created_at)` est à confirmer quand il le sera.
 
-Clés étrangères : `actor_id` et `target_user_id` → `users.id`, `ON DELETE RESTRICT` (les comptes ne se suppriment pas, P9).
+Clés étrangères : `actor_id` et `target_user_id` → `users.id`, `ON DELETE RESTRICT`. Avant de supprimer un compte sans historique, `AuditLog::detachAccount` remplace `target_user_id` par `metadata.label` (« Compte n° X ») : seule modification admise d'une entrée (ADR 0015).
 
 Purge à 12 mois (C8, critère 21) : tâche planifiée qui supprime **par lots** (`DELETE ... WHERE created_at < :limite ORDER BY id LIMIT 1000`, répété jusqu'à 0 ligne), pour ne pas tenir de verrous longs ni gonfler le journal de transactions sur l'hébergement mutualisé. Elle passe par l'index `created_at`. C'est la seule suppression de données prévue par ce schéma, autorisée par la spécification validée. Le déclenchement sans SSH (tâche planifiée OVH) relève de `devops-ovh`.
 

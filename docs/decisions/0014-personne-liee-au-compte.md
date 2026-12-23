@@ -34,7 +34,7 @@ Une personne est **active** si elle n'a pas de compte, ou si son compte n'est ni
 | Réactivation, rétrogradation | De nouveau active ; créée si elle n'existe pas |
 | Changement de nom | Même changement |
 | Anonymisation (12 mois après la désactivation) | Nom remplacé par « Anonymisé Personne n° … » ; affectations conservées |
-| Suppression | N'existe pas (P9) ; la clé étrangère l'interdirait |
+| Suppression par un super administrateur (ADR 0015) | Sans opération : supprimée. Avec des opérations : conservée, inactive, nom anonymisé |
 
 Une personne inactive n'est plus proposée et le serveur refuse de l'ajouter à une opération. Déjà affectée, elle le reste et peut être retirée. Dans le paramétrage, le nom d'une personne liée n'est pas modifiable, et elle ne se supprime qu'une fois inactive et sans affectation.
 

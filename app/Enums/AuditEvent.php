@@ -43,9 +43,19 @@ enum AuditEvent: string
     // Q8
     case UserReactivated = 'user.reactivated';
 
+    // Suppression d'un compte (ADR 0015). Supprimé : pas de compte concerné,
+    // metadata id, label (« Compte n° X »), role. Anonymisé : metadata id.
+    case UserDeleted = 'user.deleted';
+    case UserAnonymized = 'user.anonymized';
+
     // Blocage temporaire après trop d'échecs (P6, C4, R2), sur le mot de
     // passe ou le code TOTP (metadata.reason). Prévu par la conception § 2.5.
     case Lockout = 'auth.lockout';
+
+    // Mot de passe d'un compte déjà connecté refusé (S4, 2026-12-23). Auteur
+    // nul (non prouvé) ; metadata.source : confirmation, changement de mot de
+    // passe ou suppression d'un compte.
+    case PasswordCheckFailed = 'auth.password_check_failed';
 
     // Paramétrage de la planification (spécification 002, lot A : A2,
     // E16 ter, QA13). Pas de compte concerné ; metadata : id, label et,
@@ -114,7 +124,10 @@ enum AuditEvent: string
             self::PasswordChanged => 'Mot de passe modifié',
             self::RecoveryCodesRegenerated => 'Codes de secours régénérés',
             self::UserReactivated => 'Compte réactivé',
+            self::UserDeleted => 'Compte supprimé',
+            self::UserAnonymized => 'Compte anonymisé',
             self::Lockout => 'Tentatives temporairement bloquées',
+            self::PasswordCheckFailed => 'Mot de passe refusé (compte connecté)',
             self::OperationTypeCreated => 'Type d\'opération créé',
             self::OperationTypeUpdated => 'Type d\'opération modifié',
             self::OperationTypeDeleted => 'Type d\'opération supprimé',
