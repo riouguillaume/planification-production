@@ -3,6 +3,7 @@
 namespace App\Actions\Settings;
 
 use App\Enums\AuditEvent;
+use App\Exceptions\LinkedPersonProtected;
 use App\Exceptions\SettingsItemMissing;
 use App\Models\Person;
 use App\Models\User;
@@ -16,7 +17,8 @@ use Illuminate\Support\Facades\DB;
  * rend exacte la liste des champs modifiés, seule journalisée (ni nom ni
  * prénom, anciens ou nouveaux : QA15) ; une personne supprimée
  * entre-temps est signalée (QA9). Un enregistrement sans changement n'est
- * pas journalisé (réponse O3).
+ * pas journalisé (réponse O3). Le nom d'une personne liée vient de son
+ * compte : refus (ADR 0014).
  */
 class UpdatePerson
 {
@@ -30,6 +32,10 @@ class UpdatePerson
         return DB::transaction(function () use ($person, $data, $actor): Person {
             $current = Person::query()->lockForUpdate()->find($person->getKey())
                 ?? throw new SettingsItemMissing('settings.people.index');
+
+            if ($current->isLinked()) {
+                throw LinkedPersonProtected::rename();
+            }
 
             $current->fill(['last_name' => $data['last_name'], 'first_name' => $data['first_name']]);
 

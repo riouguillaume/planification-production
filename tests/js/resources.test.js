@@ -13,6 +13,7 @@ import {
     personInitials,
     personLabel,
     resourceRows,
+    visiblePeopleRows,
 } from '../../resources/js/planning/resources.js';
 
 const op = (id, start, end, people = [], machines = []) => ({
@@ -23,6 +24,14 @@ const op = (id, start, end, people = [], machines = []) => ({
     end,
     people,
     machines,
+});
+
+describe('personne inactive (ADR 0014)', () => {
+    it('n’a de ligne que si elle a une opération sur la période', () => {
+        const row = (id, active, bars = []) => ({ resource: { id, active }, bars });
+        const rows = [row(1, true), row(2, false), row(3, false, [{}]), row(4, undefined)];
+        expect(visiblePeopleRows(rows).map(({ resource }) => resource.id)).toEqual([1, 3, 4]);
+    });
 });
 
 describe('personnes d’une barre (LI1)', () => {

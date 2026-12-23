@@ -48,7 +48,7 @@ import { fetchWindow, sessionExpiredUrl } from './api.js';
 import { createRefreshScheduler, refreshTimeLabel } from './refresh.js';
 import { matchesSearch, searchTerms } from './search.js';
 import { groupByOrder, stackRow } from './stacking.js';
-import { conflictsByOperation, groupByResource, machineLabel, personLabel, resourceRows } from './resources.js';
+import { conflictsByOperation, groupByResource, machineLabel, personLabel, resourceRows, visiblePeopleRows } from './resources.js';
 import { periodLabel, windowColumns, windowLabel } from './time.js';
 import { TOAST_DURATION, useNotifications } from './useNotifications.js';
 import { nextFocus, usePlanningView } from './usePlanningView.js';
@@ -450,7 +450,9 @@ const resources = computed(() => {
     const operations = filteredOperations.value;
 
     return {
-        people: resourceRows(data.value.people ?? [], groupByResource(operations, 'people'), personLabel, start, end),
+        people: visiblePeopleRows(
+            resourceRows(data.value.people ?? [], groupByResource(operations, 'people'), personLabel, start, end),
+        ),
         machines: resourceRows(data.value.machines ?? [], groupByResource(operations, 'machines'), machineLabel, start, end),
     };
 });

@@ -4,6 +4,8 @@ namespace App\Actions\Fortify;
 
 use App\Actions\Accounts\CloseAccountSessions;
 use App\Models\User;
+use App\Rules\CurrentPassword;
+use App\Services\CurrentPasswordVerifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -36,10 +38,11 @@ class UpdateUserPassword implements UpdatesUserPasswords
     public function update(User $user, array $input): void
     {
         Validator::make($input, [
-            'current_password' => ['required', 'string', 'current_password:web'],
+            'current_password' => [
+                'bail', 'required', 'string',
+                new CurrentPassword(CurrentPasswordVerifier::CHANGE, 'The provided password does not match your current password.'),
+            ],
             'password' => $this->passwordRules(),
-        ], [
-            'current_password.current_password' => __('The provided password does not match your current password.'),
         ])->validateWithBag('updatePassword');
 
         // Session de la requête en cours, conservée. Fortify n'appelle cette

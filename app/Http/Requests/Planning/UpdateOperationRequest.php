@@ -40,6 +40,8 @@ class UpdateOperationRequest extends FormRequest
 
     public const MISSING_PEOPLE_MESSAGE = "Une personne sélectionnée n'existe plus.";
 
+    public const INACTIVE_PEOPLE_MESSAGE = 'Une personne ajoutée est inactive : elle ne peut plus être affectée.';
+
     public const INVALID_MACHINES_MESSAGE = 'La liste des machines contient une valeur invalide.';
 
     public const DUPLICATE_MACHINES_MESSAGE = 'La liste des machines contient une machine en double.';

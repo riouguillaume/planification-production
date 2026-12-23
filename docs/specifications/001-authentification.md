@@ -26,7 +26,7 @@ Seules les personnes disposant d'un compte créé par un administrateur accèden
 | P6 | Limitation des tentatives sur le mot de passe et sur le code TOTP (blocage temporaire après plusieurs échecs, par compte et par adresse IP). | Protection contre la force brute. |
 | P7 | Session : cookie `Secure`, `HttpOnly`, `SameSite` ; identifiant régénéré à la connexion ; expiration après inactivité ; bouton de déconnexion. | Bonnes pratiques de gestion de session. |
 | P8 | Mot de passe oublié : lien de réinitialisation par e-mail, à durée limitée. Le message affiché ne révèle pas si le compte existe. La réinitialisation ne dispense pas du code TOTP. | Évite l'énumération de comptes et le contournement de E3. |
-| P9 | Un compte se désactive, il ne se supprime pas. | Conserve l'historique des actions. |
+| P9 | (révisée le 2026-12-23) Un compte se désactive. Un super administrateur peut aussi le supprimer : la ligne disparaît s'il n'a jamais servi, sinon il est anonymisé immédiatement (décisions S1 à S5, ADR 0015). | Conserve l'historique des actions, permet l'effacement (RGPD). |
 | P10 | Journalisation : connexions réussies et échouées, activation et réinitialisation du TOTP, création et désactivation de compte, changement de rôle. Aucun secret dans les journaux. | Traçabilité. |
 | P11 | Messages d'erreur de connexion génériques (« identifiants incorrects »). | Ne pas aider un attaquant. |
 
@@ -103,7 +103,7 @@ Réponses aux questions Q1 à Q9 posées lors de la conception du schéma (`docs
 |---|---|
 | Q1 | Un super administrateur ne compte comme actif pour la règle des deux (C7, critère 20) que s'il est activé **et** a confirmé son TOTP. |
 | Q2 | « Mot de passe oublié » est refusé pour un compte non activé ou désactivé, avec une réponse affichée identique à celle d'un compte valide. |
-| Q3 | Nom, prénom et e-mail d'un compte désactivé sont anonymisés 12 mois après la désactivation ; l'identifiant est conservé. |
+| Q3 | Nom, prénom et e-mail d'un compte désactivé sont anonymisés 12 mois après la désactivation ; l'identifiant est conservé. Un super administrateur peut le faire sans attendre (S2, 2026-12-23). |
 | Q4 | Sont aussi journalisés : activation du compte, réinitialisation du mot de passe, usage d'un code de secours, fermeture de sessions à distance, usage de la page d'installation, renvoi d'un lien d'activation. |
 | Q5 | L'adresse saisie lors d'un échec sur un compte inconnu n'est pas enregistrée. |
 | Q6 | Nombre d'utilisateurs : **non renseigné** (réponse laissée vide). |
@@ -157,6 +157,37 @@ Critères ajoutés, rédigés par Claude à partir des décisions D3 et D4 de l'
 
 - **24** (D3) — Après 10 codes TOTP erronés en 15 minutes sur un même compte, quelle que soit l'adresse IP, les nouvelles tentatives sont refusées temporairement et l'événement est journalisé.
 - **25** (D4) — Un cookie « Rester connecté » émis il y a plus de 30 jours ne rouvre pas de session, même s'il est encore présenté par le navigateur (complète le critère 11).
+
+### Suppression d'un compte (2026-12-23)
+
+Demande et plan validés par l'utilisateur le 2026-12-23 ; révise P9. Décision technique : ADR 0015.
+
+| # | Décision |
+|---|---|
+| S1 | **Suppression réelle** seulement pour un compte sans historique : jamais activé et auteur d'aucune action. Si sa personne liée a des opérations, S2 s'applique. |
+| S2 | **Anonymisation immédiate**, définitive, pour tout autre compte, y compris déjà désactivé, sans attendre 12 mois. La ligne et l'historique restent. |
+| S3 | Réservée au super administrateur, jamais sur son propre compte ; la règle des deux super administrateurs actifs s'applique (C7, M3). |
+| S4 | Page de confirmation annonçant ce qui sera fait, adresse e-mail du compte à ressaisir, mot de passe demandé à chaque fois. Tout est revérifié à l'enregistrement. |
+| S5 | Action journalisée sans nom ni adresse. Les entrées existantes d'un compte supprimé sont conservées et désignent « Compte n° X ». |
+
+### Échecs de mot de passe d'un compte connecté (2026-12-23)
+
+| # | Décision |
+|---|---|
+| S6 | Confirmation du mot de passe (donc changement de rôle et toute écriture d'administration), changement de mot de passe et suppression d'un compte : **10 échecs en 15 minutes** par compte, limite commune, puis blocage temporaire. Chaque échec et le blocage sont journalisés, sans la valeur saisie. |
+| S7 | Régénération des codes de secours et fermeture de ses autres sessions : 6 par minute chacune. |
+
+Critères d'acceptation :
+
+- **26** (S3) — Seul un super administrateur voit et peut lancer la suppression ; personne ne supprime son propre compte.
+- **27** (S4) — Une adresse différente ou un mot de passe erroné est refusé, même si le mot de passe a déjà été confirmé dans la session.
+- **28** (S3) — La suppression est refusée, avec un message explicite, si elle laisse moins de deux super administrateurs actifs.
+- **29** (S1, S5) — Un compte jamais activé et sans action disparaît avec ses liens en cours ; ses entrées du journal restent.
+- **30** (S2) — Tout autre compte est désactivé, déconnecté et privé de son nom, de son prénom et de son adresse ; il ne peut être ni réactivé ni supprimé de nouveau. Le journal est intact.
+- **31** (S4) — Si la situation a changé depuis l'affichage de la page, rien n'est fait et l'utilisateur est invité à vérifier.
+- **32** (S6) — Après 10 échecs en 15 minutes, répartis ou non entre les trois usages et quelle que soit l'adresse IP, même le bon mot de passe est refusé jusqu'à la fin de la fenêtre. Un succès ne remet pas le compteur à zéro.
+- **33** (S6) — Le journal montre chaque échec et son origine, et une seule entrée de blocage par fenêtre ; jamais la valeur saisie.
+- **34** (S7) — Une septième demande dans la minute est refusée.
 
 ### Recette (2026-12-21, session 004)
 

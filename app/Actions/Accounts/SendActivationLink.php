@@ -9,6 +9,7 @@ use App\Notifications\ActivateAccountNotification;
 use App\Services\AuditLogger;
 use App\Services\DeferredNotifier;
 use Illuminate\Auth\Passwords\PasswordBroker;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 
 /**
@@ -32,6 +33,14 @@ class SendActivationLink
      */
     public function __invoke(User $account): void
     {
+        $this->notifier->send($account, new ActivateAccountNotification($this->createToken($account)));
+    }
+
+    /**
+     * Contrôle le compte et crée son jeton, sans rien envoyer.
+     */
+    private function createToken(User $account): string
+    {
         if ($account->isActivated()) {
             throw AccountActionRefused::alreadyActivated();
         }
@@ -48,18 +57,28 @@ class SendActivationLink
             throw AccountActionRefused::activationLinkThrottled();
         }
 
-        $token = $broker->createToken($account);
-
-        $this->notifier->send($account, new ActivateAccountNotification($token));
+        return $broker->createToken($account);
     }
 
     /**
-     * Renvoi par un administrateur (C2), journalisé (Q4).
+     * Renvoi par un administrateur (C2), journalisé (Q4). Le compte est relu
+     * sous verrou : une suppression simultanée (ADR 0015) ne laisse pas de
+     * jeton à son ancienne adresse. L'e-mail n'est prévu qu'une fois la
+     * transaction validée : annulée ou rejouée, elle n'envoie rien.
      */
     public function resend(User $account, User $actor): void
     {
-        $this($account);
+        [$current, $token] = DB::transaction(function () use ($account, $actor): array {
+            $current = User::query()->lockForUpdate()->find($account->getKey())
+                ?? throw AccountActionRefused::missing();
 
-        $this->logger->record(AuditEvent::ActivationLinkResent, $actor, $account);
+            $token = $this->createToken($current);
+
+            $this->logger->record(AuditEvent::ActivationLinkResent, $actor, $current);
+
+            return [$current, $token];
+        }, attempts: 3);
+
+        $this->notifier->send($current, new ActivateAccountNotification($token));
     }
 }

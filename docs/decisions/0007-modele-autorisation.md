@@ -41,6 +41,6 @@ La ré-authentification était trop fréquente à l'usage. La consultation de l'
 
 ## Conséquences
 
-- Chaque nouvelle route d'administration doit avoir sa Policy, la confirmation du mot de passe si elle écrit, et un test de la matrice rôle × action.
+- Chaque nouvelle route d'administration doit avoir sa Policy, la confirmation du mot de passe si elle écrit (ou sa saisie dans le formulaire, ADR 0015), et un test de la matrice rôle × action.
 - Les droits de la planification s'ajouteront par de nouvelles Policies. Un besoin de permissions configurables par l'utilisateur demanderait un nouvel ADR.
 - Toute nouvelle route accessible sans TOTP doit être ajoutée explicitement à la liste blanche d'`EnforceTwoFactor`.

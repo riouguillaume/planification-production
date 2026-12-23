@@ -66,6 +66,14 @@ class UserPolicy
         return $this->deactivate($actor, $account);
     }
 
+    /**
+     * Suppression ou anonymisation immédiate (P9 révisée, ADR 0015).
+     */
+    public function remove(User $actor, User $account): bool
+    {
+        return $actor->isSuperAdmin() && ! $actor->is($account);
+    }
+
     public function changeRole(User $actor, User $account): bool
     {
         return $actor->isSuperAdmin() && ! $actor->is($account);

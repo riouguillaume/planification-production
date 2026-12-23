@@ -47,6 +47,11 @@ export function assignedPeople(ids, peopleById) {
         : [...peopleById.values()].filter((person) => wanted.has(person.id));
 }
 
+/** Personne inactive : son compte est désactivé ou super administrateur (ADR 0014). */
+export function isInactive(person) {
+    return person.active === false;
+}
+
 /** Libellé d'une machine : son nom (le descriptif est un complément). */
 export function machineLabel(machine) {
     return machine.name;
@@ -129,6 +134,14 @@ export function resourceRows(resources, groups, label, windowStart, windowEnd) {
             conflictIds: overlappingIds(operations),
         };
     });
+}
+
+/**
+ * Lignes des personnes à afficher : une personne inactive (ADR 0014) n'y
+ * figure que si elle a une opération sur la période.
+ */
+export function visiblePeopleRows(rows) {
+    return rows.filter((row) => !isInactive(row.resource) || row.bars.length > 0);
 }
 
 /**

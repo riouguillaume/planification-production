@@ -23,6 +23,8 @@ class PlanningRollbackTest extends TestCase
 
     private const CUSTOMER_MIGRATION = '2026_12_22_100000_add_customer_and_delivery_date_to_manufacturing_orders_table';
 
+    private const LINK_MIGRATION = '2026_12_23_100000_add_user_id_to_people_table';
+
     public function test_migrations_can_be_rolled_back_and_replayed(): void
     {
         $this->assertSame('planification_test', config('database.connections.mysql.database'));
@@ -34,6 +36,12 @@ class PlanningRollbackTest extends TestCase
             $this->assertTrue(Schema::hasColumns('operations', ['id', 'manufacturing_order_id', 'operation_type_id', 'start_half_day', 'end_half_day', 'comment', 'version', 'created_at', 'updated_at']));
             $this->assertTrue(Schema::hasColumns('operation_person', ['operation_id', 'person_id']));
             $this->assertTrue(Schema::hasColumns('machine_operation', ['machine_id', 'operation_id']));
+
+            // Lien vers le compte (ADR 0014) : seule sa colonne disparaît.
+            $this->assertTrue(Schema::hasColumn('people', 'user_id'));
+            $this->rollBackThrough(self::LINK_MIGRATION);
+            $this->assertFalse(Schema::hasColumn('people', 'user_id'));
+            $this->assertTrue(Schema::hasColumn('people', 'last_name'));
 
             // Commentaire (LG1) : seule sa colonne disparaît.
             $this->rollBackThrough(self::COMMENT_MIGRATION);

@@ -19,6 +19,8 @@ use Illuminate\Validation\ValidationException;
  * Un compte anonymisé (Q3) n'est plus modifiable : ses données d'origine
  * ne doivent pas pouvoir être ressaisies.
  * Les droits sont ceux de la désactivation (UserPolicy::update).
+ * La personne liée est renommée avec le compte (ADR 0014) ; transaction
+ * rejouée en cas d'interblocage avec UpdateOperation.
  */
 class UpdateAccount
 {
@@ -62,11 +64,35 @@ class UpdateAccount
 
                 sort($changed);
                 $this->logger->record(AuditEvent::UserUpdated, $actor, $account, ['fields' => implode(',', $changed)]);
-            });
+
+                $this->renameLinkedPerson($account, $actor);
+            }, attempts: 3);
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages([
                 'email' => trans('validation.unique', ['attribute' => 'adresse e-mail']),
             ]);
         }
+    }
+
+    /**
+     * La personne liée porte toujours le nom du compte (ADR 0014).
+     */
+    private function renameLinkedPerson(User $account, User $actor): void
+    {
+        $person = $account->person()->lockForUpdate()->first();
+        $person?->fill(['last_name' => $account->last_name, 'first_name' => $account->first_name]);
+
+        if ($person === null || ! $person->isDirty()) {
+            return;
+        }
+
+        $fields = implode(',', array_keys($person->getDirty()));
+        $person->save();
+
+        $this->logger->record(AuditEvent::PersonUpdated, $actor, null, [
+            'id' => $person->id,
+            'label' => $person->auditLabel(),
+            'fields' => $fields,
+        ]);
     }
 }

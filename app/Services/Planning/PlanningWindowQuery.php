@@ -13,9 +13,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * Lecture d'une fenêtre de la frise (conception du lot C, § 3.2).
  *
- * Sept requêtes, sans N+1 (OF, opérations, affectations des personnes et
- * des machines, types, personnes, machines), dans une même transaction en
- * lecture : InnoDB (REPEATABLE READ) les sert depuis un même instantané, de
+ * Huit requêtes au plus, sans N+1 (OF, opérations, affectations des
+ * personnes et des machines, types, personnes, leurs comptes, machines),
+ * dans une même transaction en lecture : InnoDB (REPEATABLE READ) les sert depuis un même instantané, de
  * sorte qu'aucune opération ne référence un OF, un type, une personne ou
  * une machine absents de la réponse.
  */
@@ -73,14 +73,21 @@ class PlanningWindowQuery
                 ->orderBy('id')
                 ->get();
 
+            // Personnes actives, et inactives affectées à une opération
+            // renvoyée (ADR 0014), comme les types archivés ci-dessus.
+            $referencedPeople = array_flip(array_merge(...array_values($peopleIds)));
+
             // Toutes les ressources, affectées ou non (tableau des
             // ressources et fenêtre « Opération », LE1, LE3), dans l'ordre
             // des listes du paramétrage (QA10).
             $people = Person::query()
+                ->with('user:id,role,deactivated_at')
                 ->orderBy('last_name')
                 ->orderBy('first_name')
                 ->orderBy('id')
-                ->get(['id', 'last_name', 'first_name']);
+                ->get(['id', 'user_id', 'last_name', 'first_name'])
+                ->filter(fn (Person $person): bool => $person->isActive() || isset($referencedPeople[$person->id]))
+                ->values();
 
             $machines = Machine::query()
                 ->orderBy('name')

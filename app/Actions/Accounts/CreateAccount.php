@@ -16,22 +16,25 @@ use Illuminate\Validation\ValidationException;
  * activé, sans mot de passe ; un lien d'activation est envoyé.
  *
  * Le droit de créer un compte de ce rôle (P12) est contrôlé par
- * UserPolicy::create.
+ * UserPolicy::create. $personId : personne déjà saisie à la main à lier au
+ * compte, au lieu d'en créer une (LR9, ADR 0014).
  */
 class CreateAccount
 {
     public function __construct(
         private readonly SendActivationLink $sendActivationLink,
+        private readonly EnsureLinkedPerson $ensurePerson,
+        private readonly LinkExistingPerson $linkPerson,
         private readonly AuditLogger $logger,
     ) {}
 
     /**
      * @param  array{last_name: string, first_name: string, email: string}  $data
      */
-    public function __invoke(array $data, Role $role, User $actor): User
+    public function __invoke(array $data, Role $role, User $actor, ?int $personId = null): User
     {
         try {
-            return DB::transaction(function () use ($data, $role, $actor): User {
+            return DB::transaction(function () use ($data, $role, $actor, $personId): User {
                 $account = new User([
                     'last_name' => $data['last_name'],
                     'first_name' => $data['first_name'],
@@ -40,6 +43,10 @@ class CreateAccount
                 $account->forceFill(['role' => $role])->save();
 
                 $this->logger->record(AuditEvent::UserCreated, $actor, $account, ['role' => $role->value]);
+
+                $personId === null
+                    ? ($this->ensurePerson)($account, $actor)
+                    : ($this->linkPerson)($account, $personId, $actor);
 
                 ($this->sendActivationLink)($account);
 

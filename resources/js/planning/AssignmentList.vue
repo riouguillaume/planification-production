@@ -18,10 +18,11 @@
  * la rognerait. Sa place (sous le champ, ou au-dessus s'il manque de la
  * place, clavier virtuel compris) est posée par variables CSS (CSSOM, CSP).
  *
- * `items` : [{ id, label, detail }], dans l'ordre du serveur.
+ * `items` : [{ id, label, detail, inactive }], dans l'ordre du serveur. Un
+ * élément inactif (ADR 0014) garde son étiquette, mais n'est pas proposé.
  * `modelValue` : identifiants affectés (v-model), dans l'ordre de `items`,
- * puis les inconnus de `items` (ressource supprimée du paramétrage pendant
- * que la fenêtre est ouverte), étiquetés comme tels : le serveur refuse
+ * puis les inconnus de `items` (ressource supprimée, ou personne devenue
+ * inactive, pendant que la fenêtre est ouverte), étiquetés comme tels : le serveur refuse
  * l'enregistrement tant qu'ils ne sont pas retirés.
  * `conflictIds` : ressources en double affectation (LE4), repère sur
  * l'étiquette.
@@ -40,7 +41,7 @@ const props = defineProps({
     filterLabel: { type: String, required: true },
     emptyText: { type: String, required: true },
     noMatchText: { type: String, required: true },
-    // Nom d'une ressource disparue : « Personne » → « Personne n° 12 (supprimée) ».
+    // Nom d'une ressource disparue : « Personne » → « Personne n° 12 (indisponible) ».
     missingLabel: { type: String, required: true },
     items: { type: Array, required: true },
     modelValue: { type: Array, required: true },
@@ -76,12 +77,14 @@ const tags = computed(() => {
         ...props.items.filter((item) => selected.value.has(item.id)),
         ...props.modelValue
             .filter((value) => !known.has(value))
-            .map((value) => ({ id: value, label: `${props.missingLabel} n° ${value} (supprimée)`, missing: true })),
+            .map((value) => ({ id: value, label: `${props.missingLabel} n° ${value} (indisponible)`, missing: true })),
     ];
 });
 
+const assignable = computed(() => props.items.filter((item) => !item.inactive));
+
 const keys = computed(() =>
-    props.items.map((item) => ({ item, key: normalizeSearchText(`${item.label} ${item.detail ?? ''}`) })),
+    assignable.value.map((item) => ({ item, key: normalizeSearchText(`${item.label} ${item.detail ?? ''}`) })),
 );
 
 const options = computed(() => {
@@ -93,7 +96,7 @@ const options = computed(() => {
 });
 
 const emptyMessage = computed(() => {
-    if (!props.items.length) {
+    if (!assignable.value.length) {
         return props.emptyText;
     }
 

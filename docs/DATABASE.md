@@ -66,7 +66,7 @@ users.email ··· account_activation_tokens.email
 | `activated_at` | `TIMESTAMP` | oui | `NULL` | Date à laquelle l'utilisateur a choisi son mot de passe via le lien d'activation |
 | `deactivated_at` | `TIMESTAMP` | oui | `NULL` | Date de désactivation (P9). Nulle = compte non désactivé |
 | `deactivated_by` | `BIGINT UNSIGNED` | oui | `NULL` | Auteur de la désactivation, FK `users.id` |
-| `anonymized_at` | `TIMESTAMP` | oui | `NULL` | Date d'anonymisation du nom, du prénom et de l'e-mail, 12 mois après la désactivation (décision Q3). Nulle = non anonymisé |
+| `anonymized_at` | `TIMESTAMP` | oui | `NULL` | Date d'anonymisation du nom, du prénom et de l'e-mail, 12 mois après la désactivation (décision Q3) ou immédiatement (ADR 0015). Nulle = non anonymisé |
 | `two_factor_secret` | `TEXT` | oui | `NULL` | Secret TOTP, chiffré par Fortify (clé `APP_KEY`) |
 | `two_factor_recovery_codes` | `TEXT` | oui | `NULL` | Codes de secours, liste JSON chiffrée par Fortify |
 | `two_factor_confirmed_at` | `TIMESTAMP` | oui | `NULL` | Confirmation du TOTP par un premier code (P4). Nulle = accès limité à l'activation du TOTP (critère 2) |
@@ -80,7 +80,7 @@ Contraintes et index :
 |---|---|---|
 | `users_email_unique` | `UNIQUE (email)` | Unicité exigée (critère 22). Avec `utf8mb4_unicode_ci`, `Jean@X.fr` et `jean@x.fr` sont considérés égaux : c'est voulu. L'application enregistre l'adresse en minuscules pour l'affichage et la cohérence avec la clé de limitation de Fortify. |
 | `users_role_deactivated_at_index` | `INDEX (role, deactivated_at)` | Comptage et verrouillage des super administrateurs actifs (critère 20), liste des comptes par rôle. Sert aussi à limiter la portée des verrous (voir Concurrence). |
-| `users_deactivated_by_foreign` | `FOREIGN KEY (deactivated_by) REFERENCES users(id) ON DELETE RESTRICT` | Les comptes ne se suppriment pas (P9) ; `RESTRICT` empêche qu'une suppression accidentelle efface la trace de l'auteur. |
+| `users_deactivated_by_foreign` | `FOREIGN KEY (deactivated_by) REFERENCES users(id) ON DELETE RESTRICT` | Seul un compte sans historique se supprime (P9 révisée, ADR 0015) ; `RESTRICT` empêche qu'une suppression accidentelle efface la trace de l'auteur. |
 | `users_role_check` | `CHECK (role IN ('super_admin','admin','user'))` | Défense en profondeur en plus de l'énumération PHP. **Appliquée par MySQL à partir de 8.0.16 seulement** (ignorée silencieusement avant) : à confirmer avec la version OVH. Ajoutée par `DB::statement`, Laravel n'ayant pas de méthode dédiée. |
 
 Choix expliqués :
@@ -187,7 +187,7 @@ Index :
 
 Ces index correspondent aux filtres probables de l'écran de consultation (P12) ; l'écran n'étant pas encore spécifié, l'index `(event, created_at)` est à confirmer quand il le sera.
 
-Clés étrangères : `actor_id` et `target_user_id` → `users.id`, `ON DELETE RESTRICT` (les comptes ne se suppriment pas, P9).
+Clés étrangères : `actor_id` et `target_user_id` → `users.id`, `ON DELETE RESTRICT`. Avant de supprimer un compte sans historique, `AuditLog::detachAccount` remplace `target_user_id` par `metadata.label` (« Compte n° X ») : seule modification admise d'une entrée (ADR 0015).
 
 Purge à 12 mois (C8, critère 21) : tâche planifiée qui supprime **par lots** (`DELETE ... WHERE created_at < :limite ORDER BY id LIMIT 1000`, répété jusqu'à 0 ligne), pour ne pas tenir de verrous longs ni gonfler le journal de transactions sur l'hébergement mutualisé. Elle passe par l'index `created_at`. C'est la seule suppression de données prévue par ce schéma, autorisée par la spécification validée. Le déclenchement sans SSH (tâche planifiée OVH) relève de `devops-ovh`.
 
@@ -199,6 +199,7 @@ Vue d'ensemble (relations futures en pointillé, lots D et E) :
 
 ```
 operation_types ───< operations.operation_type_id          (créée au lot C, ON DELETE RESTRICT)
+users ─0..1 people.user_id     (lien facultatif et unique, ADR 0014, ON DELETE RESTRICT)
 people          ···< affectations personnes.person_id      (lot E, ON DELETE RESTRICT)
 machines        ···< affectations machines.machine_id      (lot E, ON DELETE RESTRICT)
 users ─< audit_logs.actor_id   (auteur des modifications du paramétrage)
@@ -228,11 +229,12 @@ Pas d'unicité ni d'index sur `color` : couleurs partagées autorisées, pas de 
 | Colonne | Type MySQL | Null | Rôle |
 |---|---|---|---|
 | `id` | `BIGINT UNSIGNED` | non | Clé primaire |
+| `user_id` | `BIGINT UNSIGNED` | oui | Compte lié (E14 bis révisée, ADR 0014). Nul : personne saisie à la main. `UNIQUE`, clé étrangère vers `users.id`, `ON DELETE RESTRICT` (P9) |
 | `last_name` | `VARCHAR(100)` | non | Nom (E14 ter, A6, QA11) |
 | `first_name` | `VARCHAR(100)` | non | Prénom (E14 ter, A6, QA11) |
 | `created_at`, `updated_at` | `TIMESTAMP` | oui | Horodatages Eloquent |
 
-Aucune contrainte d'unicité : homonymes autorisés (A4). Aucun lien avec `users` (E14 bis). Pas d'index de tri (volume faible). Nom de table `people` : pluriel déduit par Eloquent du modèle `Person`.
+Aucune contrainte d'unicité sur le nom : homonymes autorisés (A4). L'état « inactive » n'est pas une colonne : il se déduit du compte (`Person::isActive()`). Migrations du 2026-12-23 : colonne `user_id`, puis reprise des comptes existants, dont le retour arrière ne supprime personne. Pas d'index de tri (volume faible). Nom de table `people` : pluriel déduit par Eloquent du modèle `Person`.
 
 ### Table `machines`
 
@@ -264,7 +266,7 @@ Vérifié en lecture seule sur MySQL 8.3.0 local, collation `utf8mb4_unicode_ci`
 
 ### Journal du paramétrage
 
-Aucune modification de `audit_logs`. Codes prévus : `operation_type.created`, `.updated`, `.deleted`, `.restored` (lot A), `operation_type.archived` (avancé au lot C, QC30) ; `person.created`, `.updated`, `.deleted` ; `machine.created`, `.updated`, `.deleted`. `target_user_id` nul ; `metadata` à plat : `id`, `label`, et pour une modification `<champ>.old` / `<champ>.new` des seuls champs modifiés. Filtre de la page Journal par `event` servi par l'index existant `(event, created_at)`. Purge à 12 mois : la purge existante (`AuditLog::prunable`, sans filtre d'événement) couvre ces entrées.
+Aucune modification de `audit_logs`. Codes prévus : `operation_type.created`, `.updated`, `.deleted`, `.restored` (lot A), `operation_type.archived` (avancé au lot C, QC30) ; `person.created`, `.updated`, `.deleted`, `.linked`, `.merged` (ADR 0014 ; fusion : `merged_into`, `moved_operations`) ; `machine.created`, `.updated`, `.deleted`. `target_user_id` nul ; `metadata` à plat : `id`, `label`, et pour une modification `<champ>.old` / `<champ>.new` des seuls champs modifiés. Filtre de la page Journal par `event` servi par l'index existant `(event, created_at)`. Purge à 12 mois : la purge existante (`AuditLog::prunable`, sans filtre d'événement) couvre ces entrées.
 
 ### Migrations écrites (lot A)
 
@@ -344,7 +346,7 @@ La durée maximale d'une opération (G7, un an) est de 730 demi-journées (LD3),
 - **OF (G8, QC25, LC8)** : toute écriture (modifier, terminer, rouvrir, supprimer) relit l'OF `FOR UPDATE` dans une transaction et compare la `version` envoyée par le client. Écart : 409 avec l'OF actuel ; OF absent : 404 « Cet OF n'existe plus. » ; doublon de numéro en course : la contrainte `UNIQUE` tranche, traduite en erreur de validation.
 - **Ordre (G8, QC23)** : chaque écriture d'ordre (création, renumérotation, déplacement, rétablissement du tri) verrouille **toutes** les lignes de `manufacturing_orders` (`SELECT ... ORDER BY position, id FOR UPDATE`) : les écritures d'ordre sont sérialisées. Un déplacement désigne une ancre (`before` / `after`) dans l'ordre enregistré au moment de l'action ; la nouvelle position est le milieu entier entre l'ancre et son voisin, avec renumérotation complète (`k × 1 024`) quand l'écart est épuisé. Ancre disparue : 409 « La frise a changé : réessayez ».
 - Transactions rejouées jusqu'à 3 fois en cas d'interblocage ; au-delà, erreur 500. Les actions ne prennent pas leurs verrous dans le même ordre (constat M4 de la revue, `TECHNICAL_DEBT.md` DT-008).
-- Lecture de la fenêtre : sept requêtes depuis le lot E (OF, opérations, affectations des personnes et des machines, types, personnes, machines) dans une même transaction en lecture, donc un même instantané InnoDB.
+- Lecture de la fenêtre : huit requêtes au plus (OF, opérations, affectations des personnes et des machines, types, personnes, leurs comptes, machines) dans une même transaction en lecture, donc un même instantané InnoDB.
 
 ### Journal des OF
 
@@ -390,7 +392,7 @@ Lot D : aucune table ni migration (la table `operations` du lot C suffit). Lot E
 |---|---|---|
 | `users` | `last_name`, `first_name`, `email` ; indirectement `role`, dates d'activation et de désactivation | Pendant la vie du compte. Comptes désactivés conservés (P9) : **durée non fixée** (Q3) |
 | `audit_logs` | `actor_id`, `target_user_id` (liens vers une personne), `ip_address`, `user_agent`, éventuellement une adresse e-mail saisie (Q5) ; numéro des personnes du planning dans `metadata` (`label` « Personne n° … »), sans nom depuis le 2026-12-22 ; les entrées plus anciennes gardent nom et prénom jusqu'à leur purge | **12 mois**, puis purge automatique (C8, validé ; QA15 pour les personnes) |
-| `people` (lot A) | `last_name`, `first_name` de salariés sans compte (E14 bis) | Jusqu'à la suppression réelle (QA15), elle-même impossible tant que la personne est affectée (G3). Base légale et inscription au registre des traitements : à confirmer par l'utilisateur (QA15) |
+| `people` (lot A) | `last_name`, `first_name` de salariés, avec ou sans compte ; `user_id` (lien vers le compte) | Personne liée : nom anonymisé avec le compte, 12 mois après sa désactivation (ADR 0014). Sinon, jusqu'à la suppression réelle (QA15), elle-même impossible tant que la personne est affectée (G3). Base légale et inscription au registre des traitements : à confirmer par l'utilisateur (QA15) |
 | `operations` (commentaire, LG1) | `comment` : texte libre, qui peut contenir un nom. Jamais recopié dans `audit_logs` (LG3) | Jusqu'au retrait du commentaire ou à la suppression de l'opération |
 | `operation_person` (lot E) | Salarié relié à une opération datée | Jusqu'au retrait de l'affectation ou à la suppression de l'opération |
 | `manufacturing_orders` (lot C ; client et délai, 003) | `customer` : nom du client ; `number`, `description` : texte libre, qui peut contenir un nom de client ou de personne. Recopiés dans `audit_logs.metadata` (libellé, anciennes et nouvelles valeurs) | Table : jusqu'à suppression de l'OF. Journal : 12 mois (constat I6 du contrôle de sécurité, à décider, `SECURITY.md`) |

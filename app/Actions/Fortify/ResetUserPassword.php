@@ -46,22 +46,32 @@ class ResetUserPassword implements ResetsUserPasswords
         // Le message est celui d'un lien invalide, sans révéler l'état du compte.
         // Un mot de passe invalidé par une réinitialisation du TOTP (R5) se
         // remplace par ce même lien.
-        if (! $user->isEligibleForPasswordReset()) {
-            throw ValidationException::withMessages([
-                Fortify::email() => [trans('passwords.token')],
-            ]);
-        }
+        $this->refuseUnless($user->isEligibleForPasswordReset());
 
         Validator::make($input, [
             'password' => $this->passwordRules(),
         ])->validate();
 
         DB::transaction(function () use ($user, $input): void {
+            // Relu sous verrou : désactivé, anonymisé ou doté d'une autre adresse
+            // depuis la vérification du jeton, il ne reçoit pas de mot de passe.
+            $current = User::query()->lockForUpdate()->find($user->getKey());
+            $this->refuseUnless($current?->isEligibleForPasswordReset() === true && $current->email === $user->email);
+
             $user->forceFill([
                 'password' => Hash::make($input['password']),
             ])->save();
 
             $this->closeSessions->terminate($user);
         });
+    }
+
+    private function refuseUnless(bool $allowed): void
+    {
+        if (! $allowed) {
+            throw ValidationException::withMessages([
+                Fortify::email() => [trans('passwords.token')],
+            ]);
+        }
     }
 }

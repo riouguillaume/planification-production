@@ -14,9 +14,10 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 - Trois rôles : super administrateur, administrateur, utilisateur (4 bis). Droits (P12) : les trois utilisent la planification ; administrateur et super administrateur gèrent les comptes « utilisateur » et consultent le journal ; seul le super administrateur gère les administrateurs ; seul le super administrateur change un rôle (C6).
 - Données d'un compte : nom, prénom, adresse e-mail unique, rôle (C9). Identifiant de connexion : l'adresse e-mail (P1).
 - Activation par lien envoyé par e-mail, valable 72 heures, à usage unique, renvoyable par un administrateur ; l'administrateur ne connaît jamais le mot de passe (P2, C2).
-- Un compte se désactive, il ne se supprime pas (P9) ; il peut être réactivé par les mêmes rôles (Q8), sauf s'il a été anonymisé (D1). Nom, prénom et e-mail d'un compte désactivé sont anonymisés 12 mois après la désactivation (Q3).
+- Un super administrateur peut supprimer un compte, jamais le sien : jamais activé, sans action et sans opération, il disparaît ; sinon il est anonymisé immédiatement et définitivement (P9 révisée, S1 à S5, ADR 0015). Sa personne liée est supprimée si elle n'a pas d'opération, sinon conservée, inactive et anonymisée (LR11).
+- Un compte se désactive (P9) ; il peut être réactivé par les mêmes rôles (Q8), sauf s'il a été anonymisé (D1). Nom, prénom et e-mail d'un compte désactivé sont anonymisés 12 mois après la désactivation (Q3).
 - Nom, prénom et e-mail modifiables, avec les droits de la désactivation (R3). Se désactiver soi-même ou changer son propre rôle est interdit (R4).
-- Au moins deux super administrateurs actifs (activés et TOTP confirmé) : toute désactivation, rétrogradation ou réinitialisation du TOTP qui en laisserait moins est refusée (C7, Q1, M3), sauf la commande serveur de dernier recours (M3).
+- Au moins deux super administrateurs actifs (activés et TOTP confirmé) : toute désactivation, suppression, rétrogradation ou réinitialisation du TOTP qui en laisserait moins est refusée (C7, Q1, M3), sauf la commande serveur de dernier recours (M3).
 
 ### Mot de passe et double authentification
 
@@ -56,7 +57,11 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 - Types d'opérations : ajout, modification, suppression (E15). Nom unique, 50 caractères au plus, y compris face à un type archivé (A3, A6). Couleur choisie dans la palette fermée de 8 couleurs ; plusieurs types peuvent partager une couleur ; pas de limite au nombre de types (E16 bis, A7).
 - Supprimer un type jamais utilisé le supprime réellement ; supprimer un type **utilisé** (référencé par au moins une opération, même d'un OF terminé) l'archive : il n'est plus proposé, le planning existant est conservé ; un type archivé peut être rétabli (E16, A3, QA4, QC30, C-42).
 - Les opérations affichent toujours le nom et la couleur **actuels** de leur type (QA6).
-- Personnes : nom et prénom obligatoires, 100 caractères chacun ; homonymes autorisés ; sans lien avec les comptes (E14 bis, E14 ter, A4, A6, QA11).
+- Personnes : nom et prénom obligatoires, 100 caractères chacun ; homonymes autorisés (E14 ter, A4, A6, QA11).
+- Créer un compte administrateur ou utilisateur crée une personne liée, à son nom ; aucune pour un super administrateur. La saisie manuelle reste possible (E14 bis révisée, LR1, ADR 0014).
+- Doublons : créer un compte au nom d'une personne saisie à la main propose de la lier (par défaut) ou d'en créer une autre ; « Fusionner » réaffecte les opérations d'une fiche manuelle à une personne liée active, puis supprime la fiche. Jamais automatique, aucune opération supprimée (LR8 à LR10).
+- Une personne liée est **inactive** si son compte est désactivé ou super administrateur : fiche et affectations conservées, plus proposée aux nouvelles affectations. Elle redevient active avec une réactivation ou une rétrogradation (LR2 à LR5).
+- Le nom d'une personne liée suit son compte et ne se modifie pas dans le paramétrage ; elle ne se supprime qu'inactive et sans affectation ; l'anonymisation du compte efface aussi son nom (LR6, LR7).
 - Machines : nom unique de 100 caractères, descriptif facultatif de 255 (E14 ter, A4, A6).
 - Unicité insensible à la casse, aux accents et aux espaces de début et de fin (A5, QA12 modifiée). Saisie sur une ligne, sans caractère de contrôle, espaces de début et de fin retirés (QA12).
 - Personnes et machines se suppriment, ne s'archivent pas ; suppression refusée tant qu'elles sont affectées à une opération, même d'un OF terminé (E14 septies, G3 ; vérifiable au lot E).

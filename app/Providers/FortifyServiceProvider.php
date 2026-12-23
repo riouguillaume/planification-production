@@ -13,6 +13,7 @@ use App\Http\Responses\PasswordConfirmedResponse;
 use App\Http\Responses\PasswordResetLinkRequestedResponse;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\CurrentPasswordVerifier;
 use App\Services\LoginRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -75,6 +76,10 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::authenticateUsing(fn (Request $request) => app(AuthenticateUser::class)($request));
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+
+        // Confirmation du mot de passe : échecs limités et journalisés (S4).
+        Fortify::confirmPasswordsUsing(fn (User $user, #[\SensitiveParameter] ?string $password): bool => app(CurrentPasswordVerifier::class)
+            ->verify($user, $password, CurrentPasswordVerifier::CONFIRMATION, 'password'));
 
         $this->configureViews();
         $this->configureRateLimiting();

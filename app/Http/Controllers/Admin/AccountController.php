@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\Accounts\CreateAccount;
 use App\Actions\Accounts\UpdateAccount;
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreAccountRequest;
 use App\Http\Requests\Admin\UpdateAccountRequest;
+use App\Models\Person;
 use App\Models\User;
 use App\Policies\UserPolicy;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -36,14 +39,29 @@ class AccountController extends Controller
 
         return view('admin.accounts.create', [
             'roles' => app(UserPolicy::class)->creatableRoles($request->user()),
+            'homonyms' => $this->homonyms($request),
         ]);
+    }
+
+    /**
+     * Personnes déjà saisies à la main au nom refusé une première fois (LR9).
+     *
+     * @return Collection<int, Person>
+     */
+    private function homonyms(Request $request): Collection
+    {
+        [$lastName, $firstName] = [$request->old('last_name'), $request->old('first_name')];
+
+        return is_string($lastName) && is_string($firstName) && $request->old('role') !== Role::SuperAdmin->value
+            ? StoreAccountRequest::homonyms($lastName, $firstName)
+            : new Collection;
     }
 
     public function store(StoreAccountRequest $request, CreateAccount $createAccount): RedirectResponse
     {
         Gate::authorize('create', [User::class, $request->role()]);
 
-        $account = $createAccount($request->accountData(), $request->role(), $request->user());
+        $account = $createAccount($request->accountData(), $request->role(), $request->user(), $request->personId());
 
         return redirect()->route('admin.accounts.show', $account)
             ->with('status', "Compte créé. Un lien d'activation a été envoyé à {$account->email}.");

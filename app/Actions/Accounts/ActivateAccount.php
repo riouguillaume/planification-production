@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
@@ -28,6 +29,8 @@ class ActivateAccount
      */
     public function __invoke(string $email, #[\SensitiveParameter] string $token, #[\SensitiveParameter] string $password): bool
     {
+        $activated = false;
+
         $status = Password::broker(SendActivationLink::BROKER)->reset(
             [
                 'email' => Str::lower($email),
@@ -35,18 +38,35 @@ class ActivateAccount
                 'password' => $password,
                 'eligible' => fn (Builder $query) => $query->whereNull('activated_at')->whereNull('deactivated_at'),
             ],
-            function (User $account, #[\SensitiveParameter] string $password): void {
-                $account->forceFill([
-                    'password' => $password,
-                    'activated_at' => now(),
-                ]);
-                $account->setRememberToken(Str::random(60));
-                $account->save();
-
-                $this->logger->record(AuditEvent::UserActivated, $account, $account);
+            function (User $account, #[\SensitiveParameter] string $password) use (&$activated): void {
+                $activated = DB::transaction(fn (): bool => $this->activate($account, $password), attempts: 3);
             },
         );
 
-        return $status === PasswordBroker::PASSWORD_RESET;
+        return $activated && $status === PasswordBroker::PASSWORD_RESET;
+    }
+
+    /**
+     * Le compte est relu sous verrou : supprimé, anonymisé, désactivé, activé
+     * ou doté d'une autre adresse depuis la vérification du jeton, il n'est pas activé (ADR 0015).
+     */
+    private function activate(User $target, #[\SensitiveParameter] string $password): bool
+    {
+        $account = User::query()->lockForUpdate()->find($target->getKey());
+
+        if ($account === null || $account->isActivated() || ! $account->isActive() || $account->email !== $target->email) {
+            return false;
+        }
+
+        $account->forceFill([
+            'password' => $password,
+            'activated_at' => now(),
+        ]);
+        $account->setRememberToken(Str::random(60));
+        $account->save();
+
+        $this->logger->record(AuditEvent::UserActivated, $account, $account);
+
+        return true;
     }
 }
