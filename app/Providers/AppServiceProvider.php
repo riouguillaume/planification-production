@@ -69,6 +69,8 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configureWriteLimiters();
 
+        $this->configureMicrosoftGraphMailer();
+
         $this->useApplicationUrlInProduction();
     }
 
@@ -110,6 +112,19 @@ class AppServiceProvider extends ServiceProvider
                     });
             });
         }
+    }
+
+    /**
+     * Le paquet lit les identifiants dans l'entrée du mailer ; ils sont
+     * déclarés avec les autres services tiers (ADR 0013). La réunion se fait
+     * ici, car config/mail.php est chargé avant config/services.php.
+     */
+    private function configureMicrosoftGraphMailer(): void
+    {
+        config(['mail.mailers.microsoft-graph' => [
+            ...config('mail.mailers.microsoft-graph'),
+            ...config('services.microsoft_graph'),
+        ]]);
     }
 
     /**

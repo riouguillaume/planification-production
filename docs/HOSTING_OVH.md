@@ -44,7 +44,7 @@ Dernière mise à jour : 2026-12-22 (cible de production et mode d'emploi du dé
 
 - Autres sites déclarés dans « Mes sites » et leurs dossiers racines
 - Extensions PHP `zip` et `xmlreader`, `upload_max_filesize` et `post_max_size` : nécessaires à l'import Altior (ADR 0012, 2 Mo au moins), à relever avant la mise en production
-- Connexion sortante vers `smtp.office365.com:587` depuis l'hébergement mutualisé
+- Connexion HTTPS sortante vers `login.microsoftonline.com` et `graph.microsoft.com` depuis PHP (ADR 0013), à constater par l'e-mail de test (étape 9)
 - Adresse IP et protocole HTTPS vus par PHP derrière la passerelle (`TECHNICAL_DEBT.md` DT-002)
 
 ## Conséquences
@@ -76,12 +76,12 @@ Aucun déploiement sans accord explicite de l'utilisateur (`DEPLOYMENT.md`). **A
 | Base MySQL 8.4 | hôte `damsteiplanif.mysql.db`, port `3306`, base `damsteiplanif`, utilisateur `damsteiplanif` |
 | PHP | 8.4, environnement `stable64` |
 | Certificat | Let's Encrypt, automatique |
-| Secrets (coffre) | mot de passe MySQL, `APP_KEY`, mot de passe SMTP, jeton d'installation, accès SFTP/SSH |
+| Secrets (coffre) | mot de passe MySQL, `APP_KEY`, secret Microsoft Graph et sa date d'expiration, jeton d'installation, accès SFTP/SSH |
 
 ### Points à régler avant de commencer
 
-1. **E-mails par Microsoft 365 : échéance proche.** Microsoft désactivera par défaut l'authentification basique de SMTP AUTH, celle qu'utilise un mot de passe d'application en SMTP, avec un déploiement progressif **à partir de fin janvier 2027**. Le rappel Exchange du 16/12/2026 annonce une exemption en libre-service (50 boîtes au plus, jusqu'au 31 mars 2027, rôle administrateur global ou Exchange) ; activer SMTP AUTH sur la boîte ne vaut pas exemption. La suite n'est pas annoncée. Le SMTP 365 est donc une solution **provisoire** : voir « E-mails » ci-dessous. Sans e-mail, ni activation de compte ni mot de passe oublié.
-2. **SMTP sortant.** Aucune page officielle OVHcloud trouvée ne confirme que l'hébergement mutualisé peut joindre `smtp.office365.com:587`. Seul l'e-mail de test (étape 9) le prouvera ; poser la question au support OVH avant.
+1. **E-mails par Microsoft Graph** (ADR 0013) : inscrire l'application dans Entra ID et limiter son droit d'envoi à la boîte expéditrice (étape 2). À faire la veille : la prise en compte peut demander 2 heures. Sans e-mail, ni activation de compte ni mot de passe oublié.
+2. **HTTPS sortant.** PHP doit pouvoir joindre `login.microsoftonline.com` et `graph.microsoft.com` (port 443). Non confirmé sur OVH : l'e-mail de test (étape 9) le prouvera.
 3. **Offre : la Pro est recommandée** (143,86 € au lieu de 86,26 € TTC/an, soit 57,60 € de plus ; tarifs relevés le 2026-12-21). SSH permet de migrer au bon moment avec un retour immédiat, et de lancer `app:reset-two-factor` si un super administrateur perd son téléphone et ses codes. Décision de l'utilisateur.
 4. **Code.** Fusionner `feat/import-altior` dans `main` après les recettes, relancer toute la suite sous PHP 8.4, puis poser un tag (`v0.1.0`). On déploie un tag, jamais une branche de travail.
 5. **Redirection HTTPS** : ajoutée au dépôt le 2026-12-23, à contrôler sur OVH (étape 8).
@@ -161,23 +161,43 @@ FILESYSTEM_DISK=local
 QUEUE_CONNECTION=sync
 CACHE_STORE=database
 
-MAIL_MAILER=smtp
-MAIL_SCHEME=smtp
-MAIL_HOST=smtp.office365.com
-MAIL_PORT=587
-MAIL_USERNAME=contact@damsteel.fr
-MAIL_PASSWORD='<mot de passe applicatif Microsoft 365>'
+MAIL_MAILER=microsoft-graph
+MS_GRAPH_TENANT_ID=<ID de l'annuaire>
+MS_GRAPH_CLIENT_ID=<ID de l'application>
+MS_GRAPH_CLIENT_SECRET='<valeur du secret>'
 MAIL_FROM_ADDRESS="contact@damsteel.fr"
 MAIL_FROM_NAME="${APP_NAME}"
 ```
 
-- **`MAIL_SCHEME=smtp`, et non `tls`** : cette version de Laravel refuse `tls` (erreur constatée) et ignore l'ancien `MAIL_ENCRYPTION`. Sur le port 587, `smtp` passe en TLS par STARTTLS dès que le serveur le propose. Pour l'**exiger**, il faudrait ajouter `require_tls` à `config/mail.php` (évolution de code recommandée, non faite).
 - Garder les guillemets simples autour des mots de passe (`#`, `$`, espace). Un mot de passe contenant une apostrophe est à régénérer.
 - **Ne plus changer `APP_KEY` ensuite** : elle chiffre les secrets TOTP. Perdue, elle oblige à réinitialiser la double authentification de tous les comptes.
 
-**E-mails, côté Microsoft 365** : activer « SMTP authentifié » sur la seule boîte `contact@damsteel.fr` (centre d'administration > Utilisateurs actifs > Courrier > Gérer les applications de messagerie), jamais pour toute l'organisation. Les paramètres de sécurité par défaut d'Entra ID bloquent SMTP AUTH : **ne pas les désactiver pour cette application**, choisir plutôt une autre voie. La création d'un mot de passe d'application est fermée aux utilisateurs par défaut.
+**E-mails, côté Microsoft 365** (ADR 0013 ; jamais exécuté, écrit d'après la documentation Microsoft) :
 
-Solutions durables à étudier (ADR à rédiger) : SMTP avec OAuth 2.0 (à développer) ; compte e-mail OVHcloud en SMTP, ou envoi par l'hébergement (sans développement OAuth, mais SPF et DKIM à vérifier, donc peut-être le DNS, hors du périmètre de ce projet sans accord).
+1. Entra ID > Inscriptions d'applications : créer « Planification production - e-mails », un seul locataire, sans URI de redirection. Relever l'ID de l'annuaire et l'ID de l'application.
+2. Certificats et secrets : créer un secret. Copier sa **valeur** (affichée une seule fois, à ne pas confondre avec son ID) dans le coffre et dans le `.env` du serveur. Mettre un rappel un mois avant l'expiration.
+3. **Ne pas accorder `Mail.Send` dans « API autorisées »** : ce droit vaudrait pour toutes les boîtes de l'organisation, et s'ajouterait à la limite ci-dessous.
+4. Entra ID > Applications d'entreprise : relever l'**ID d'objet** de l'application. Celui de la page « Inscriptions d'applications » est différent et ne convient pas.
+5. Accorder l'envoi sur la seule boîte expéditrice, dans Exchange Online PowerShell (membre du groupe de rôles « Organization Management ») :
+
+```powershell
+Connect-ExchangeOnline
+New-ServicePrincipal -AppId <ID de l'application> -ObjectId <ID d'objet> -DisplayName "Planification production"
+
+# Doit renvoyer une seule boîte avant de continuer.
+Get-Recipient -Filter "EmailAddresses -eq 'contact@damsteel.fr'"
+
+New-ManagementScope -Name "Planification - boite expeditrice" -RecipientRestrictionFilter "EmailAddresses -eq 'contact@damsteel.fr'"
+New-ManagementRoleAssignment -Name "Planification - envoi" -Role "Application Mail.Send" -App <ID de l'application> -CustomResourceScope "Planification - boite expeditrice"
+
+# InScope : True attendu pour la première, False pour la seconde.
+Test-ServicePrincipalAuthorization -Identity <ID de l'application> -Resource contact@damsteel.fr
+Test-ServicePrincipalAuthorization -Identity <ID de l'application> -Resource <une autre boîte>
+```
+
+La commande de test ne voit pas les droits accordés dans Entra ID : contrôler aussi que « API autorisées » ne contient pas `Mail.Send`. Prise en compte par l'API : de 30 minutes à 2 heures.
+
+**Renouveler le secret** : en créer un second, remplacer `MS_GRAPH_CLIENT_SECRET` dans le `.env` du serveur, vérifier un envoi, puis supprimer l'ancien. Si `config:cache` est utilisé, le relancer.
 
 ### Étape 3 : déposer le code
 
@@ -292,7 +312,7 @@ Onglet « Cron » : commande `planification/cron/daily.php`, langage **PHP 8.4**
 | 2 | `http://planification.damsteel.fr` | Redirection vers HTTPS |
 | 3 | Super administrateur créé, puis `/installation` | 404 |
 | 4 | Connexion avec mot de passe et TOTP | Arrivée sur la frise |
-| 5 | **E-mail réel** : créer le second super administrateur, ou « Mot de passe oublié » | Message **reçu**, hors indésirables, lien en `https://planification.damsteel.fr`. Sinon, lire `storage/logs/` |
+| 5 | **E-mail réel** : créer le second super administrateur, ou « Mot de passe oublié » | Message **reçu**, hors indésirables, lien en `https://planification.damsteel.fr`. Sinon, lire `storage/logs/` : 401 = identifiant ou secret, 403 = droit sur la boîte (ou délai de prise en compte), délai dépassé = sortie HTTPS bloquée |
 | 6 | `/.env`, `/.git/config`, `/composer.json`, `/storage/logs/laravel.log`, `/vendor/autoload.php` | Jamais le contenu du fichier : 404 ou 403 |
 | 7 | `https://damsteel.fr/planification/.env` et `https://www.damsteel.fr/planification/.env` | 404 ou 403. **Si le fichier s'affiche : couper le site et renouveler tous les secrets** |
 | 8 | Une adresse inexistante | 404 sobre, sans trace ni détail de debug |
@@ -327,7 +347,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://damsteel.fr/planification/.env
 
 **Test de restauration**, avant l'ouverture puis chaque année : importer une sauvegarde dans une **seconde base OVH** (jamais dans `damsteiplanif`), comparer le nombre de comptes, d'OF et d'opérations, puis supprimer cette base. Noter la date et le résultat.
 
-**Coffre** : `APP_KEY`, mots de passe MySQL, SMTP et SFTP/SSH, codes de secours TOTP. Une sauvegarde de la base sans l'`APP_KEY` correspondante ne permet pas de relire les secrets TOTP.
+**Coffre** : `APP_KEY`, mots de passe MySQL et SFTP/SSH, secret Microsoft Graph, codes de secours TOTP. Une sauvegarde de la base sans l'`APP_KEY` correspondante ne permet pas de relire les secrets TOTP.
 
 **Retour arrière** :
 
@@ -339,4 +359,4 @@ curl -s -o /dev/null -w "%{http_code}\n" https://damsteel.fr/planification/.env
 ### Sources (consultées le 2026-12-22)
 
 - OVHcloud : [tâches CRON](https://docs.ovhcloud.com/fr/guides/web-cloud/web-hosting/cron-tasks), [SSH](https://docs.ovhcloud.com/fr/guides/web-cloud/web-hosting/ssh-on-webhosting), [Git](https://docs.ovhcloud.com/fr/guides/web-cloud/web-hosting/git-integration-webhosting), [`.ovhconfig` et PHP](https://docs.ovhcloud.com/fr/guides/web-cloud/web-hosting/configure-your-web-hosting), [spécificités techniques](https://docs.ovhcloud.com/fr/guides/web-cloud/web-hosting/hosting-technical-specificities), [HTTPS](https://docs.ovhcloud.com/fr/guides/web-cloud/web-hosting/ssl-activate-https-website), [restauration des fichiers](https://docs.ovhcloud.com/fr/guides/web-cloud/web-hosting/ftp-save-and-backup), [sauvegarde de la base](https://docs.ovhcloud.com/fr/guides/web-cloud/web-hosting/sql-database-export)
-- Microsoft : [rappel SMTP AUTH du 16/12/2026](https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078), [SMTP AUTH par boîte](https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission), [mots de passe d'application](https://learn.microsoft.com/en-us/entra/identity/authentication/howto-mfa-app-passwords)
+- Microsoft : [rappel SMTP AUTH du 16/12/2026](https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078) ; pour Microsoft Graph, voir les sources de l'ADR 0013

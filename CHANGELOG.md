@@ -6,6 +6,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 
 ### Ajouté
 
+- Envoi des e-mails par Microsoft Graph (mailer `microsoft-graph`), à la place du SMTP Microsoft 365 (ADR 0013).
 - Socle documentaire du projet (`CLAUDE.md`, `docs/`).
 - Agents spécialisés Claude Code (`.claude/agents/`).
 - Commandes de session, de fonctionnalité et d'ADR (`.claude/skills/`).

@@ -38,7 +38,7 @@ Mode d'emploi : `HOSTING_OVH.md`, « Déploiement en production ». Rien n'est d
 Décisions de l'utilisateur :
 
 - [ ] Trancher l'offre Perso ou Pro (Pro recommandée : SSH)
-- [ ] **E-mails : demander l'exemption Microsoft avant fin janvier 2027 si le SMTP 365 est gardé, et choisir une solution durable** (OAuth, SMTP OVH…), avec un ADR
+- [x] E-mails : envoi par Microsoft Graph à la place de SMTP (ADR 0013, 2026-12-23)
 - [ ] Accord explicite pour le déploiement
 
 Avant le déploiement :
@@ -47,11 +47,9 @@ Avant le déploiement :
 - [x] Renouveler l'identifiant de la session conservée après un changement de mot de passe ou la fermeture des autres sessions (S3, `SECURITY.md`)
 - [ ] Installer PHP 8.4 en local et relancer toute la suite de tests
 - [x] Redirection HTTPS dans `public/.htaccess` et détection du HTTPS derrière la passerelle (2026-12-23), à contrôler sur OVH (étape 8)
-- [ ] Exiger TLS pour le SMTP (`require_tls` dans `config/mail.php`)
 - [ ] OVH : vérifier la portée de PHP 8.4 et les dossiers racines dans « Mes sites » ; activer SFTP
 - [ ] OVH : relever les extensions `zip` et `xmlreader` et les limites d'envoi (ADR 0012)
-- [ ] OVH : demander au support si `smtp.office365.com:587` est joignable
-- [ ] Microsoft 365 : activer SMTP AUTH sur la seule boîte `contact@damsteel.fr`, créer le mot de passe d'application
+- [ ] Microsoft 365 : inscrire l'application, créer le secret, limiter l'envoi à `contact@damsteel.fr` (`HOSTING_OVH.md`, étape 2) et planifier le renouvellement du secret
 - [ ] Générer `APP_KEY` et les autres secrets, les ranger dans le coffre
 
 Pendant et après :

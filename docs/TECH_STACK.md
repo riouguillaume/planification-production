@@ -105,6 +105,7 @@ Points à accepter avec ce choix :
 | Paquet | Contrainte | Date | Justification | Remarques |
 |---|---|---|---|---|
 | `laravel/fortify` | `^1.45` | 2026-12-21 | Authentification et TOTP (ADR 0004) ; 1.45 corrige deux avis de sécurité (GHSA-72pr-vgpx-x986, GHSA-j2hx-42rj-gx4f) | Entraîne 22 paquets transitifs, dont `laravel/passkeys` et des bibliothèques WebAuthn non utilisées (passkeys désactivées). Tout en PHP pur, compatible OVH. Extensions requises : json, openssl, mbstring, iconv (à confirmer côté OVH). Accepté par l'utilisateur (R11). |
+| `innoge/laravel-msgraph-mail` | `^3.0` | 2026-12-23 | Envoi des e-mails par Microsoft Graph (ADR 0013) | Entraîne `spatie/laravel-package-tools` ; compatible OVH : PHP 8.3+, HTTPS sortant |
 
 ### Dépendances npm ajoutées au lot C (2026-12-21, session 006)
 

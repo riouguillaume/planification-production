@@ -90,13 +90,13 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 
 Aucun pour le développement. Avant la mise en production :
 
-- **E-mails** : Microsoft désactive par défaut l'authentification basique SMTP à partir de fin janvier 2027 (exemption possible jusqu'au 31 mars 2027). Le SMTP 365 par mot de passe d'application est provisoire ; solution durable à décider.
+- **E-mails** : envoi par Microsoft Graph développé le 2026-12-23 (ADR 0013), testé avec une API simulée. Restent l'inscription de l'application dans Entra ID, la limite à la boîte expéditrice et un envoi réel.
 - Recettes utilisateur, fusion de `feat/import-altior`, tests sous PHP 8.4. S3 corrigé et redirection HTTPS ajoutée le 2026-12-23 ; HTTPS et adresse IP à contrôler sur OVH.
 
 ## Inconnues non bloquantes
 
 - Offre OVH : Perso ou Pro (avant la mise en production ; Pro recommandée pour le SSH).
-- Autres sites déclarés dans « Mes sites » ; SMTP sortant vers Microsoft 365 autorisé ou non par OVH. Écarts de versions locales : `TECHNICAL_DEBT.md` DT-001.
+- Autres sites déclarés dans « Mes sites » ; sortie HTTPS vers Microsoft Graph depuis OVH. Écarts de versions locales : `TECHNICAL_DEBT.md` DT-001.
 - Comportement réel sur OVH : adresse IP vue par PHP (`REMOTE_ADDR`) derrière la passerelle, détection du HTTPS, temps de hachage (voir `TECHNICAL_DEBT.md`).
 - Hypothèses H1 à H5 de l'aperçu du besoin.
 

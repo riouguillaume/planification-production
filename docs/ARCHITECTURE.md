@@ -69,7 +69,7 @@ InnoDB est imposé côté application, car le moteur par défaut d'un serveur n'
 - Middlewares : `SecurityHeaders` sur toutes les réponses ; dans le groupe web, `EnsureAccountIsActive` puis `EnforceTwoFactor` (liste blanche de routes accessibles sans TOTP confirmé).
 - Autorisations : Policies + groupe `admin.*` sous `can:viewAny`, et `password.confirm` sur ses seules routes d'écriture (ADR 0007, révisé le 2026-12-22).
 - Règle des deux super administrateurs : verrou pessimiste (`lockForUpdate`) sous transaction.
-- Envois d'e-mails synchrones, différés après la réponse ; tâches quotidiennes par `cron/daily.php` (ADR 0006).
+- Envois d'e-mails synchrones, différés après la réponse ; tâches quotidiennes par `cron/daily.php` (ADR 0006). En production, envoi par Microsoft Graph (ADR 0013).
 - Conception détaillée : `specifications/001-authentification-conception.md` ; recette : `specifications/001-authentification-recette.md`.
 
 ## Planification — paramétrage (lot A, branche `feat/planification-parametrage`)

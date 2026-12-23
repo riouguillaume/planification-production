@@ -12,7 +12,7 @@
 ## Liste de contrôle de production (authentification)
 
 - Racine du site OVH sur `public/` uniquement ; HTTPS forcé.
-- `.env` : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` en `https://`, `SESSION_SECURE_COOKIE=true` (défaut en production), `LOG_LEVEL=warning`, `LOG_STACK=daily` et `LOG_DAILY_DAYS=14` (constat R1 de `SECURITY.md`), `QUEUE_CONNECTION=sync`, paramètres SMTP de `contact@damsteel.fr`.
+- `.env` : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` en `https://`, `SESSION_SECURE_COOKIE=true` (défaut en production), `LOG_LEVEL=warning`, `LOG_STACK=daily` et `LOG_DAILY_DAYS=14` (constat R1 de `SECURITY.md`), `QUEUE_CONNECTION=sync`, `MAIL_MAILER=microsoft-graph` et ses identifiants (ADR 0013).
 - Premier compte : `INSTALLATION_TOKEN` d'au moins 32 caractères, page `/installation`, puis **vider** le jeton ; créer aussitôt un second super administrateur.
 - Tâche planifiée OVH quotidienne sur `cron/daily.php` (ADR 0006).
 - PHP 8.4 avec les extensions json, openssl, mbstring, iconv, pdo_mysql (à confirmer côté OVH).

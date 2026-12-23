@@ -31,11 +31,20 @@ return [
     |
     | Supported: "smtp", "sendmail", "mailgun", "ses", "ses-v2",
     |            "postmark", "resend", "log", "array",
-    |            "failover", "roundrobin"
+    |            "failover", "roundrobin", "microsoft-graph"
     |
     */
 
     'mailers' => [
+
+        // Production (ADR 0013) : API Microsoft Graph. Les identifiants sont
+        // dans config/services.php, réunis à cette entrée par AppServiceProvider.
+        // Pas de copie dans « Éléments envoyés » : les messages contiennent
+        // des liens d'activation et de réinitialisation.
+        'microsoft-graph' => [
+            'transport' => 'microsoft-graph',
+            'save_to_sent_items' => false,
+        ],
 
         'smtp' => [
             'transport' => 'smtp',
