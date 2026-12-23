@@ -1,3 +1,18 @@
+# Production : tout le trafic HTTP passe en HTTPS (HOSTING_OVH.md, étape 8).
+# Le test du port vient de la documentation OVHcloud. Les conditions suivantes
+# évitent une boucle si la passerelle transmet du HTTPS sur le port 80. Limitée
+# à l'hôte de production : le site local n'est pas concerné.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP_HOST} ^planification\.damsteel\.fr(:80)?$ [NC]
+    RewriteCond %{SERVER_PORT} =80
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{ENV:HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Port} !=443
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https [NC]
+    RewriteRule ^ https://planification.damsteel.fr%{REQUEST_URI} [L,NE,R=301]
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

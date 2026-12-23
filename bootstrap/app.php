@@ -3,12 +3,14 @@
 use App\Http\Middleware\ConfirmPassword;
 use App\Http\Middleware\EnforceTwoFactor;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\NormalizeForwardedProto;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrackUserActivity;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -24,6 +26,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // pas détourner les liens générés (e-mails d'activation, de
         // réinitialisation).
         $middleware->trustHosts();
+
+        // Passerelle OVHcloud : son adresse n'est pas documentée, d'où « * ».
+        // Seul le protocole est cru. L'IP (X-Forwarded-For) et l'hôte
+        // transmis restent ignorés : un client pourrait les forger pour
+        // contourner les limites de tentatives ou fausser le journal.
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_PROTO);
+        $middleware->prepend(NormalizeForwardedProto::class);
 
         // En-têtes HTTP de sécurité (CSP, X-Frame-Options, HSTS...) sur
         // toutes les réponses, y compris hors groupe web (404 d'une URL

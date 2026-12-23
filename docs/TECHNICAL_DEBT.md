@@ -12,7 +12,7 @@
 - Description : adresse IP vue par PHP derrière la passerelle OVH, détection du HTTPS, et temps de hachage bcrypt (risque d'énumération par le temps sur « mot de passe oublié » si le hachage dépasse la Timebox de 200 ms) n'ont pas pu être mesurés.
 - Raison du compromis : pas d'environnement OVH disponible pendant le développement.
 - Risque si non traitée : une IP commune bloquerait tout le monde via la limite par IP ; fuite d'existence de compte par le temps.
-- Piste de résolution : mesures lors de la préparation de la mise en production (`DEPLOYMENT.md`).
+- Piste de résolution : mesures lors de la préparation de la mise en production (`DEPLOYMENT.md`). Détection du HTTPS prévue dans le code le 2026-12-23 (`NormalizeForwardedProto`), à confirmer sur OVH ; l'IP transmise par la passerelle n'est pas crue.
 
 ### DT-003 — Normalisation Unicode de l'e-mail de connexion
 - Créée le : 2026-12-21

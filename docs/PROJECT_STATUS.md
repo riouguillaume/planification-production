@@ -91,7 +91,7 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 Aucun pour le développement. Avant la mise en production :
 
 - **E-mails** : Microsoft désactive par défaut l'authentification basique SMTP à partir de fin janvier 2027 (exemption possible jusqu'au 31 mars 2027). Le SMTP 365 par mot de passe d'application est provisoire ; solution durable à décider.
-- Recettes utilisateur, fusion de `feat/import-altior`, correction de S3, tests sous PHP 8.4, redirection HTTPS.
+- Recettes utilisateur, fusion de `feat/import-altior`, tests sous PHP 8.4. S3 corrigé et redirection HTTPS ajoutée le 2026-12-23 ; HTTPS et adresse IP à contrôler sur OVH.
 
 ## Inconnues non bloquantes
 

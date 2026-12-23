@@ -83,8 +83,8 @@ Aucun déploiement sans accord explicite de l'utilisateur (`DEPLOYMENT.md`). **A
 1. **E-mails par Microsoft 365 : échéance proche.** Microsoft désactivera par défaut l'authentification basique de SMTP AUTH, celle qu'utilise un mot de passe d'application en SMTP, avec un déploiement progressif **à partir de fin janvier 2027**. Le rappel Exchange du 16/12/2026 annonce une exemption en libre-service (50 boîtes au plus, jusqu'au 31 mars 2027, rôle administrateur global ou Exchange) ; activer SMTP AUTH sur la boîte ne vaut pas exemption. La suite n'est pas annoncée. Le SMTP 365 est donc une solution **provisoire** : voir « E-mails » ci-dessous. Sans e-mail, ni activation de compte ni mot de passe oublié.
 2. **SMTP sortant.** Aucune page officielle OVHcloud trouvée ne confirme que l'hébergement mutualisé peut joindre `smtp.office365.com:587`. Seul l'e-mail de test (étape 9) le prouvera ; poser la question au support OVH avant.
 3. **Offre : la Pro est recommandée** (143,86 € au lieu de 86,26 € TTC/an, soit 57,60 € de plus ; tarifs relevés le 2026-12-21). SSH permet de migrer au bon moment avec un retour immédiat, et de lancer `app:reset-two-factor` si un super administrateur perd son téléphone et ses codes. Décision de l'utilisateur.
-4. **Code.** Fusionner `feat/import-altior` dans `main` après les recettes, corriger S3 (`SECURITY.md`), relancer toute la suite sous PHP 8.4, puis poser un tag (`v0.1.0`). On déploie un tag, jamais une branche de travail.
-5. **Redirection HTTPS** absente de `public/.htaccess` : à ajouter au dépôt avant le tag (étape 8).
+4. **Code.** Fusionner `feat/import-altior` dans `main` après les recettes, relancer toute la suite sous PHP 8.4, puis poser un tag (`v0.1.0`). On déploie un tag, jamais une branche de travail.
+5. **Redirection HTTPS** : ajoutée au dépôt le 2026-12-23, à contrôler sur OVH (étape 8).
 6. **Isolation.** Dans « Mes sites », vérifier qu'aucun autre site n'a pour dossier racine un parent de `planification/` : il exposerait `.env` par un autre nom de domaine.
 7. **PHP global.** Il était en 8.0 lors de l'audit : vérifier qu'il est bien en 8.4 et que les autres sites le supportent. À défaut, un `.ovhconfig` dans le dossier racine d'un site change la version de PHP de ce seul site, pas l'environnement d'exécution.
 8. **SFTP** : l'activer dans l'onglet « FTP-SSH ». Ne jamais envoyer `.env` en FTP simple, non chiffré.
@@ -280,18 +280,9 @@ Onglet « Cron » : commande `planification/cron/daily.php`, langage **PHP 8.4**
 ### Étape 8 : HTTPS
 
 1. « Mes sites » : SSL actif pour `planification.damsteel.fr`. Contrôler dans le navigateur le nom, l'émetteur et l'échéance.
-2. Ajouter au dépôt, dans `public/.htaccess`, juste après `RewriteEngine On` (**modification de code non faite**, à valider et à essayer) :
-
-```apache
-    # Production : tout le trafic HTTP passe en HTTPS.
-    RewriteCond %{HTTP_HOST} ^planification\.damsteel\.fr$ [NC]
-    RewriteCond %{SERVER_PORT} 80
-    RewriteRule ^ https://planification.damsteel.fr%{REQUEST_URI} [L,R=301]
-```
-
-Le test du port vient de la documentation OVHcloud ; la condition sur l'hôte laisse le site local intact. Essayer d'abord avec `R=302` : une 301 erronée reste en cache dans les navigateurs. En cas de boucle, retirer la règle. Elle ne traite pas les autres noms d'hôte (constat I5).
-
-3. L'en-tête `Strict-Transport-Security` n'est envoyé que si PHP détecte le HTTPS. S'il manque, la passerelle OVH masque le protocole : configurer les proxys de confiance (code à prévoir, `TECHNICAL_DEBT.md` DT-002).
+2. Redirection HTTP vers HTTPS : **en place** en tête de `public/.htaccess` depuis le 2026-12-23. Test du port 80 (documentation OVHcloud), limité à `planification.damsteel.fr` ; aucune redirection si la connexion est déjà annoncée en HTTPS, pour éviter une boucle. Essayée sous Apache 2.4 en local, **pas sur OVH**. Une 301 reste en cache dans les navigateurs : contrôler d'abord avec `curl -I http://planification.damsteel.fr/login` (301) puis `curl -I https://planification.damsteel.fr/login` (200). En cas de boucle, retirer le premier bloc du fichier. Elle ne traite pas les autres noms d'hôte (constat I5).
+3. Détection du HTTPS par Laravel : proxys de confiance configurés dans `bootstrap/app.php`, pour le protocole seulement. `X-Forwarded-Proto` a été signalé faux sur OVHcloud (forum, 2017-2018) : `NormalizeForwardedProto` le corrige d'après la variable `HTTPS` ou `X-Forwarded-Port`. Contrôle : l'en-tête `Strict-Transport-Security` est présent sur la réponse HTTPS.
+4. **Adresse IP** : `X-Forwarded-For` n'est volontairement pas cru, un client pourrait le forger. Contrôler dans le journal d'audit que l'adresse d'une connexion est celle du visiteur. Si c'est celle de la passerelle, les limites de tentatives sont communes à tous : à corriger avant l'ouverture (`TECHNICAL_DEBT.md` DT-002).
 
 ### Étape 9 : recette de production
 

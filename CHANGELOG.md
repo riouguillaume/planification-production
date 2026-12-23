@@ -41,6 +41,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 
 ### Sécurité
 
+- Changer son mot de passe ou fermer ses autres sessions renouvelle aussi l'identifiant de la session conservée (S3).
+- Production : redirection HTTP vers HTTPS et détection du HTTPS derrière la passerelle OVHcloud, sans croire l'IP ni l'hôte transmis.
 - Journal d'audit : plus aucun nom de personne planifiée ; un changement d'affectations est signalé sans citer les personnes (F-E1).
 - `league/commonmark` mise à jour en 2.11.1 (GHSA-3jp3-hwvj-8g9p).
 

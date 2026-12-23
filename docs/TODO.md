@@ -44,9 +44,10 @@ Décisions de l'utilisateur :
 Avant le déploiement :
 
 - [ ] Recettes utilisateur, puis fusion de `feat/import-altior` dans `main` et tag `v0.1.0`
-- [ ] Renouveler l'identifiant de la session conservée après un changement de mot de passe ou la fermeture des autres sessions (S3, `SECURITY.md`)
+- [x] Renouveler l'identifiant de la session conservée après un changement de mot de passe ou la fermeture des autres sessions (S3, `SECURITY.md`)
 - [ ] Installer PHP 8.4 en local et relancer toute la suite de tests
-- [ ] Ajouter la redirection HTTPS à `public/.htaccess` (règle proposée, étape 8) et exiger TLS pour le SMTP (`require_tls` dans `config/mail.php`)
+- [x] Redirection HTTPS dans `public/.htaccess` et détection du HTTPS derrière la passerelle (2026-12-23), à contrôler sur OVH (étape 8)
+- [ ] Exiger TLS pour le SMTP (`require_tls` dans `config/mail.php`)
 - [ ] OVH : vérifier la portée de PHP 8.4 et les dossiers racines dans « Mes sites » ; activer SFTP
 - [ ] OVH : relever les extensions `zip` et `xmlreader` et les limites d'envoi (ADR 0012)
 - [ ] OVH : demander au support si `smtp.office365.com:587` est joignable
