@@ -433,7 +433,7 @@ class SessionTest extends TestCase
     /**
      * M2, sessions réelles en base : changer son mot de passe ferme les
      * autres sessions du compte et annule « Rester connecté » ; la session
-     * en cours reste ouverte.
+     * en cours reste ouverte, sous un nouvel identifiant (S3).
      */
     public function test_changing_own_password_closes_other_sessions_and_cancels_remember(): void
     {
@@ -459,7 +459,7 @@ class SessionTest extends TestCase
 
         // Changement du mot de passe depuis l'appareil B.
         $this->startNewBrowserSession();
-        $this->withUnencryptedCookie($sessionB->getName(), $sessionB->getValue())
+        $changed = $this->withUnencryptedCookie($sessionB->getName(), $sessionB->getValue())
             ->from(route('account.security'))
             ->put(route('user-password.update'), [
                 'current_password' => UserFactory::PASSWORD,
@@ -482,12 +482,33 @@ class SessionTest extends TestCase
             ->assertRedirect(route('login'));
         $this->assertGuest();
 
-        // Appareil B : toujours connecté.
+        $this->assertSessionWasRenewed($user, $sessionB, $this->sessionCookie($changed->headers->getCookies()));
+    }
+
+    /**
+     * S3, sessions réelles en base : fermer ses autres sessions renouvelle
+     * aussi l'identifiant de la session conservée.
+     */
+    public function test_closing_other_sessions_renews_the_current_one(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->submitPassword($user);
+        $before = $this->sessionCookie($this->submitTwoFactor(['code' => $this->currentOtp($user)])->headers->getCookies());
+
+        // Mot de passe à confirmer d'abord (C5).
         $this->startNewBrowserSession();
-        $this->withUnencryptedCookie($sessionB->getName(), $sessionB->getValue())
-            ->get(route('planning.index'))
-            ->assertOk();
-        $this->assertAuthenticatedAs($user);
+        $this->withUnencryptedCookie($before->getName(), $before->getValue())
+            ->post(route('password.confirm.store'), ['password' => UserFactory::PASSWORD])
+            ->assertSessionHasNoErrors();
+        $this->startNewBrowserSession();
+        $response = $this->withUnencryptedCookie($before->getName(), $before->getValue())
+            ->delete(route('account.other-sessions.destroy'))
+            ->assertRedirect(route('account.security'));
+
+        $this->assertSame(1, DB::table('sessions')->where('user_id', $user->id)->count());
+        $this->assertSessionWasRenewed($user, $before, $this->sessionCookie($response->headers->getCookies()));
     }
 
     /**
@@ -561,6 +582,24 @@ class SessionTest extends TestCase
                 return false;
             }
         });
+    }
+
+    /**
+     * L'ancien cookie (une copie, par exemple) est refusé ; le nouveau reste connecté.
+     */
+    private function assertSessionWasRenewed(User $user, Cookie $old, Cookie $new): void
+    {
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($old->getName(), $old->getValue())
+            ->get(route('planning.index'))
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+
+        $this->startNewBrowserSession();
+        $this->withUnencryptedCookie($new->getName(), $new->getValue())
+            ->get(route('planning.index'))
+            ->assertOk();
+        $this->assertAuthenticatedAs($user);
     }
 
     /**

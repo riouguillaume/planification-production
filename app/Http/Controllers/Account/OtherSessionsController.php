@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * Fermeture de ses propres autres sessions (R7). La session en cours est
- * conservée ; le jeton « Rester connecté » est renouvelé pour tous les
+ * conservée, sous un nouvel identifiant (S3 : un cookie déjà copié ne vaut
+ * plus rien) ; le jeton « Rester connecté » est renouvelé pour tous les
  * appareils du compte (Q7).
  */
 class OtherSessionsController extends Controller
@@ -21,6 +22,7 @@ class OtherSessionsController extends Controller
         Gate::authorize('closeOwnOtherSessions', User::class);
 
         $closeSessions($request->user(), $request->user(), $request->session()->getId());
+        $request->session()->regenerate(destroy: true);
 
         return redirect()->route('account.security')->with('status', 'Vos autres sessions ont été fermées.');
     }

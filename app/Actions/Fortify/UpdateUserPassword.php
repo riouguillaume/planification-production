@@ -15,7 +15,8 @@ use Laravel\Fortify\Contracts\UpdatesUserPasswords;
  *
  * M2 : les autres sessions du compte sont fermées et « Rester connecté »
  * est annulé sur tous les appareils (nouveau jeton) ; la session en cours
- * reste ouverte. Le changement est journalisé (auth.password_changed) par
+ * reste ouverte, sous un nouvel identifiant (S3) : un cookie déjà copié ne
+ * vaut plus rien. Le changement est journalisé (auth.password_changed) par
  * App\Listeners\RecordAuthenticationEvents ; la fermeture des sessions qui
  * en découle n'a pas d'entrée propre, comme pour la désactivation (D2).
  */
@@ -44,7 +45,8 @@ class UpdateUserPassword implements UpdatesUserPasswords
         // Session de la requête en cours, conservée. Fortify n'appelle cette
         // action que depuis son contrôleur, donc avec une session ; sans
         // session, toutes les sessions du compte sont fermées.
-        $currentSessionId = request()->hasSession() ? request()->session()->getId() : null;
+        $session = request()->hasSession() ? request()->session() : null;
+        $currentSessionId = $session?->getId();
 
         DB::transaction(function () use ($user, $input, $currentSessionId): void {
             $user->forceFill([
@@ -53,5 +55,7 @@ class UpdateUserPassword implements UpdatesUserPasswords
 
             $this->closeSessions->terminate($user, $currentSessionId);
         });
+
+        $session?->regenerate(destroy: true);
     }
 }
