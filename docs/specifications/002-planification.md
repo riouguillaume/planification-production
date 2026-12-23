@@ -691,7 +691,7 @@ Demande de l'utilisateur du 2026-12-23. **Essai sur la branche `essai/barres-enr
 | LI1 | **Personnes sur la barre** : après le nom du type, initiales (prénom puis nom, comme dans le menu du compte) de la personne affectée ; s'il y en a plusieurs, initiales de la première dans l'ordre des listes, puis « +N » pour les autres (« LD +2 ») **[défaut]**. Rien sans personne affectée. Les machines n'y figurent pas. |
 | LI2 | **Barre courte** : en dessous de 90 px de large environ (5 rem à l'intérieur de la barre), les initiales sont masquées et le nom du type garde la place **[défaut]**. Les repères de commentaire (LG2) et de double affectation (LE4) restent toujours affichés. |
 | LI3 | **Détail** : l'info-bulle donne le nom complet de toutes les personnes, avant le commentaire. Au toucher, sans survol, il se lit dans la fenêtre « Opération ». Un lecteur d'écran annonce le nombre de personnes affectées. |
-| LI4 | **Client** : troisième ligne du libellé de l'OF, sous le numéro et la description, tronquée si besoin ; complet dans l'info-bulle. Absent : pas de ligne. Toutes les lignes d'OF passent de 40 à 56 px, même sans client, pour rester régulières **[défaut]**. |
+| LI4 | **Client** : troisième ligne du libellé de l'OF, sous le numéro et la description, tronquée si besoin ; complet dans l'info-bulle. Absent : pas de ligne. Toutes les lignes d'OF passent de 40 à 56 px, même sans client, pour rester régulières **[défaut]**. Fenêtre de moins de 400 px de haut : client masqué et lignes de 44 px, pour que la frise tienne dans son cadre (D-16) **[défaut]**. |
 
 Limites :
 

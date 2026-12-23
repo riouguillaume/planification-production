@@ -90,6 +90,13 @@ test('B-1 à B-4 : initiales, barre courte, repères et client', async ({ page }
     await expect(row.locator('.planning-row__text')).toHaveAttribute('title', /Client : Client au nom vraiment très long pour la colonne/);
     await page.screenshot({ path: testInfo.outputPath('barres.png') });
 
+    // Fenêtre très basse : le client cède la place, il reste dans l'info-bulle.
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 640, height: 360 });
+    await expect(row.locator('.planning-row__customer')).toBeHidden();
+    await page.setViewportSize(size);
+    await expect(row.locator('.planning-row__customer')).toBeVisible();
+
     // Vue « Semaine » : la demi-journée courte reste lisible, sans déborder.
     await page.getByRole('button', { name: 'Semaine', exact: true }).click();
     await page.screenshot({ path: testInfo.outputPath('barres-semaine.png') });

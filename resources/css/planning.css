@@ -1261,6 +1261,18 @@
         text-overflow: ellipsis;
     }
 
+    /* Fenêtre très basse : lignes réduites, sinon la zone des OF dépasse du
+       cadre ; le client reste dans l'info-bulle et la fenêtre de l'OF. */
+    @media (height < 25rem) {
+        .planning {
+            --planning-order-min-height: 2.75rem;
+        }
+
+        .planning-row__customer {
+            display: none;
+        }
+    }
+
     .planning-row__completed {
         align-self: flex-start;
         padding: 0 0.375rem;
