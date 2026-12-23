@@ -189,8 +189,9 @@ class PlanningVolumeSeeder extends Seeder
     /**
      * OF du jeu, dans l'ordre naturel des numéros (zéros de tête : VOL-001
      * à VOL-180 se suivent). Opérations en [début, fin[ de demi-journées,
-     * relatives au lundi matin W de la semaine courante ; la fenêtre
-     * affichée à l'ouverture est [W, W + 56[.
+     * relatives au lundi matin W de la semaine courante, sur les
+     * quatre semaines [W, W + 56[. La vue « Mois » n'affiche toutes les
+     * opérations que si ces semaines tombent dans un même mois.
      *
      * @return list<array{number: string, description: string, completed: bool, operations: list<array{int, int}>}>
      */

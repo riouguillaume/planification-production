@@ -120,7 +120,7 @@ describe('Création d’un OF (C-13, C-14)', () => {
         expect(root.querySelector('[aria-live="polite"]').textContent).toBe('OF OF-50 créé.');
         expect(document.activeElement).toBe(opener);
         // Rechargement de la fenêtre pour les opérations, sans changer de période.
-        expect(api.fetchWindow).toHaveBeenLastCalledWith('/planning/window', { start: 19726, completed: false });
+        expect(api.fetchWindow).toHaveBeenLastCalledWith('/planning/window', { view: 'month', start: 19726, completed: false });
     });
 
     it('422 : erreurs sous les champs reliées par aria-describedby, fenêtre ouverte', async () => {

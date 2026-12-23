@@ -9,6 +9,7 @@ use App\Models\ManufacturingOrder;
 use App\Models\Operation;
 use App\Models\OperationType;
 use App\Models\Person;
+use App\Support\HalfDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ use Tests\TestCase;
 /**
  * Lecture d'une fenêtre de la frise : contrat figé de la conception du
  * lot C, § 3.2, étendu par la conception des lots D et E, § 2 ; critères
- * C-3, C-4, C-8 (nom et couleur actuels), C-10 (bornes réelles), C-12, C-19,
+ * C-3, C-4, V-1 à V-4 (vues), C-8 (nom et couleur actuels), C-10 (bornes réelles), C-12, C-19,
  * C-42 (type archivé affiché), D-1 (types actifs de la palette), lot E
  * (ressources et affectations, LE1, LE3, LE8).
  */
@@ -28,16 +29,17 @@ class PlanningWindowTest extends TestCase
     use ManagesAccounts, RefreshDatabase;
 
     /**
-     * Lundi 4 janvier 2027, matin.
+     * Lundi 1er février 2027, matin. Ce mois compte exactement 28 jours, du
+     * lundi au dimanche : sa fenêtre est [MONDAY, MONDAY + 56[.
      */
-    private const MONDAY = 19726;
+    private const MONDAY = 19782;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        // C-4 : lundi 4 janvier 2027 à 0 h 30, heure de Paris.
-        $this->travelTo(CarbonImmutable::parse('2027-01-03 23:30:00', 'UTC'));
+        // C-4 : lundi 1er février 2027 à 0 h 30 à Paris, encore janvier en UTC.
+        $this->travelTo(CarbonImmutable::parse('2027-01-31 23:30:00', 'UTC'));
         $this->actingAs($this->accountWithRole(Role::User));
     }
 
@@ -64,7 +66,7 @@ class PlanningWindowTest extends TestCase
             ->assertOk()
             ->assertExactJson([
                 'window' => ['start' => self::MONDAY, 'end' => self::MONDAY + 56, 'today' => self::MONDAY],
-                'generated_at' => '2027-01-04T00:30:00+01:00',
+                'generated_at' => '2027-02-01T00:30:00+01:00',
                 'operation_types' => [
                     ['id' => $type->id, 'name' => 'Usinage', 'color' => 'blue', 'archived' => false],
                 ],
@@ -103,18 +105,71 @@ class PlanningWindowTest extends TestCase
     }
 
     /**
-     * C-3, C-5 : la fenêtre demandée couvre 56 demi-journées, sans borne
-     * pratique ; la date du jour ne dépend pas de la fenêtre.
+     * V-1 à V-4 : période entière de la vue contenant la demi-journée.
+     *
+     * @return array<string, array{string, string, int, string, string}>
      */
-    public function test_requested_window_covers_fifty_six_half_days(): void
+    public static function periods(): array
     {
-        $this->getJson(route('planning.window', ['start' => self::MONDAY - 60 * 14]))
-            ->assertOk()
-            ->assertJsonPath('window', ['start' => self::MONDAY - 840, 'end' => self::MONDAY - 784, 'today' => self::MONDAY]);
+        // vue, date demandée, créneau, premier jour, lendemain du dernier jour
+        return [
+            'jour, matin' => ['day', '2027-01-06', 0, '2027-01-06', '2027-01-07'],
+            'jour, après-midi' => ['day', '2027-01-06', 1, '2027-01-06', '2027-01-07'],
+            'jour du changement d\'heure' => ['day', '2027-03-28', 1, '2027-03-28', '2027-03-29'],
+            'semaine, dimanche après-midi' => ['week', '2027-01-10', 1, '2027-01-04', '2027-01-11'],
+            'semaine à cheval sur deux années' => ['week', '2027-01-01', 0, '2026-12-28', '2027-01-04'],
+            'mois de 31 jours, dernière demi-journée' => ['month', '2027-01-31', 1, '2027-01-01', '2027-02-01'],
+            'mois de 31 jours, première demi-journée' => ['month', '2027-01-01', 0, '2027-01-01', '2027-02-01'],
+            'mois de décembre' => ['month', '2026-12-31', 1, '2026-12-01', '2027-01-01'],
+            'février bissextile' => ['month', '2028-02-29', 0, '2028-02-01', '2028-03-01'],
+            'mois du changement d\'heure' => ['month', '2027-03-28', 0, '2027-03-01', '2027-04-01'],
+            'avant l\'origine' => ['month', '1999-12-15', 1, '1999-12-01', '2000-01-01'],
+        ];
+    }
 
-        $this->getJson(route('planning.window', ['start' => -14]))
+    #[DataProvider('periods')]
+    public function test_view_returns_the_whole_period(string $view, string $date, int $slot, string $first, string $after): void
+    {
+        $this->getJson(route('planning.window', ['view' => $view, 'start' => HalfDay::fromDate($date, $slot)]))
             ->assertOk()
-            ->assertJsonPath('window.start', -14);
+            ->assertJsonPath('window', [
+                'start' => HalfDay::fromDate($first),
+                'end' => HalfDay::fromDate($after),
+                'today' => self::MONDAY,
+            ]);
+    }
+
+    /**
+     * C-4 : sans demi-journée demandée, période du jour courant à Paris ;
+     * sans vue, le mois.
+     */
+    public function test_default_period_contains_today_in_paris(): void
+    {
+        foreach (['day' => 2, 'week' => 14, 'month' => 56, null => 56] as $view => $length) {
+            $this->getJson(route('planning.window', array_filter(['view' => $view])))
+                ->assertOk()
+                ->assertJsonPath('window.start', self::MONDAY)
+                ->assertJsonPath('window.end', self::MONDAY + $length);
+        }
+    }
+
+    /**
+     * V-1 : les opérations renvoyées sont celles de la période de la vue.
+     */
+    public function test_operations_follow_the_view(): void
+    {
+        $order = ManufacturingOrder::factory()->create();
+        $today = Operation::factory()->for($order)->between(self::MONDAY + 1, self::MONDAY + 2)->create();
+        $thisWeek = Operation::factory()->for($order)->between(self::MONDAY + 2, self::MONDAY + 4)->create();
+        $thisMonth = Operation::factory()->for($order)->between(self::MONDAY + 14, self::MONDAY + 16)->create();
+        Operation::factory()->for($order)->between(self::MONDAY + 56, self::MONDAY + 58)->create();
+
+        foreach (['day' => [$today], 'week' => [$today, $thisWeek], 'month' => [$today, $thisWeek, $thisMonth]] as $view => $expected) {
+            $this->assertSame(
+                array_column($expected, 'id'),
+                array_column($this->getJson(route('planning.window', ['view' => $view]))->json('operations'), 'id'),
+            );
+        }
     }
 
     /**
@@ -280,7 +335,8 @@ class PlanningWindowTest extends TestCase
         return [
             'début non entier' => [['start' => 'abc'], 'start'],
             'début décimal' => [['start' => '14.5'], 'start'],
-            'début qui n\'est pas un lundi' => [['start' => self::MONDAY + 1], 'start'],
+            'vue inconnue' => [['view' => 'year'], 'view'],
+            'vue en liste' => [['view' => ['day']], 'view'],
             'début trop loin' => [['start' => 1_000_006], 'start'],
             'début trop tôt' => [['start' => -1_000_006], 'start'],
             'filtre invalide' => [['completed' => 2], 'completed'],
@@ -301,9 +357,9 @@ class PlanningWindowTest extends TestCase
 
     public function test_validation_messages_are_in_french(): void
     {
-        $this->getJson(route('planning.window', ['start' => 15]))
+        $this->getJson(route('planning.window', ['start' => 'abc']))
             ->assertUnprocessable()
-            ->assertJsonPath('errors.start.0', 'Le champ début de la fenêtre doit être un multiple de 14.');
+            ->assertJsonPath('errors.start.0', 'Le champ début de la fenêtre doit être un nombre entier.');
     }
 
     /**
@@ -315,8 +371,8 @@ class PlanningWindowTest extends TestCase
         Operation::factory()->for($order)->between(self::MONDAY, self::MONDAY + 4)->create();
 
         $this->assertSame(
-            $this->getJson(route('planning.window', ['start' => self::MONDAY + 14]))->json(),
-            $this->getJson(route('planning.window.refresh', ['start' => self::MONDAY + 14]))->json(),
+            $this->getJson(route('planning.window', ['view' => 'week', 'start' => self::MONDAY + 14]))->json(),
+            $this->getJson(route('planning.window.refresh', ['view' => 'week', 'start' => self::MONDAY + 14]))->json(),
         );
     }
 }

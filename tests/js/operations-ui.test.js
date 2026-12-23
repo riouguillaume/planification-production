@@ -229,6 +229,13 @@ describe('Création par glisser-déposer (D-2, LD2, LD13)', () => {
         expect(tip().textContent).toContain('Usinage · dim. 10 janv. 2027 matin');
         expect(root.querySelector('.planning').classList.contains('is-gesturing-create')).toBe(true);
 
+        // Vue et navigation sans effet pendant un geste (section 17).
+        const requests = api.fetchWindow.mock.calls.length;
+        for (const label of ['Semaine', 'Mois suivant', "Aujourd'hui"]) {
+            [...root.querySelectorAll('.planning-toolbar button')].find((b) => b.textContent.trim() === label).click();
+        }
+        expect(api.fetchWindow).toHaveBeenCalledTimes(requests);
+
         pointer('pointerup', window, { x: columnX(12), y: rowY(2) });
         await flush();
 

@@ -10,8 +10,6 @@
  *   publique (page.touchscreen ne sait que « tap »), d'où le passage par CDP.
  */
 
-const FRAME_COLUMNS = 56;
-
 export function usesTouch(testInfo) {
     return testInfo.project.name === 'tablette';
 }
@@ -21,14 +19,14 @@ export function center(box) {
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** Abscisse du milieu de la demi-journée `column` (0 à 55) d'une piste. */
-export function columnX(trackBox, column) {
-    return trackBox.x + ((column + 0.5) * trackBox.width) / FRAME_COLUMNS;
+/** Abscisse du milieu de la demi-journée `column` d'une piste de `columns`. */
+export function columnX(trackBox, column, columns) {
+    return trackBox.x + ((column + 0.5) * trackBox.width) / columns;
 }
 
 /** Largeur d'une demi-journée sur une piste. */
-export function columnWidth(trackBox) {
-    return trackBox.width / FRAME_COLUMNS;
+export function columnWidth(trackBox, columns) {
+    return trackBox.width / columns;
 }
 
 /**

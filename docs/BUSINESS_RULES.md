@@ -83,9 +83,9 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 ### Frise et temps
 
 - Unité : la demi-journée (matin, après-midi), sans heure ; samedi et dimanche planifiables ; chaque jour compte deux demi-journées, y compris aux changements d'heure (E3, E5, QC5).
-- Quatre semaines affichées (cinq jusqu'au 2026-12-22), du lundi de la semaine en cours (date de Paris) au dimanche de la quatrième semaine ; navigation d'une semaine, bouton « Aujourd'hui », sans borne (E6, QC1 à QC3).
+- Trois vues, toujours en demi-journées : jour, semaine (lundi à dimanche), mois civil, celui-ci par défaut ; navigation du pas de la vue, bouton « Aujourd'hui » (date de Paris), sans borne (E6, section 17). Remplacent les quatre semaines glissantes le 2026-12-22.
 - Échelle : semaine ISO, jour et date, « M » / « A », week-ends distingués, jour courant mis en évidence, période en toutes lettres (QC6, QC7).
-- Position de navigation, filtre et recherche propres à chaque utilisateur, non mémorisés entre deux visites (QC4, QC38). Largeur de la colonne des OF réglable, mémorisée dans le navigateur par utilisateur (D-21).
+- Position de navigation, filtre et recherche propres à chaque utilisateur, non mémorisés entre deux visites (QC4, QC38). Vue choisie et largeur de la colonne des OF mémorisées dans le navigateur, par utilisateur (V-5, D-21).
 - Chevauchements empilés sur des pistes (la plus tôt d'abord, à début égal la plus longue) ; débordements signalés au bord ; OF sans opération affiché comme une ligne vide (LC2, E9, QC8 à QC11).
 - Pas de pagination : tous les OF non terminés sur une frise ; volume indiqué : environ 30 OF ouverts, 80 au maximum ; seuils d'affichage : 2 s à l'ouverture, 1 s après navigation ou actualisation, 0,2 s par caractère de recherche (QC24, C-43).
 - Données de démonstration jamais en production, interdiction assurée par l'application (QC12, LC12).

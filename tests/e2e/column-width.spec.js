@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { createOrder, deleteOrder, uniqueNumber } from './support/api.js';
+import { scrollToStart } from './support/frame.js';
 import { center, drag } from './support/gestures.js';
 
 /*
  * D-21 (demande de l'utilisateur, 2026-12-22) : largeur de la colonne des OF
- * réglée par une poignée, conservée au rechargement ; quatre semaines
- * affichées (C-3 révisé).
+ * réglée par une poignée, conservée au rechargement.
  */
 let order = null;
 
@@ -14,6 +14,7 @@ test.beforeEach(async ({ page }) => {
     order = await createOrder(page, uniqueNumber(), 'Châssis mécano-soudé avec perçage, peinture et contrôle dimensionnel complet');
     await page.reload();
     await expect(page.locator(`[data-order-id="${order.id}"]`)).toBeAttached();
+    await scrollToStart(page);
 });
 
 test.afterEach(async ({ page }) => deleteOrder(page, order));
@@ -45,15 +46,6 @@ const expectAligned = (m) => {
     expect(m.pageOverflow).toBeLessThanOrEqual(0);
 };
 
-test('quatre semaines affichées, à partir du lundi de la semaine en cours', async ({ page }) => {
-    await expect(page.locator('.planning-scale__week')).toHaveCount(4);
-    await expect(page.locator('.planning-scale__day')).toHaveCount(28);
-    await expect(page.locator('.planning-scale__day').first()).toContainText('lun.');
-    await expect(page.locator('.planning-scale__week').first().locator('xpath=..').locator('.is-today').first()).toBeAttached();
-    const [todayIndex] = await page.locator('.planning-scale__day').evaluateAll((days) => [days.findIndex((day) => day.classList.contains('is-today'))]);
-    expect(todayIndex).toBeLessThan(7);
-});
-
 test('poignée tirée : colonne élargie, description plus longue, timeline ajustée, conservée au rechargement', async ({ page }, testInfo) => {
     const handle = page.getByRole('separator', { name: 'Largeur de la colonne des OF' });
     const before = await measure(page);
@@ -73,6 +65,7 @@ test('poignée tirée : colonne élargie, description plus longue, timeline ajus
 
     await page.reload();
     await expect(page.locator(`[data-order-id="${order.id}"]`)).toBeAttached();
+    await scrollToStart(page);
     expect((await measure(page)).label).toBeCloseTo(wide.label, 0);
 
     const middle = center(await handle.boundingBox());

@@ -123,8 +123,8 @@ describe('Barre d’outils (LD14, D-16)', () => {
         await mount();
         const icons = [...toolbar().querySelectorAll('.bouton-icone')];
         expect(icons.map((b) => b.textContent.trim())).toEqual([
-            'Semaine précédente',
-            'Semaine suivante',
+            'Mois précédent',
+            'Mois suivant',
             'Actualiser maintenant',
             'Autres actions',
         ]);

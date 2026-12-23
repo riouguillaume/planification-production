@@ -23,13 +23,13 @@ class PlanningWindowController extends Controller
 {
     public function __invoke(PlanningWindowRequest $request, PlanningWindowQuery $query): JsonResponse
     {
-        $start = $request->windowStart();
-        $data = $query->get($start, $request->includeCompleted());
+        [$start, $end] = $request->period();
+        $data = $query->get($start, $end, $request->includeCompleted());
 
         return response()->json([
             'window' => [
                 'start' => $start,
-                'end' => $start + PlanningWindowQuery::LENGTH,
+                'end' => $end,
                 'today' => HalfDay::today(),
             ],
             'generated_at' => now(config('app.display_timezone'))->toIso8601String(),

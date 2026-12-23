@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createMachine, deleteMachine, readWindow } from './support/api.js';
+import { scrollToStart } from './support/frame.js';
 
 /*
  * D-16, C-56 (demandes de l'utilisateur, 2026-12-22) : avec 60 OF, la page ne
@@ -67,6 +68,7 @@ for (const [width, height] of SIZES) {
         await page.goto('/planning');
         await expect(page.locator('.planning-row').nth(59)).toBeAttached();
         expect((await readWindow(page)).manufacturing_orders.filter((order) => !order.completed).length).toBeGreaterThanOrEqual(60);
+        await scrollToStart(page);
 
         const before = await measure(page);
         expect(before.pageOverflow.y).toBeLessThanOrEqual(0);

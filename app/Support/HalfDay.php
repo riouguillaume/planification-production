@@ -82,7 +82,7 @@ final class HalfDay
 
     /**
      * Index du lundi matin de la semaine courante, à l'heure d'affichage
-     * (début de fenêtre par défaut, C-4).
+     * (données de démonstration et de test).
      */
     public static function currentWeekStart(): int
     {

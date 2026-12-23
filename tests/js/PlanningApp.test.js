@@ -44,7 +44,7 @@ afterEach(() => {
 describe('PlanningApp (sous-lot C.1)', () => {
     it('charge la fenêtre par défaut du serveur et affiche la période', async () => {
         await mount();
-        expect(fetchWindow).toHaveBeenCalledWith('/planning/window', { start: null, completed: false });
+        expect(fetchWindow).toHaveBeenCalledWith('/planning/window', { view: 'month', start: null, completed: false });
         expect(root.querySelector('.planning-toolbar__period').textContent).toContain('du 4 janv. 2027 au 31 janv. 2027');
         expect(root.querySelectorAll('.planning-scale__half')).toHaveLength(56);
         expect(root.querySelectorAll('.planning-scale__day.is-weekend')).toHaveLength(8);
@@ -84,18 +84,18 @@ describe('PlanningApp (sous-lot C.1)', () => {
         expect(bar.getAttribute('title')).toContain('du mar. 22 déc. 2026 matin au mar. 9 févr. 2027 après-midi');
     });
 
-    it('navigue par semaine en rechargeant avec start', async () => {
+    it('navigue d’un mois par défaut, en demandant la demi-journée voisine de la période', async () => {
         await mount();
         const buttons = [...root.querySelectorAll('.planning-toolbar button')];
-        buttons.find((b) => b.textContent.includes('Semaine suivante')).click();
+        buttons.find((b) => b.textContent.includes('Mois suivant')).click();
         await flush();
-        expect(fetchWindow).toHaveBeenLastCalledWith('/planning/window', { start: 19740, completed: false });
-        buttons.find((b) => b.textContent.includes('Semaine précédente')).click();
+        expect(fetchWindow).toHaveBeenLastCalledWith('/planning/window', { view: 'month', start: 19726 + 56, completed: false });
+        buttons.find((b) => b.textContent.includes('Mois précédent')).click();
         await flush();
-        expect(fetchWindow).toHaveBeenLastCalledWith('/planning/window', { start: 19712, completed: false });
+        expect(fetchWindow).toHaveBeenLastCalledWith('/planning/window', { view: 'month', start: 19725, completed: false });
         buttons.find((b) => b.textContent.includes("Aujourd'hui")).click();
         await flush();
-        expect(fetchWindow).toHaveBeenLastCalledWith('/planning/window', { start: null, completed: false });
+        expect(fetchWindow).toHaveBeenLastCalledWith('/planning/window', { view: 'month', start: null, completed: false });
     });
 
     it('le filtre affiche les OF terminés avec la mention « Terminé »', async () => {
@@ -104,7 +104,7 @@ describe('PlanningApp (sous-lot C.1)', () => {
         checkbox.checked = true;
         checkbox.dispatchEvent(new Event('change'));
         await flush();
-        expect(fetchWindow).toHaveBeenLastCalledWith('/planning/window', { start: 19726, completed: true });
+        expect(fetchWindow).toHaveBeenLastCalledWith('/planning/window', { view: 'month', start: 19726, completed: true });
         const numbers = [...root.querySelectorAll('.planning-row__number')].map((el) => el.textContent);
         expect(numbers).toEqual(['OF-2', 'of-3', 'OF-4', 'OF-10']);
         expect(root.querySelectorAll('.planning-row')[2].textContent).toContain('Terminé');

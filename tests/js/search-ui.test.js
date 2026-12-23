@@ -222,14 +222,14 @@ describe('Réordonnancement désactivé pendant une recherche (C-47) et effaceme
 });
 
 describe('Conservation de la recherche (C-50)', () => {
-    it('conservée lors de la navigation entre semaines ; un OF modifié ailleurs apparaît selon la recherche', async () => {
+    it('conservée lors de la navigation dans le temps ; un OF modifié ailleurs apparaît selon la recherche', async () => {
         await mount();
         await search('inox');
 
         const changed = structuredClone(fixture);
         changed.manufacturing_orders[3].description = 'Flasque inox';
         api.fetchWindow.mockResolvedValueOnce(changed);
-        [...root.querySelectorAll('button')].find((b) => b.textContent.includes('Semaine suivante')).click();
+        [...root.querySelectorAll('button')].find((b) => b.textContent.includes('Mois suivant')).click();
         await flush();
 
         expect(api.fetchWindow).toHaveBeenCalledTimes(2);

@@ -11,6 +11,7 @@ import {
     readWindow,
     updateOperation,
 } from './support/api.js';
+import { scrollToStart } from './support/frame.js';
 import { center, tap, usesTouch } from './support/gestures.js';
 
 /*
@@ -200,7 +201,7 @@ test('E-1 : affecter deux personnes et une machine dans la fenêtre « Opératio
 });
 
 test('E-4 : tableau des ressources aligné sur la frise, défilement horizontal commun', async ({ page }) => {
-    // À 1440 px, les quatre semaines tiennent sans défilement horizontal.
+    // À 1024 px, le mois ne tient pas : la frise défile horizontalement.
     await page.setViewportSize({ width: 1024, height: 768 });
     const { win, type } = await prepare(page);
     const name = token();
@@ -314,6 +315,7 @@ test('E-6 : repère de double affectation pour un chevauchement, pas pour deux o
 
     // Étiquette de la ressource dans la fenêtre « Opération ».
     await ofRow.scrollIntoViewIfNeeded();
+    await scrollToStart(page);
     await tap(page, testInfo, center(await ofRow.locator(`.planning-bar[data-operation-id="${first.id}"]`).boundingBox()));
     const tag = page.getByRole('dialog', { name: 'Opération', exact: true }).locator(`[data-tag-id="${busy.id}"]`);
     await expect(tag.locator('[data-double-assignment]')).toHaveAttribute('title', label);

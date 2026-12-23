@@ -17,8 +17,6 @@ const ORIGIN_MS = Date.UTC(2000, 0, 3);
 const DAY_MS = 86_400_000;
 
 export const HALF_DAYS_PER_WEEK = 14;
-export const WEEKS_DISPLAYED = 4;
-export const WINDOW_LENGTH = HALF_DAYS_PER_WEEK * WEEKS_DISPLAYED;
 
 /** Créneau : 0 matin, 1 après-midi (index négatifs compris). */
 export function slotOf(index) {
@@ -135,8 +133,33 @@ export function civilDateLabel(value, short = false) {
     return match ? `${match[3]}/${match[2]}/${short ? match[1].slice(2) : match[1]}` : '';
 }
 
-/** Période de la fenêtre [start, end[ : « du 4 janv. 2027 au 7 févr. 2027 ». */
+/**
+ * Semaines ISO de la fenêtre [start, end[, tronquées à ses bornes : `span`
+ * est le nombre de demi-journées affichées.
+ */
+export function windowWeeks(start, end) {
+    const weeks = [];
+
+    for (let index = start; index < end; ) {
+        const next = Math.min(mondayOf(index) + HALF_DAYS_PER_WEEK, end);
+        weeks.push({ index, number: isoWeekOf(index), span: next - index });
+        index = next;
+    }
+
+    return weeks;
+}
+
+const isSingleDay = (start, end) => dayOf(start) === dayOf(end - 1);
+
+/**
+ * Période de la fenêtre [start, end[ : « du 1 janv. 2027 au 31 janv. 2027 »,
+ * ou « lun. 4 janv. 2027 » pour un seul jour.
+ */
 export function windowLabel(start, end) {
+    if (isSingleDay(start, end)) {
+        return fmtDateWithWeekday.format(dateOf(start));
+    }
+
     return `du ${dateLabel(start)} au ${dateLabel(end - 1)}`;
 }
 
@@ -144,11 +167,15 @@ const fmtDayMonth = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'nu
 
 /**
  * Période de la fenêtre [start, end[ en texte court, pour la barre d'outils
- * (LD14) : « 4 janv. – 7 févr. 2027 ». L'année n'est écrite qu'une fois si
+ * (LD14) : « 1 janv. – 31 janv. 2027 ». L'année n'est écrite qu'une fois si
  * les deux bornes sont dans la même année, sinon aux deux bornes :
- * « 28 déc. 2026 – 31 janv. 2027 ».
+ * « 28 déc. 2026 – 3 janv. 2027 ». Un seul jour : comme windowLabel.
  */
 export function shortWindowLabel(start, end) {
+    if (isSingleDay(start, end)) {
+        return windowLabel(start, end);
+    }
+
     const first = dateOf(start);
     const last = dateOf(end - 1);
 

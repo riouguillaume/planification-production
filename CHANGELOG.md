@@ -35,6 +35,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 - Import Altior, lot 3 (branche `feat/import-altior`, non fusionnée) : confirmation de l'import, tout ou rien ; nouvel aperçu si un OF a changé entre-temps ; état terminé jamais modifié, OF absents du fichier intacts ; une entrée de journal « OF importés », avec des nombres seulement.
 - Frise : menu principal toujours visible ; la page n'a plus de plancher de 100vh et rogne ce qui dépasserait.
 - Tests JavaScript avec Vitest et jsdom (ADR 0010), script `npm test`.
+- Planification : trois vues de la frise, « Jour », « Semaine » et « Mois », toujours en demi-journées, avec navigation du pas de la vue ; vue mémorisée dans le navigateur, par utilisateur. Remplacent les quatre semaines glissantes.
 
 ### Sécurité
 

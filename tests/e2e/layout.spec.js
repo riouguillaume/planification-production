@@ -57,8 +57,10 @@ test('une barre sur un week-end a la couleur de son type (défaut « Traitement 
     const win = await readWindow(page);
     const type = win.operation_types.find((item) => item.name === 'Traitement');
     const order = await createOrder(page);
-    const operation = await createOperation(page, order.id, type.id, win.window.start + 10);
-    await updateOperation(page, operation, win.window.start + 10, win.window.start + 14);
+    // Premier samedi du mois affiché (index 0 : un lundi).
+    const saturday = win.window.start + ((10 - (win.window.start % 14) + 14) % 14);
+    const operation = await createOperation(page, order.id, type.id, saturday);
+    await updateOperation(page, operation, saturday, saturday + 4);
     await page.reload();
 
     const bar = page.locator(`[data-order-id="${order.id}"] .planning-bar`);

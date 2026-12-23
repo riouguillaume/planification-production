@@ -13,7 +13,8 @@
  * État gardé ici : fenêtre affichée, filtre des OF terminés, chargement,
  * erreur de chargement, recherche, actualisation. Position de navigation et
  * filtre propres à l'onglet, jamais mémorisés (C-37) : à chaque ouverture,
- * semaine courante et filtre désactivé.
+ * période du jour courant et filtre désactivé. La vue (jour, semaine, mois),
+ * elle, est mémorisée par utilisateur (usePlanningView.js, V-5).
  *
  * Recherche (sous-lot C.4, LC7, C-44 à C-51) : filtre local des lignes,
  * combiné au filtre des OF terminés, sans changer l'ordre. Pendant une
@@ -48,8 +49,9 @@ import { createRefreshScheduler, refreshTimeLabel } from './refresh.js';
 import { matchesSearch, searchTerms } from './search.js';
 import { groupByOrder, stackRow } from './stacking.js';
 import { conflictsByOperation, groupByResource, machineLabel, personLabel, resourceRows } from './resources.js';
-import { HALF_DAYS_PER_WEEK, periodLabel, windowColumns, windowLabel } from './time.js';
+import { periodLabel, windowColumns, windowLabel } from './time.js';
 import { TOAST_DURATION, useNotifications } from './useNotifications.js';
+import { nextFocus, usePlanningView } from './usePlanningView.js';
 import { useOrderActions } from './useOrderActions.js';
 import { useOrderSort } from './useOrderSort.js';
 import { useRowOrdering } from './useRowOrdering.js';
@@ -86,7 +88,7 @@ const props = defineProps({
     // Aperçu et confirmation d'un import Altior (003) : administrateurs seulement. Absentes : bouton « Importer » masqué.
     importPreviewUrl: { type: String, default: '' },
     importUrl: { type: String, default: '' },
-    // Utilisateur connecté : clé des préférences mémorisées (D-20, D-21). Absent : rien n'est mémorisé.
+    // Utilisateur connecté : clé des préférences mémorisées (D-20, D-21, vue). Absent : rien n'est mémorisé.
     userId: { type: String, default: '' },
 });
 
@@ -94,6 +96,12 @@ const data = ref(null);
 const showCompleted = ref(false);
 const loading = ref(false);
 const error = ref('');
+
+// Vue affichée et demi-journée gardée en changeant de vue (section 17).
+const { view, setView } = usePlanningView(props.userId);
+let focusedHalfDay = null;
+// Dernier chargement demandé par l'utilisateur, rejoué par « Réessayer ».
+let lastRequest = { start: null, view: view.value, reveal: true };
 
 const root = ref(null);
 // Zone des OF (défilement vertical suivi par les gestes), tableau des ressources, barre horizontale.
@@ -124,23 +132,37 @@ const notifications = useNotifications();
 const { announcement, notice, announce, clearNotice } = notifications;
 
 /*
- * Lecture de la fenêtre. `passive` : actualisation automatique (route
+ * Lecture de la période de `requestedView` contenant la demi-journée `start`
+ * (null : jour courant). La vue n'est adoptée et mémorisée qu'une fois la
+ * réponse affichée. `passive` : actualisation automatique (route
  * passive, sans indicateur de chargement ni message d'erreur bloquant).
  * `preserveView` : défilement et focus rétablis après la mise à jour.
+ * `reveal` : jour courant amené à l'écran s'il est hors du cadre.
  * Renvoie true si la réponse a été appliquée.
  */
-async function load(start, { announce: announcePeriod = true, passive = false, preserveView = passive } = {}) {
+async function load(
+    start,
+    {
+        announce: announcePeriod = true,
+        passive = false,
+        preserveView = passive,
+        requestedView = view.value,
+        reveal = false,
+    } = {},
+) {
     const current = ++requestNumber;
     const mutations = mutationCount;
-    const view = preserveView ? captureView() : null;
+    const position = preserveView ? captureView() : null;
 
     if (!passive) {
+        lastRequest = { start, view: requestedView, reveal };
         loading.value = true;
         error.value = '';
     }
 
     try {
         const response = await fetchWindow(passive ? props.refreshUrl : props.windowUrl, {
+            view: requestedView,
             start,
             completed: showCompleted.value,
         });
@@ -153,16 +175,36 @@ async function load(start, { announce: announcePeriod = true, passive = false, p
         // action sur un OF) : périmée. Ignorée pour une actualisation
         // automatique ; relue pour un chargement demandé, qui doit aboutir.
         if (mutations !== mutationCount) {
-            return passive ? false : load(start, { announce: announcePeriod, passive, preserveView });
+            return passive ? false : load(start, { announce: announcePeriod, passive, preserveView, requestedView, reveal });
         }
 
+        const shown = data.value?.window;
         data.value = response;
+        setView(requestedView);
+
+        // Même période relue : la date gardée ne bouge pas, y compris quand
+        // le jour courant vient d'en sortir (page ouverte à minuit).
+        if (start === null) {
+            focusedHalfDay = null;
+        } else if (shown?.start !== response.window.start || shown?.end !== response.window.end) {
+            focusedHalfDay = nextFocus(focusedHalfDay, response.window);
+        }
+
         lastRefresh.value = refreshTimeLabel(response.generated_at);
         refreshFailed.value = false;
-        error.value = '';
 
-        if (view) {
-            restoreView(view);
+        // Une actualisation automatique n'efface pas l'échec d'une autre
+        // demande (vue, période) : « Réessayer » doit rester possible.
+        if (!passive || (lastRequest.start === start && lastRequest.view === requestedView)) {
+            error.value = '';
+        }
+
+        if (position) {
+            restoreView(position);
+        }
+
+        if (reveal) {
+            revealToday();
         }
 
         if (announcePeriod) {
@@ -236,34 +278,91 @@ async function restoreView(view) {
 
 const windowStart = computed(() => data.value?.window.start ?? null);
 
+/*
+ * Relit la période affichée ou, si un chargement est en cours, celle qu'il
+ * demandait : cocher un filtre n'annule pas un changement de vue.
+ */
+function reloadPeriod(options = {}) {
+    return loading.value
+        ? load(lastRequest.start, { requestedView: lastRequest.view, reveal: lastRequest.reveal })
+        : load(windowStart.value, options);
+}
+
 function reload() {
-    load(windowStart.value, { announce: false });
+    reloadPeriod({ announce: false });
 }
 
-function previousWeek() {
+// Périodes voisines : celles qui contiennent la demi-journée juste avant ou
+// juste après la période affichée.
+// Sans effet pendant un chargement : la période de départ va changer. Ni
+// pendant un geste, calculé sur les colonnes affichées.
+function previousPeriod() {
+    if (loading.value || gesturing.value) {
+        return;
+    }
+
     clearNotice();
-    load(windowStart.value - HALF_DAYS_PER_WEEK);
+    load(windowStart.value - 1);
 }
 
-function nextWeek() {
+function nextPeriod() {
+    if (loading.value || gesturing.value) {
+        return;
+    }
+
     clearNotice();
-    load(windowStart.value + HALF_DAYS_PER_WEEK);
+    load(data.value.window.end);
 }
 
+// Jour courant donné par le serveur (heure de Paris, C-4).
 function today() {
-    // Fenêtre par défaut calculée par le serveur (heure de Paris, C-4).
+    if (gesturing.value) {
+        return;
+    }
+
     clearNotice();
-    load(null);
+    load(null, { requestedView: loading.value ? lastRequest.view : view.value, reveal: true });
+}
+
+function changeView(requestedView) {
+    if (gesturing.value || requestedView === (loading.value ? lastRequest.view : view.value)) {
+        return;
+    }
+
+    clearNotice();
+    load(focusedHalfDay, { requestedView, reveal: true });
+}
+
+/*
+ * Un mois peut dépasser la largeur du cadre : si le jour courant est affiché
+ * mais hors de vue, il est amené contre la colonne des OF. Sinon, le
+ * défilement ne bouge pas.
+ */
+async function revealToday() {
+    await nextTick();
+    const element = scroller.value;
+    const day = element?.querySelector('.planning-scale__day.is-today');
+
+    if (!day) {
+        return;
+    }
+
+    const left = element.querySelector('.planning-scale__corner').getBoundingClientRect().right;
+    const box = day.getBoundingClientRect();
+
+    if (box.left < left - 1 || box.right > element.getBoundingClientRect().right + 1) {
+        element.scrollLeft += box.left - left;
+    }
 }
 
 function toggleCompleted(value) {
     showCompleted.value = value;
     clearNotice();
-    load(windowStart.value);
+    reloadPeriod();
 }
 
 function retry() {
-    load(windowStart.value);
+    load(lastRequest.start, { requestedView: lastRequest.view, reveal: lastRequest.reveal });
 }
 
 // « Actualiser maintenant » (C-28) : action de l'utilisateur, route habituelle.
@@ -607,7 +706,7 @@ onBeforeUnmount(() => {
 });
 
 onMounted(() => {
-    load(null);
+    today();
     scheduler?.start();
 });
 </script>
@@ -618,11 +717,13 @@ onMounted(() => {
         class="planning"
         :class="[{ 'is-dragging-row': dragging, 'is-gesturing': gesturing }, gesture ? `is-gesturing-${gesture.kind}` : null]"
         tabindex="-1"
+        :style="columns.length ? { '--planning-columns': columns.length } : null"
     >
         <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
 
         <PlanningToolbar
             v-if="data"
+            :view="view"
             :window-start="data.window.start"
             :window-end="data.window.end"
             :show-completed="showCompleted"
@@ -636,8 +737,9 @@ onMounted(() => {
             :last-refresh="lastRefresh"
             :refresh-failed="refreshFailed"
             @refresh="refreshNow"
-            @previous="previousWeek"
-            @next="nextWeek"
+            @change-view="changeView"
+            @previous="previousPeriod"
+            @next="nextPeriod"
             @today="today"
             @update:show-completed="toggleCompleted"
             @create="openCreate"

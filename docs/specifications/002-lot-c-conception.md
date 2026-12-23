@@ -120,9 +120,9 @@ URLs générées par `route()`. Aucune donnée ni script en ligne (CSP). Le comp
 `GET /planning/window?start=<int>&completed=<0|1>` (`planning.window`) — action de l'utilisateur (compte comme activité).
 `GET /planning/window/refresh?start=<int>&completed=<0|1>` (`planning.window.refresh`) — même réponse ; **actualisation automatique seulement** (ne compte pas comme activité, § 3.4).
 
-- `start` facultatif ; absent → lundi matin de la semaine courante (Paris). Validation : entier, multiple de 14 (un lundi matin, l'origine étant un lundi), entre −1 000 000 et 1 000 000. Erreur → 422.
+- `start` facultatif ; absent → période du jour courant (Paris). Validation : entier (le multiple de 14 n'est plus exigé depuis le 2026-12-22), entre −1 000 000 et 1 000 000. Erreur → 422.
 - `completed` : `1` inclut les opérations des OF terminés (filtre « Afficher les OF terminés »). Défaut `0`.
-- Fenêtre : `[start, start + 56[` (quatre semaines depuis le 2026-12-22, cinq auparavant).
+- Fenêtre : depuis le 2026-12-22, `view=day|week|month` (défaut `month`) et `start` = demi-journée quelconque ; la réponse couvre la période entière de la vue qui contient `start` (`App\Enums\PlanningView`, section 17 de `002-planification.md`). Auparavant : cinq, puis quatre semaines à partir d'un lundi.
 
 Réponse 200 :
 

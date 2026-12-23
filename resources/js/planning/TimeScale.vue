@@ -7,7 +7,7 @@
  * porte ses dates en toutes lettres.
  */
 import { computed } from 'vue';
-import { dateLabel, dayNumberLabel, isoWeekOf, weekdayLabel, windowColumns } from './time.js';
+import { dateLabel, dayNumberLabel, weekdayLabel, windowColumns, windowWeeks } from './time.js';
 
 const props = defineProps({
     windowStart: { type: Number, required: true },
@@ -28,16 +28,17 @@ const days = computed(() =>
         })),
 );
 
-// Semaines : découpage par tranches de 14 demi-journées depuis le début de
-// la fenêtre (toujours un lundi matin, validé par le serveur).
+// Semaine entamée ou finie dans un autre mois : « S53 » si elle n'a que
+// trois jours affichés au plus, faute de place.
+const SHORT_WEEK = 6;
+
 const weeks = computed(() => {
-    const list = [];
+    const list = windowWeeks(props.windowStart, props.windowEnd);
 
-    for (let index = props.windowStart; index < props.windowEnd; index += 14) {
-        list.push({ index, number: isoWeekOf(index) });
-    }
-
-    return list;
+    return list.map((week) => ({
+        ...week,
+        label: list.length > 1 && week.span <= SHORT_WEEK ? `S${week.number}` : `Semaine ${week.number}`,
+    }));
 });
 </script>
 
@@ -46,8 +47,14 @@ const weeks = computed(() => {
         <!-- En-tête de la colonne des OF (bouton de tri), seule partie accessible. -->
         <div class="planning-scale__corner"><slot name="corner" /></div>
         <div class="planning-scale__grid" aria-hidden="true">
-            <div v-for="week in weeks" :key="'w' + week.index" class="planning-scale__week">
-                Semaine {{ week.number }}
+            <div
+                v-for="week in weeks"
+                :key="'w' + week.index"
+                class="planning-scale__week"
+                :style="{ '--span': week.span }"
+                :title="`Semaine ${week.number}`"
+            >
+                {{ week.label }}
             </div>
             <div
                 v-for="day in days"
@@ -63,7 +70,7 @@ const weeks = computed(() => {
                 v-for="column in columns"
                 :key="'h' + column.index"
                 class="planning-scale__half"
-                :class="{ 'is-weekend': column.weekend, 'is-today': column.today }"
+                :class="{ 'is-morning': column.morning, 'is-weekend': column.weekend, 'is-today': column.today }"
             >
                 {{ column.morning ? 'M' : 'A' }}
             </div>

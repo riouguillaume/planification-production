@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-22 (commentaire des opérations, corrections d'audit, Claude Code)
+Dernière mise à jour : 2026-12-22 (vues de la frise, préparation de la mise en production, Claude Code)
 
 ## Phase courante
 
@@ -60,6 +60,8 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 
 - **Import des OF depuis Altior** : spécification 003 validée le 2026-12-22 ; **lot 1 (champs client et délai) développé, recette utilisateur en attente** : **719 tests PHP réussis (9063 assertions)**, Pint réussi, **265 tests Vitest**, **46 tests Playwright**, build réussi ; relecture faite (aucun bloquant, un constat important corrigé) ; migration appliquée en développement. **Lot 2 (lecture, contrôle du fichier, aperçu, aucune écriture) développé le 2026-12-22, recette utilisateur en attente** : lecteur interne (ADR 0012), relecture indépendante faite, constats bloquants et importants corrigés. Vérifié : **767 tests PHP réussis (9199 assertions)**, Pint réussi, **270 tests Vitest**, **66 tests Playwright**, build réussi ; export réel lu en entier (27 OF, aucune ligne ignorée). **Lot 3 (confirmation, écriture, journal) développé le 2026-12-22, recette utilisateur en attente** : relecture indépendante et audit de sécurité faits, constats importants et moyens corrigés ; imports simultanés éprouvés (36 manches, aucune incohérence). Menu principal de la frise verrouillé en haut de page (même branche). Vérifié : **788 tests PHP réussis (9364 assertions)**, Pint réussi, **277 tests Vitest**, **72 tests Playwright**, build réussi. Non fait : tablette réelle, lecteur d'écran. Branche `feat/import-altior`, non fusionnée. **Frise, 2026-12-22 (même branche)** : 10 OF au plus avec ascenseur propre, libellé d'OF cliquable, case « OF terminé » dans la fenêtre (D-16 bis, D-19), **recette utilisateur en attente** ; vérifié : 788 tests PHP, Pint, **282 tests Vitest**, **82 tests Playwright**, build réussi. Puis page « Sécurité du compte » refondue et tri personnel depuis l'en-tête « OF » (D-20) : 789 tests PHP, Pint, **287 tests Vitest**, **88 tests Playwright** ; ni relecture indépendante, ni tablette réelle. Puis tri personnel mémorisé dans le navigateur, par utilisateur (D-20) : 789 tests PHP (9370 assertions), Pint, **292 tests Vitest**, **90 tests Playwright**, build réussi ; relecture et audit de sécurité faits (aucun bloquant), constats mineurs corrigés ainsi que S1 et S2 ; S3 à S5 ouverts (`SECURITY.md`) ; recette en attente. Puis quatre semaines affichées au lieu de cinq (C-3 révisé) et largeur réglable de la colonne des OF (D-21) : 789 tests PHP (9370 assertions), Pint, **301 tests Vitest**, **96 tests Playwright**, build réussi ; ni relecture indépendante, ni recette, ni tablette réelle ; mesure C-43 à refaire.
 - **Commentaire libre sur une opération** (demande du client, 2026-12-22, même branche ; section 16 de `002-planification.md`) : champ dans la fenêtre « Opération », repère sur la barre, journal sans le texte ; migration `2026_12_22_110000` appliquée en développement. Vérifié avec les corrections d'audit et de tri : **802 tests PHP réussis (9467 assertions)**, Pint réussi, **311 tests Vitest**, **98 tests Playwright** (bureau et tablette simulée), relecture indépendante faite (aucun constat bloquant ni important), build réussi. **Recette utilisateur en attente** ; tablette réelle et lecteur d'écran non essayés.
+- **Vues jour, semaine et mois de la frise** (demande du client, 2026-12-22, même branche ; section 17 de `002-planification.md`) : remplacent les quatre semaines glissantes ; vue mémorisée par utilisateur ; aucune migration. Vérifié : **815 tests PHP réussis (9503 assertions)**, Pint réussi, **327 tests Vitest**, **106 tests Playwright** (bureau et tablette simulée), build réussi ; relecture indépendante faite, trois constats importants corrigés avec un test chacun. **Recette utilisateur en attente** ; tablette réelle et lecteur d'écran non essayés ; mesure C-43 à refaire.
+- **Préparation de la mise en production** : mode d'emploi rédigé le 2026-12-22 (`HOSTING_OVH.md`, « Déploiement en production »), **rien n'est déployé**. En place chez OVH selon l'utilisateur : sous-domaine `planification.damsteel.fr`, base MySQL 8.4, PHP 8.4, certificat. Préparation locale et script de migration essayés dans une copie jetable ; aucune étape exécutée sur OVH.
 - **Lot C** : recette utilisateur (reportée) (procédure : `sessions/2026-12-21-006-planification-consultation.md`) et validation des **24 choix par défaut** listés dans ce compte rendu.
 - Lot F à instruire.
 
@@ -68,7 +70,7 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 - Phase 3 : vérification des extensions PHP côté Apache.
 - Planification : recette du lot C ; recette des lots D et E et de la refonte visuelle ; lot F (modifications simultanées et recette complète).
 - Phase 5 : écran d'atelier (spécification séparée), planification.
-- Préparation de la mise en production : `DEPLOYMENT.md` (liste de contrôle issue de l'audit), paramètres SMTP, mesures sur OVH.
+- Mise en production : lever les préalables (`TODO.md`, « Mise en production »), puis suivre `HOSTING_OVH.md`.
 
 ## Fonctionnalités applicatives
 
@@ -84,12 +86,15 @@ Phase 5 (développement). **Authentification développée, 349 tests réussis, r
 
 ## Blocages
 
-Aucun.
+Aucun pour le développement. Avant la mise en production :
+
+- **E-mails** : Microsoft désactive par défaut l'authentification basique SMTP à partir de fin janvier 2027 (exemption possible jusqu'au 31 mars 2027). Le SMTP 365 par mot de passe d'application est provisoire ; solution durable à décider.
+- Recettes utilisateur, fusion de `feat/import-altior`, correction de S3, tests sous PHP 8.4, redirection HTTPS.
 
 ## Inconnues non bloquantes
 
-- Offre OVH : Perso ou Pro (avant la mise en production).
-- Version de MySQL d'OVH ; domaine cible ; onglet « Mes sites ». Écarts de versions locales : `TECHNICAL_DEBT.md` DT-001.
+- Offre OVH : Perso ou Pro (avant la mise en production ; Pro recommandée pour le SSH).
+- Autres sites déclarés dans « Mes sites » ; SMTP sortant vers Microsoft 365 autorisé ou non par OVH. Écarts de versions locales : `TECHNICAL_DEBT.md` DT-001.
 - Comportement réel sur OVH : adresse IP vue par PHP (`REMOTE_ADDR`) derrière la passerelle, détection du HTTPS, temps de hachage (voir `TECHNICAL_DEBT.md`).
 - Hypothèses H1 à H5 de l'aperçu du besoin.
 

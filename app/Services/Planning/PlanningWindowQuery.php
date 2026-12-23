@@ -22,11 +22,8 @@ use Illuminate\Support\Facades\DB;
 class PlanningWindowQuery
 {
     /**
-     * Nombre de demi-journées affichées : quatre semaines (C-3).
-     */
-    public const LENGTH = 56;
-
-    /**
+     * Opérations recoupant [$start, $end[ (demi-journées) et tous les OF.
+     *
      * @return array{
      *     manufacturing_orders: Collection<int, ManufacturingOrder>,
      *     operations: Collection<int, Operation>,
@@ -35,10 +32,8 @@ class PlanningWindowQuery
      *     machines: Collection<int, Machine>
      * }
      */
-    public function get(int $start, bool $includeCompleted): array
+    public function get(int $start, int $end, bool $includeCompleted): array
     {
-        $end = $start + self::LENGTH;
-
         return DB::transaction(function () use ($start, $end, $includeCompleted): array {
             // Tous les OF, terminés compris (filtre et recherche côté client).
             $orders = ManufacturingOrder::query()

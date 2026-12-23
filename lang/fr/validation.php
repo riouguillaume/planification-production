@@ -189,6 +189,7 @@ return [
         'remember' => 'rester connecté',
         'role' => 'rôle',
         'start' => 'début de la fenêtre',
+        'view' => 'vue',
         'token' => 'jeton',
     ],
 

@@ -124,7 +124,7 @@ describe('Actualisation automatique (C-28, C-23)', () => {
         await advance(1);
 
         expect(passiveCalls()).toHaveLength(1);
-        expect(passiveCalls()[0][1]).toEqual({ start: 19726, completed: false });
+        expect(passiveCalls()[0][1]).toEqual({ view: 'month', start: 19726, completed: false });
         expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10', 'OF-30']);
         expect(root.querySelector('.planning-toolbar__refresh-time').textContent).toBe('Actualisé à 09:16');
         // Pas d'indicateur de chargement pendant une actualisation automatique.
@@ -136,7 +136,7 @@ describe('Actualisation automatique (C-28, C-23)', () => {
 
     it('conserve fenêtre de temps, filtre et recherche (C-29, C-50)', async () => {
         await mount();
-        [...root.querySelectorAll('button')].find((b) => b.textContent.includes('Semaine suivante')).click();
+        [...root.querySelectorAll('button')].find((b) => b.textContent.includes('Mois suivant')).click();
         await flush();
         const checkbox = root.querySelector('.planning-toolbar__filter input');
         checkbox.checked = true;
@@ -152,7 +152,7 @@ describe('Actualisation automatique (C-28, C-23)', () => {
         );
         await advance(MINUTE);
 
-        expect(passiveCalls().at(-1)[1]).toEqual({ start: 19726 + 14, completed: true });
+        expect(passiveCalls().at(-1)[1]).toEqual({ view: 'month', start: 19726 + 56, completed: true });
         expect(input.value).toBe('inox');
         expect(checkbox.checked).toBe(true);
         expect(numbers()).toEqual(['OF-2', 'OF-30']);
@@ -266,7 +266,7 @@ describe('« Actualiser maintenant » (C-28)', () => {
         await flush();
 
         expect(userCalls()).toHaveLength(2);
-        expect(userCalls()[1][1]).toEqual({ start: 19726, completed: false });
+        expect(userCalls()[1][1]).toEqual({ view: 'month', start: 19726, completed: false });
         expect(root.querySelector('.planning-toolbar__refresh-time').textContent).toBe('Actualisé à 09:45');
         expect(root.querySelector('[aria-live="polite"]').textContent).toBe('Frise actualisée à 09:45.');
 

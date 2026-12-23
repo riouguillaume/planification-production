@@ -131,11 +131,15 @@ Prérequis : plus de 10 OF affichés, « OF terminés » décoché, recherche vi
 
 Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peut être perdu.
 
-### B4. Quatre semaines et largeur de la colonne des OF
+### B4. Vues de la frise et largeur de la colonne des OF
 
 | # | Action | Résultat attendu | Critères | OK / KO |
 |---|---|---|---|---|
-| B4-1 | Ouvrir la frise, puis « Semaine suivante » et « Aujourd'hui » | Quatre semaines, à partir du lundi de la semaine en cours ; navigation d'une semaine à la fois | C-3 | |
+| B4-1 | Ouvrir la frise, puis « Mois suivant » et « Aujourd'hui » | Mois en cours, du 1er au dernier jour, jour courant visible ; navigation d'un mois à la fois | V-1, V-3, V-6 | |
+| B4-1a | Cliquer « Semaine », puis « Jour » ; dans chaque vue, précédent, suivant, « Aujourd'hui » | Une semaine puis une journée, en matin et après-midi ; navigation du pas de la vue | V-1, V-3 | |
+| B4-1b | En vue « Jour », avancer de quelques jours, puis cliquer « Semaine » | Semaine contenant le jour regardé | V-4 | |
+| B4-1c | Recharger la page (F5) | Vue conservée ; période du jour courant | V-5 | |
+| B4-1d | En vue « Semaine », puis « Jour », glisser une opération | Déplacement par demi-journée | V-7 | |
 | B4-2 | Tirer vers la droite la poignée entre la colonne des OF et la timeline | Numéros et descriptions plus longs ; timeline resserrée, puis défilante ; barres alignées sur les jours ; tableau des ressources aligné | D-21 | |
 | B4-3 | Tirer au plus large, puis au plus étroit | La colonne s'arrête à la moitié de la frise au plus, et à une largeur minimale | D-21 | |
 | B4-4 | Recharger la page (F5) | Largeur conservée | D-21 | |

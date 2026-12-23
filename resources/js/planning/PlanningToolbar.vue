@@ -7,8 +7,9 @@
  *   cette page) ;
  * - « Nouvel OF » (C-13, LC3), bouton principal compact ;
  * - « Importer » (003, I3), pour les administrateurs seulement (Q1) ;
- * - navigation par semaine sans borne (C-5) : flèche précédente,
- *   « Aujourd'hui », flèche suivante ; période en texte court, complète
+ * - vue « Jour », « Semaine » ou « Mois » (section 17) ;
+ * - navigation d'une période de la vue, sans borne (C-5) : flèche
+ *   précédente, « Aujourd'hui », flèche suivante ; période en texte court, complète
  *   pour les lecteurs d'écran et en info-bulle (C-7) ;
  * - recherche (emplacement `search`, PlanningSearch) ;
  * - à droite : filtre des OF terminés (C-18, C-19), actualisation (C-28,
@@ -25,9 +26,11 @@
 import { computed } from 'vue';
 import { REORDER_DISABLED_HINT } from './ordering.js';
 import { shortWindowLabel, windowLabel } from './time.js';
+import { VIEWS } from './usePlanningView.js';
 import { useDisclosureMenu } from './useDisclosureMenu.js';
 
 const props = defineProps({
+    view: { type: String, required: true },
     windowStart: { type: Number, required: true },
     windowEnd: { type: Number, required: true },
     showCompleted: { type: Boolean, required: true },
@@ -47,7 +50,7 @@ const props = defineProps({
     refreshFailed: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['previous', 'next', 'today', 'update:showCompleted', 'create', 'import', 'reset-order', 'clear-sort', 'refresh']);
+const emit = defineEmits(['change-view', 'previous', 'next', 'today', 'update:showCompleted', 'create', 'import', 'reset-order', 'clear-sort', 'refresh']);
 
 const REFRESH_FAILED = 'Actualisation automatique impossible ; nouvelle tentative dans une minute.';
 
@@ -72,6 +75,7 @@ function clearSort() {
     emit('clear-sort');
 }
 
+const currentView = computed(() => VIEWS.find(({ id }) => id === props.view));
 const period = computed(() => windowLabel(props.windowStart, props.windowEnd));
 const shortPeriod = computed(() => shortWindowLabel(props.windowStart, props.windowEnd));
 </script>
@@ -91,14 +95,27 @@ const shortPeriod = computed(() => shortWindowLabel(props.windowStart, props.win
             Importer
         </button>
 
+        <div class="planning-toolbar__views" role="group" aria-label="Affichage">
+            <button
+                v-for="item in VIEWS"
+                :key="item.id"
+                type="button"
+                class="bouton bouton-secondaire bouton-compact"
+                :aria-pressed="item.id === view ? 'true' : 'false'"
+                @click="emit('change-view', item.id)"
+            >
+                {{ item.label }}
+            </button>
+        </div>
+
         <div class="planning-toolbar__nav" role="group" aria-label="Navigation dans le temps">
             <button
                 type="button"
                 class="bouton bouton-secondaire bouton-icone"
-                title="Semaine précédente"
+                :title="currentView.previous"
                 @click="emit('previous')"
             >
-                <span class="sr-only">Semaine précédente</span>
+                <span class="sr-only">{{ currentView.previous }}</span>
                 <svg class="planning-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                     aria-hidden="true" focusable="false">
                     <path d="M15 6l-6 6 6 6" />
@@ -110,10 +127,10 @@ const shortPeriod = computed(() => shortWindowLabel(props.windowStart, props.win
             <button
                 type="button"
                 class="bouton bouton-secondaire bouton-icone"
-                title="Semaine suivante"
+                :title="currentView.next"
                 @click="emit('next')"
             >
-                <span class="sr-only">Semaine suivante</span>
+                <span class="sr-only">{{ currentView.next }}</span>
                 <svg class="planning-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                     aria-hidden="true" focusable="false">
                     <path d="M9 6l6 6-6 6" />

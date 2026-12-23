@@ -10,7 +10,7 @@ import { center, columnWidth, columnX, drag, pointer, tap } from './support/gest
  * Chaque test crée son OF par l'API (une écriture d'OF à la création, une à
  * la suppression : loin de la limite de 60 par minute) et le supprime à la
  * fin, avec ses opérations. Les demi-journées sont relatives au début de la
- * fenêtre affichée par défaut (semaine courante).
+ * fenêtre affichée par défaut (mois courant).
  */
 
 let created = null;
@@ -49,7 +49,7 @@ async function setup(page, { operation = null } = {}) {
     });
     const track = row.locator('.planning-row__track');
 
-    return { start: win.window.start, type, order: created, op, row, track };
+    return { start: win.window.start, columns: win.window.end - win.window.start, type, order: created, op, row, track };
 }
 
 async function savedBar(row) {
@@ -68,7 +68,7 @@ async function period(page, orderId, start) {
 
 test.describe('création par glisser-déposer (D-2)', () => {
     test('déposer une pastille crée une opération d’une demi-journée, persistante', async ({ page }, testInfo) => {
-        const { start, type, order, row, track } = await setup(page);
+        const { start, type, order, row, track, columns } = await setup(page);
         const chip = page.locator('.planning-palette__item', { hasText: 'Usinage' });
         const box = await track.boundingBox();
         // D-15 : le profil « tablette » produit de vrais pointeurs tactiles.
@@ -77,7 +77,7 @@ test.describe('création par glisser-déposer (D-2)', () => {
             window.addEventListener('pointerdown', (event) => window.e2ePointerTypes.push(event.pointerType), true);
         });
 
-        await drag(page, testInfo, center(await chip.boundingBox()), { x: columnX(box, 12), y: box.y + box.height / 2 }, 12);
+        await drag(page, testInfo, center(await chip.boundingBox()), { x: columnX(box, 12, columns), y: box.y + box.height / 2 }, 12);
 
         const bar = await savedBar(row);
         await expect(bar).toHaveCSS('background-color', 'rgb(0, 114, 178)');
@@ -92,14 +92,14 @@ test.describe('création par glisser-déposer (D-2)', () => {
     });
 
     test('Échap ou un dépôt hors d’une piste ne crée rien', async ({ page }, testInfo) => {
-        const { order, row, track } = await setup(page);
+        const { order, row, track, columns } = await setup(page);
         const chip = page.locator('.planning-palette__item', { hasText: 'Usinage' });
         const box = await track.boundingBox();
 
         // Échap pendant le geste, pointeur au-dessus de la piste.
         const gesture = await pointer(page, testInfo);
         await gesture.down(center(await chip.boundingBox()));
-        await gesture.move({ x: columnX(box, 15), y: box.y + box.height / 2 }, 12);
+        await gesture.move({ x: columnX(box, 15, columns), y: box.y + box.height / 2 }, 12);
         await expect(row.locator('.planning-drop-target')).toHaveCount(1);
         await page.keyboard.press('Escape');
         await gesture.up();
@@ -116,8 +116,8 @@ test.describe('création par glisser-déposer (D-2)', () => {
 
 test.describe('étirement et déplacement (D-4, D-5)', () => {
     test('les deux bords s’étirent par demi-journée, sans descendre sous une demi-journée', async ({ page }, testInfo) => {
-        const { start, order, row, track } = await setup(page, { operation: { start: 20, end: 22 } });
-        const width = columnWidth(await track.boundingBox());
+        const { start, order, row, track, columns } = await setup(page, { operation: { start: 20, end: 22 } });
+        const width = columnWidth(await track.boundingBox(), columns);
         let bar = await savedBar(row);
         let box = await bar.boundingBox();
         const y = box.y + box.height / 2;
@@ -141,8 +141,8 @@ test.describe('étirement et déplacement (D-4, D-5)', () => {
     });
 
     test('glisser une barre la décale en conservant sa durée, sur la même ligne', async ({ page }, testInfo) => {
-        const { start, order, row, track } = await setup(page, { operation: { start: 20, end: 23 } });
-        const width = columnWidth(await track.boundingBox());
+        const { start, order, row, track, columns } = await setup(page, { operation: { start: 20, end: 23 } });
+        const width = columnWidth(await track.boundingBox(), columns);
         const bar = await savedBar(row);
         const from = center(await bar.boundingBox());
 
@@ -158,8 +158,8 @@ test.describe('étirement et déplacement (D-4, D-5)', () => {
 
 test.describe('fenêtre « Opération » et suppression (D-6 à D-9)', () => {
     test('un clic ouvre la fenêtre, un glisser ne l’ouvre pas', async ({ page }, testInfo) => {
-        const { start, order, row, track } = await setup(page, { operation: { start: 20, end: 24 } });
-        const width = columnWidth(await track.boundingBox());
+        const { start, order, row, track, columns } = await setup(page, { operation: { start: 20, end: 24 } });
+        const width = columnWidth(await track.boundingBox(), columns);
         const bar = await savedBar(row);
         const dialog = page.getByRole('dialog', { name: 'Opération', exact: true });
 

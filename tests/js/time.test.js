@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
     civilDateLabel,
-    WINDOW_LENGTH,
     dateLabel,
     dateOf,
     dayNumberLabel,
@@ -19,9 +18,11 @@ import {
     weekdayOf,
     windowColumns,
     windowLabel,
+    windowWeeks,
 } from '../../resources/js/planning/time.js';
 
 // Valeurs de référence, identiques à App\Support\HalfDay (conception § 2.2).
+const WINDOW_LENGTH = 56;
 const MONDAY_2027_01_04 = 19726;
 
 describe('index de demi-journée', () => {
@@ -95,6 +96,24 @@ describe('libellés', () => {
         expect(shortWindowLabel(december, december + WINDOW_LENGTH)).toBe('28 déc. 2026 – 24 janv. 2027');
         const twentyFirst = indexOf(2026, 12, 21);
         expect(shortWindowLabel(twentyFirst, twentyFirst + WINDOW_LENGTH)).toBe('21 déc. 2026 – 17 janv. 2027');
+    });
+
+    it('écrit la date avec son jour quand la fenêtre est d’un seul jour', () => {
+        expect(windowLabel(MONDAY_2027_01_04, MONDAY_2027_01_04 + 2)).toBe('lun. 4 janv. 2027');
+        expect(shortWindowLabel(MONDAY_2027_01_04, MONDAY_2027_01_04 + 2)).toBe('lun. 4 janv. 2027');
+    });
+
+    it('découpe la fenêtre en semaines ISO, entamées aux bords', () => {
+        const january = indexOf(2027, 1, 1);
+        expect(windowWeeks(january, indexOf(2027, 2, 1)).map(({ number, span }) => [number, span])).toEqual([
+            [53, 6],
+            [1, 14],
+            [2, 14],
+            [3, 14],
+            [4, 14],
+        ]);
+        const wednesday = MONDAY_2027_01_04 + 4;
+        expect(windowWeeks(wednesday, wednesday + 2)).toEqual([{ index: wednesday, number: 1, span: 2 }]);
     });
 
     it("écrit la période réelle d'une opération (fin exclusive)", () => {

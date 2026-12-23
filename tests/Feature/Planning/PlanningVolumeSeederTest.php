@@ -186,6 +186,8 @@ class PlanningVolumeSeederTest extends TestCase
      */
     public function test_planning_window_serves_the_volume(): void
     {
+        // Février 2027 : les quatre semaines du jeu tiennent dans le mois affiché.
+        $this->travelTo(CarbonImmutable::parse('2027-02-01 10:00:00', 'Europe/Paris'));
         $this->seed(PlanningVolumeSeeder::class);
         $user = User::factory()->withTwoFactor()->create();
 

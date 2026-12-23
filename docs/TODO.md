@@ -10,22 +10,53 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 - [ ] **Recette : 10 OF au plus et ascenseur, libellé d'OF cliquable, case « OF terminé »** (D-16 bis, D-19), dont le doigt sur l'ascenseur d'une tablette réelle
 - [ ] **Recette de la page « Sécurité du compte » refondue**
 - [ ] **Recette : tri personnel depuis l'en-tête « OF », conservé au rechargement** (D-20)
-- [ ] **Recette : quatre semaines affichées et largeur de la colonne des OF** (C-3 révisé, D-21)
+- [ ] **Recette : vues jour, semaine et mois** (section 17 de `002-planification.md`, `003-recette.md` B4), dont les choix par défaut : mois civil exact, vue « Mois » à la première ouverture
+- [ ] **Recette : largeur de la colonne des OF** (D-21)
 - [ ] **Recette : commentaire d'une opération** (section 16 de `002-planification.md`, `003-recette.md` B5)
-- [ ] Refaire la mesure C-43 : la fenêtre et le jeu de volume ont changé (quatre semaines, 2026-12-22)
+- [ ] Refaire la mesure C-43 : la fenêtre a changé (mois civil, jusqu'à 62 demi-journées, 2026-12-22) ; le jeu de volume couvre quatre semaines à partir de la semaine en cours, donc se placer sur un mois qui les contient
 - [ ] Essais sur tablette réelle : décider comment y accéder, le site local étant réservé au poste (`Require local`)
 - [ ] Menu fixe de la frise : à confirmer sur tablette réelle, barre d'adresse du navigateur visible
-- [ ] Avant la mise en production : renouveler l'identifiant de la session conservée après un changement de mot de passe ou la fermeture des autres sessions (S3, `SECURITY.md`)
 - [ ] Décider de S4 (journaliser les erreurs sur le mot de passe actuel) et S5 (limiteurs) (`SECURITY.md`)
 - [ ] Audit du 2026-12-22, F2 : liste d'autorisation pour la saisie gardée en session par `ConfirmPassword` (`SECURITY.md`)
 - [ ] Fermeture, réouverture et suppression d'un OF : ajouter une relance en cas d'interblocage, comme les autres écritures (relecture du lot 3, supposé, non reproduit)
-- [ ] OVH : relever les extensions `zip` et `xmlreader` et les limites d'envoi (ADR 0012)
 - [ ] **Recette utilisateur de l'authentification** (procédure : `sessions/2026-12-21-004-authentification.md`) — non faite au 2026-12-21
 - [ ] **Recette utilisateur du lot A de la planification** (procédure : `sessions/2026-12-21-005-planification-parametrage.md`) — reportée par l'utilisateur ; lot A déjà fusionné dans `main`
 - [ ] **Recette utilisateur du lot C** (procédure : `sessions/2026-12-21-006-planification-consultation.md`) — reportée par l'utilisateur ; lot C déjà fusionné dans `main`
 - [ ] Lot C : faire valider par l'utilisateur les 24 choix par défaut (même compte rendu)
 - [ ] Lot C : décider des constats de sécurité F1 (limiteur de lecture), F2 (journaliser « Rétablir le tri »), F3 (second verrou des seeders), I6 (description d'OF dans le journal) (`SECURITY.md`)
 - [ ] Poste : bloquer les ports 3306 et 3307 au pare-feu, ou `bind-address=127.0.0.1` (AN-001)
+
+## Mise en production
+
+Mode d'emploi : `HOSTING_OVH.md`, « Déploiement en production ». Rien n'est déployé.
+
+- [x] Rédiger le mode d'emploi du déploiement (2026-12-22)
+- [x] OVH : sous-domaine, base MySQL 8.4, PHP 8.4 et certificat en place (indiqué par l'utilisateur le 2026-12-22)
+
+Décisions de l'utilisateur :
+
+- [ ] Trancher l'offre Perso ou Pro (Pro recommandée : SSH)
+- [ ] **E-mails : demander l'exemption Microsoft avant fin janvier 2027 si le SMTP 365 est gardé, et choisir une solution durable** (OAuth, SMTP OVH…), avec un ADR
+- [ ] Accord explicite pour le déploiement
+
+Avant le déploiement :
+
+- [ ] Recettes utilisateur, puis fusion de `feat/import-altior` dans `main` et tag `v0.1.0`
+- [ ] Renouveler l'identifiant de la session conservée après un changement de mot de passe ou la fermeture des autres sessions (S3, `SECURITY.md`)
+- [ ] Installer PHP 8.4 en local et relancer toute la suite de tests
+- [ ] Ajouter la redirection HTTPS à `public/.htaccess` (règle proposée, étape 8) et exiger TLS pour le SMTP (`require_tls` dans `config/mail.php`)
+- [ ] OVH : vérifier la portée de PHP 8.4 et les dossiers racines dans « Mes sites » ; activer SFTP
+- [ ] OVH : relever les extensions `zip` et `xmlreader` et les limites d'envoi (ADR 0012)
+- [ ] OVH : demander au support si `smtp.office365.com:587` est joignable
+- [ ] Microsoft 365 : activer SMTP AUTH sur la seule boîte `contact@damsteel.fr`, créer le mot de passe d'application
+- [ ] Générer `APP_KEY` et les autres secrets, les ranger dans le coffre
+
+Pendant et après :
+
+- [ ] Dérouler la recette de production (15 contrôles, étape 9), dont un e-mail réellement reçu
+- [ ] Mesures sur OVH : C-43 en HTTP réel, IP vue par PHP, HTTPS, temps de hachage
+- [ ] Tester une restauration de la base
+- [ ] Redirection 301 des autres noms d'hôte vers l'hôte canonique (constat I5)
 
 ## Ensuite
 
@@ -38,18 +69,12 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 - [ ] Performance du filtre « Afficher les OF terminés » avec le tableau des ressources (DT-013)
 - [ ] Planification, lot F à instruire
 - [ ] Confirmer l'ADR 0011 (Playwright)
-- [ ] Refaire la mesure C-43 par HTTP réel (connexion et TOTP), puis sur OVH avant la mise en production (`TESTING.md`)
-- [ ] OVH : redirection 301 vers l'hôte canonique (constat I5)
+- [ ] Refaire la mesure C-43 par HTTP réel en local (connexion et TOTP) (`TESTING.md`)
 - [ ] Inscrire au registre des traitements RGPD les ressources humaines et leurs affectations (éléments prêts dans `SECURITY.md`, « Registre des traitements ») — utilisateur
 - [ ] Décider du sort de la branche `spike/frise` après le lot C (jetable, non fusionnée)
-- [ ] Fournir les paramètres SMTP de `contact@damsteel.fr` (dans `.env` uniquement) et tester un envoi réel
-- [ ] Préparer la mise en production : liste de contrôle de `DEPLOYMENT.md` (agent `devops-ovh`), mesures sur OVH (IP vue par PHP, HTTPS, temps de hachage)
-- [ ] Avant la mise en production : installer PHP 8.4 en local, relancer les tests, puis relever l'hébergement
 - [ ] Plus tard : repère visuel d'un délai dépassé ou proche (003-Q7), à spécifier
 - [ ] Spécification 004 : écran d'atelier (accès dédié en lecture seule)
 - [ ] Confirmer ou corriger les hypothèses H1 à H5 de `specifications/000-apercu-du-besoin.md`
-- [ ] OVH : trancher Perso ou Pro ; relever la version de MySQL ; capture « Mes sites » ; domaine cible
-- [ ] OVH : relever PHP 8.0 vers 8.4 après vérification des sites existants ; activer SFTP
 - [ ] Compléter l'agent `devops-ovh` avec la procédure de déploiement Laravel
 - [ ] Dette technique : voir `TECHNICAL_DEBT.md`
 

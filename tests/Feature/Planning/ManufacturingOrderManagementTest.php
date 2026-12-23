@@ -7,6 +7,7 @@ use App\Models\ManufacturingOrder;
 use App\Models\Operation;
 use App\Models\User;
 use App\Rules\UniqueManufacturingOrderNumber;
+use App\Support\HalfDay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\ManagesAccounts;
@@ -334,7 +335,7 @@ class ManufacturingOrderManagementTest extends TestCase
         ManufacturingOrder::factory()->create(['number' => 'OF-1', 'position' => 1024]);
         $order = ManufacturingOrder::factory()->create(['number' => 'OF-2', 'position' => 2048]);
         ManufacturingOrder::factory()->create(['number' => 'OF-3', 'position' => 3072]);
-        $future = Operation::factory()->for($order)->create();
+        $future = Operation::factory()->for($order)->between(HalfDay::today(), HalfDay::today() + 2)->create();
 
         $this->postJson(route('planning.orders.complete', $order), ['version' => 1])
             ->assertOk()

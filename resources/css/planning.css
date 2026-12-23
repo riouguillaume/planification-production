@@ -20,7 +20,7 @@
  *
  * Largeur (C-55 à C-57) : la page ne défile jamais horizontalement ; seule
  * la frise défile dans son cadre. La grille occupe toute la largeur du cadre
- * et les 56 demi-journées se la partagent ; sous --planning-column-width
+ * et les demi-journées de la vue se la partagent ; sous --planning-column-width
  * (20 px) par demi-journée, la grille garde sa largeur minimale et défile
  * dans le cadre. Les barres sont placées en pourcentage de la piste, donc
  * suivent la largeur réelle des colonnes.
@@ -104,7 +104,8 @@
         --planning-row-height: calc(var(--planning-row-min-height) + 1px);
         --planning-visible-rows: 10;
         --planning-scale-height: 4.875rem;
-        --planning-columns: 56;
+        /* Demi-journées affichées : fixé par PlanningApp selon la vue. */
+        --planning-columns: 62;
         --planning-line: #e5e7eb;
         --planning-today: color-mix(in srgb, var(--color-marque) 14%, transparent);
         flex: 1 1 auto;
@@ -137,7 +138,7 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 0.25rem 0.75rem;
+        gap: 0.25rem 0.625rem;
         min-height: 2.5rem;
     }
 
@@ -162,6 +163,40 @@
         flex: none;
         display: flex;
         gap: 0.25rem;
+    }
+
+    /* Choix de la vue : trois boutons accolés, la vue active remplie. */
+    .planning-toolbar__views {
+        flex: none;
+        display: flex;
+    }
+
+    .planning-toolbar__views > .bouton {
+        padding-inline: 0.625rem;
+        border-radius: 0;
+    }
+
+    .planning-toolbar__views > .bouton + .bouton {
+        margin-left: -1px;
+    }
+
+    .planning-toolbar__views > .bouton:first-child {
+        border-radius: var(--radius-champ) 0 0 var(--radius-champ);
+    }
+
+    .planning-toolbar__views > .bouton:last-child {
+        border-radius: 0 var(--radius-champ) var(--radius-champ) 0;
+    }
+
+    .planning-toolbar__views > .bouton[aria-pressed='true'] {
+        background-color: var(--color-encre);
+        border-color: var(--color-encre);
+        color: var(--color-fond);
+    }
+
+    .planning-toolbar__views > .bouton:focus-visible {
+        position: relative;
+        z-index: 1;
     }
 
     .planning-toolbar__period {
@@ -231,8 +266,10 @@
 
     /* Recherche (C.4, LC7 ; LD14) : champ compact, loupe et effacement dans le champ. */
     .planning-search {
-        flex: 0 1 16rem;
+        /* Prend la place libre, sans repousser la partie droite à la ligne. */
+        flex: 1 1 11rem;
         min-width: 11rem;
+        max-width: 16rem;
     }
 
     .planning-search__field {
@@ -717,7 +754,7 @@
 
     .planning-scale__week {
         grid-row: 1;
-        grid-column: span 14;
+        grid-column: span var(--span);
         padding: 0.25rem 0;
         border-left: 1px solid var(--color-bordure);
         border-bottom: 1px solid var(--color-bordure);
@@ -744,7 +781,7 @@
         color: var(--color-texte-discret);
     }
 
-    .planning-scale__half:nth-child(odd) {
+    .planning-scale__half.is-morning {
         border-left-color: var(--color-bordure);
     }
 

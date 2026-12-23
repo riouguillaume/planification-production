@@ -67,6 +67,8 @@ Au commit `c7ccc5f` (corrections de revue), exécution réelle : 617 tests PHP r
 
 ## Mesures de performance (C-43, session 006)
 
+> **À refaire** : ces mesures portent sur cinq semaines. Depuis le 2026-12-22, la frise affiche un jour, une semaine ou un mois civil (62 demi-journées au plus).
+
 Mesure faite par la session principale le 2026-12-21 ; verdict : **les trois seuils sont respectés sur le poste local**. À refaire par HTTP réel (connexion et TOTP), puis sur l'hébergement OVH avant la mise en production.
 
 - Conditions : Windows 11 Pro, PHP 8.3.6 avec Xdebug en mode `develop` (comme l'Apache de WampServer), MySQL 8.3.0, Chrome 159 sans interface et sans GPU ; largeurs 1344, 1024 et 1002 px ; temps réel (le temps virtuel de Chrome faussait les chiffres et a été écarté).

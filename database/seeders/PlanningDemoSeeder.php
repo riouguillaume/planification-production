@@ -20,8 +20,8 @@ use RuntimeException;
  * DatabaseSeeder : lancement explicite
  * « php artisan db:seed --class=PlanningDemoSeeder ».
  *
- * Les opérations sont placées autour de la semaine courante (début de la
- * fenêtre affichée à l'ouverture, noté W) pour être visibles d'emblée.
+ * Les opérations sont placées autour de la semaine courante (lundi
+ * matin noté W) ; en fin de mois, une partie n'est visible qu'au mois suivant.
  * Aucune donnée existante n'est modifiée ni supprimée : les types
  * d'opérations existants sont réutilisés, et le chargement est refusé si
  * l'un des numéros de démonstration existe déjà.
@@ -78,8 +78,8 @@ class PlanningDemoSeeder extends Seeder
 
     /**
      * OF de démonstration (QC12). Opérations en [début, fin[ de
-     * demi-journées, relatives au lundi matin W de la semaine courante ; la
-     * fenêtre affichée à l'ouverture est [W, W + 56[.
+     * demi-journées, relatives au lundi matin W de la semaine courante ;
+     * les débordements visent les quatre semaines [W, W + 56[.
      *
      * @return list<array{number: string, description: string|null, completed: bool, operations: list<array{int, int}>}>
      */

@@ -131,11 +131,12 @@ async function send(request) {
 }
 
 /**
- * Lecture de la fenêtre : GET {url}?start=&completed=.
- * start absent : le serveur choisit la semaine courante (heure de Paris).
+ * Lecture de la fenêtre : GET {url}?view=&start=&completed=.
+ * Le serveur renvoie la période de la vue (day, week, month) qui contient la
+ * demi-journée `start` ; start absent : le jour courant (heure de Paris).
  */
-export function fetchWindow(url, { start = null, completed = false } = {}) {
-    const params = { completed: completed ? 1 : 0 };
+export function fetchWindow(url, { view, start = null, completed = false } = {}) {
+    const params = { view, completed: completed ? 1 : 0 };
 
     if (start !== null) {
         params.start = start;

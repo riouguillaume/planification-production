@@ -91,7 +91,7 @@ Conception : `specifications/002-lot-c-conception.md` (contrats JSON §§ 3.2 et
 |---|---|
 | `app/Support/HalfDay.php` | Conversion demi-journée ↔ date (index entier depuis le lundi 3 janvier 2000), lundi courant à l'heure de Paris |
 | `app/Actions/Planning` | `CreateManufacturingOrder`, `UpdateManufacturingOrder`, `CompleteManufacturingOrder`, `ReopenManufacturingOrder`, `DeleteManufacturingOrder`, `MoveManufacturingOrder`, `ResetManufacturingOrderSorting` |
-| `app/Services/Planning` | `PlanningWindowQuery` (lecture d'une fenêtre de 56 demi-journées), `ManufacturingOrderPositions` (ordre manuel, verrou, renumérotation, tri naturel), `LockedManufacturingOrder` (relecture sous verrou et contrôle de version) |
+| `app/Services/Planning` | `PlanningWindowQuery` (lecture d'une fenêtre : jour, semaine ou mois, `App\Enums\PlanningView`), `ManufacturingOrderPositions` (ordre manuel, verrou, renumérotation, tri naturel), `LockedManufacturingOrder` (relecture sous verrou et contrôle de version) |
 | `app/Exceptions` | `ManufacturingOrderMissing` (404 JSON), `ManufacturingOrderStale` (409 avec l'OF actuel), `ManufacturingOrderOrderChanged` (409, ancre disparue) |
 | `app/Http/Requests/Planning` | `PlanningWindowRequest`, `ManufacturingOrderRequest`, `VersionRequest`, `MoveManufacturingOrderRequest` |
 | `app/Http/Controllers/Planning` | `PlanningController` (page), `PlanningWindowController`, `ManufacturingOrderController`, `ManufacturingOrderCompletionController`, `ManufacturingOrderPositionController`, `ManufacturingOrderSortingController` |
@@ -130,6 +130,7 @@ Point d'entrée `main.js`, monté sur `#planning-app` de `resources/views/planni
 | Module pur (sans Vue, testé par Vitest) | Rôle |
 |---|---|
 | `time.js` | Demi-journées ↔ dates en UTC, semaine ISO, libellés |
+| `usePlanningView.js` | Vue choisie (jour, semaine, mois), mémorisée par utilisateur ; date gardée au changement de vue |
 | `stacking.js` | Pistes d'empilement sur la fenêtre affichée, troncature et repères de débordement |
 | `ordering.js` | Ancre et placement pour monter, descendre et déposer |
 | `search.js` | Normalisation (casse, accents, ponctuation, espaces) et correspondance par mots |

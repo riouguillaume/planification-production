@@ -10,6 +10,7 @@ use App\Models\ManufacturingOrder;
 use App\Models\Operation;
 use App\Models\OperationType;
 use App\Models\User;
+use App\Support\HalfDay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\ManagesAccounts;
 use Tests\TestCase;
@@ -68,7 +69,7 @@ class OperationTypeArchivingTest extends TestCase
     public function test_c42_operations_of_an_archived_type_stay_on_the_planning(): void
     {
         $type = OperationType::factory()->create(['name' => 'Usinage']);
-        $operation = Operation::factory()->for($type)->create();
+        $operation = Operation::factory()->for($type)->between(HalfDay::today(), HalfDay::today() + 2)->create();
 
         $this->delete(route('settings.operation-types.destroy', $type));
 
