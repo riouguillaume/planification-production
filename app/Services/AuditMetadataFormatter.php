@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\OperationColor;
 use App\Enums\Role;
 use App\Models\AuditLog;
+use App\Support\HexColor;
 
 /**
  * Présentation en français des métadonnées d'une entrée du journal (page
@@ -22,6 +23,20 @@ use App\Models\AuditLog;
  */
 class AuditMetadataFormatter
 {
+    /**
+     * Clés de palette des entrées antérieures à l'ADR 0016, jamais réécrites.
+     */
+    private const LEGACY_COLORS = [
+        'blue' => OperationColor::Blue,
+        'green' => OperationColor::Green,
+        'pink' => OperationColor::Pink,
+        'sky_blue' => OperationColor::SkyBlue,
+        'yellow' => OperationColor::Yellow,
+        'purple' => OperationColor::Purple,
+        'teal' => OperationColor::Teal,
+        'gray' => OperationColor::Gray,
+    ];
+
     /**
      * Libellés des clés de métadonnées simples.
      */
@@ -137,7 +152,7 @@ class AuditMetadataFormatter
         }
 
         if ($key === 'color') {
-            return OperationColor::tryFrom((string) $value)?->label() ?? (string) $value;
+            return HexColor::label((self::LEGACY_COLORS[(string) $value] ?? null)?->value ?? (string) $value);
         }
 
         if ($key === 'delivery_date' && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string) $value, $date) === 1) {

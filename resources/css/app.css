@@ -50,19 +50,6 @@
     --color-info: #1d4ed8;
 
     /*
-     * Palette fermée des types d'opérations (DESIGN_SYSTEM.md § 7,
-     * App\Enums\OperationColor). Utilisée par les classes couleur-operation-*.
-     */
-    --color-operation-blue: #0072b2;
-    --color-operation-green: #009e73;
-    --color-operation-pink: #cc79a7;
-    --color-operation-sky-blue: #56b4e9;
-    --color-operation-yellow: #f0e442;
-    --color-operation-purple: #6a4c93;
-    --color-operation-teal: #00798c;
-    --color-operation-gray: #6b7280;
-
-    /*
      * Formes (DESIGN_SYSTEM.md § 4) : « fin » pour les petits repères et les
      * barres de la frise, « champ » pour boutons, champs et menus, « carte »
      * pour les cartes et fenêtres. Ombres douces, sans contour dur.
@@ -897,50 +884,63 @@
      */
     .etiquette-operation {
         display: inline-block;
+        border: 1px solid rgb(0 0 0 / 0.45);
         padding: 0.125rem 0.5rem;
         border-radius: var(--radius-fin);
         font-weight: 600;
         overflow-wrap: anywhere;
     }
 
-    /* Fond de la palette et texte blanc ou noir selon le design system (§ 7). */
-    .couleur-operation-blue {
-        background-color: var(--color-operation-blue);
-        color: var(--color-fond);
+    /*
+     * Couleur d'un type d'opération (ADR 0016) : variables posées par
+     * JavaScript (colorStyle, planning/colors.js), texte noir ou blanc.
+     */
+    .couleur-type {
+        background-color: var(--couleur-type);
+        color: var(--couleur-type-texte);
     }
 
-    .couleur-operation-green {
-        background-color: var(--color-operation-green);
-        color: var(--color-encre);
+    /* Même chose dans les pages Blade, sans style en ligne : fond en SVG. */
+    .pastille-couleur {
+        position: relative;
+        display: inline-flex;
+        flex: none;
+        overflow: hidden;
+        border: 1px solid rgb(0 0 0 / 0.45);
+        border-radius: var(--radius-fin);
+        color: #fff;
     }
 
-    .couleur-operation-pink {
-        background-color: var(--color-operation-pink);
-        color: var(--color-encre);
+    .pastille-ligne.pastille-couleur {
+        border-radius: var(--radius-champ);
     }
 
-    .couleur-operation-sky-blue {
-        background-color: var(--color-operation-sky-blue);
-        color: var(--color-encre);
+    .pastille-couleur--texte-sombre {
+        color: #000;
     }
 
-    .couleur-operation-yellow {
-        background-color: var(--color-operation-yellow);
-        color: var(--color-encre);
+    .pastille-couleur__fond {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
     }
 
-    .couleur-operation-purple {
-        background-color: var(--color-operation-purple);
-        color: var(--color-fond);
+    .pastille-couleur > :not(.pastille-couleur__fond) {
+        position: relative;
     }
 
-    .couleur-operation-teal {
-        background-color: var(--color-operation-teal);
-        color: var(--color-fond);
+    .selecteur-couleur {
+        width: 3rem;
+        height: 2.5rem;
+        padding: 0.125rem;
+        border: 1px solid var(--color-texte-discret);
+        border-radius: var(--radius-champ);
+        background-color: var(--color-fond);
+        cursor: pointer;
     }
 
-    .couleur-operation-gray {
-        background-color: var(--color-operation-gray);
-        color: var(--color-fond);
+    .champ-hexa {
+        width: 7.5rem;
     }
 }

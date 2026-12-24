@@ -21,3 +21,4 @@ Une décision n'est jamais modifiée après acceptation : si elle change, un nou
 | 0013 | Envoi des e-mails par Microsoft Graph | Acceptée |
 | 0014 | Ressource humaine liée au compte, état « inactive » déduit | Acceptée |
 | 0015 | Suppression d'un compte : suppression réelle ou anonymisation immédiate | Acceptée |
+| 0016 | Couleur d'un type d'opération : code hexadécimal, texte calculé | Acceptée |

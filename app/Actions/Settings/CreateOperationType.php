@@ -3,7 +3,6 @@
 namespace App\Actions\Settings;
 
 use App\Enums\AuditEvent;
-use App\Enums\OperationColor;
 use App\Models\OperationType;
 use App\Models\User;
 use App\Rules\UniqueOperationTypeName;
@@ -20,7 +19,7 @@ class CreateOperationType
     public function __construct(private readonly AuditLogger $logger) {}
 
     /**
-     * @param  array{name: string, color: OperationColor}  $data
+     * @param  array{name: string, color: string}  $data
      */
     public function __invoke(array $data, User $actor): OperationType
     {

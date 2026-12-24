@@ -153,6 +153,8 @@ Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peu
 | B4-12 | En vue « Mois », défiler vers la droite (élargir la colonne des OF si besoin), puis refaire B4-8 | Le bandeau suit les jours, le nom du mois reste visible ; le mois ajouté porte son propre nom | D-24 | |
 | B4-13 | Affecter une machine et une personne à une opération d'un OF ayant client et description ; regarder les deux onglets du tableau des ressources, puis survoler une barre étroite | « N° OF · client · intitulé » dans les deux onglets ; texte coupé par « … » si la barre est étroite, entier au survol | LE3 | |
 | B4-14 | Cocher « OF terminés », puis décocher | Coché : OF terminés seuls dans la liste, la frise et le tableau des ressources. Décoché : OF en cours seuls | E2 bis, E-10 | |
+| B4-15 | « Paramétrage », modifier un type : choisir une nouvelle teinte, enregistrer, ouvrir la frise | Couleur changée sur la pastille, les barres et le tableau des ressources ; texte lisible | E16 bis | |
+| B4-16 | Même type, « Personnalisée » : utiliser le sélecteur, puis saisir un code ; essayer `#ABC` ; remettre la couleur d'origine | Sélecteur, code et aperçu synchronisés ; `#ABC` refusé avec un message ; la liste affiche le code | A-5 | |
 
 ### B5. Commentaire d'une opération
 

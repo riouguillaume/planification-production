@@ -76,7 +76,7 @@ class OperationTypeArchivingTest extends TestCase
         $window = $this->getJson(route('planning.window'))->assertOk();
         $this->assertContains($operation->id, array_column($window->json('operations'), 'id'));
         $this->assertContains(
-            ['id' => $type->id, 'name' => 'Usinage', 'color' => $type->color->value, 'archived' => true],
+            ['id' => $type->id, 'name' => 'Usinage', 'color' => $type->color, 'archived' => true],
             $window->json('operation_types'),
         );
     }

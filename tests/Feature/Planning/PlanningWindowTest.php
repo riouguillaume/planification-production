@@ -68,7 +68,7 @@ class PlanningWindowTest extends TestCase
                 'window' => ['start' => self::MONDAY, 'end' => self::MONDAY + 56, 'today' => self::MONDAY],
                 'generated_at' => '2027-02-01T00:30:00+01:00',
                 'operation_types' => [
-                    ['id' => $type->id, 'name' => 'Usinage', 'color' => 'blue', 'archived' => false],
+                    ['id' => $type->id, 'name' => 'Usinage', 'color' => '#0072B2', 'archived' => false],
                 ],
                 'manufacturing_orders' => [
                     ['id' => $order->id, 'number' => 'OF-12', 'description' => 'Bride DN150 inox',
@@ -267,9 +267,9 @@ class PlanningWindowTest extends TestCase
         $this->getJson(route('planning.window'))
             ->assertOk()
             ->assertJsonPath('operation_types', [
-                ['id' => $unused->id, 'name' => 'Inutilisé', 'color' => 'pink', 'archived' => false],
-                ['id' => $archived->id, 'name' => 'Soudage', 'color' => 'green', 'archived' => true],
-                ['id' => $renamed->id, 'name' => 'Usinage CN', 'color' => 'teal', 'archived' => false],
+                ['id' => $unused->id, 'name' => 'Inutilisé', 'color' => '#CC79A7', 'archived' => false],
+                ['id' => $archived->id, 'name' => 'Soudage', 'color' => '#009E73', 'archived' => true],
+                ['id' => $renamed->id, 'name' => 'Usinage CN', 'color' => '#00798C', 'archived' => false],
             ]);
     }
 

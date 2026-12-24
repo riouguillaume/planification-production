@@ -5,7 +5,7 @@
  *
  * Aucun style en ligne (CSP, ADR 0008) : les positions viennent de variables
  * CSS (--start, --span, --track, --tracks) posées par Vue via le CSSOM ; les
- * couleurs des barres viennent des classes couleur-operation-* d'app.css.
+ * couleurs des barres viennent de la classe couleur-type d'app.css.
  *
  * Hauteur (LD14, D-16) : la page de la frise ne défile jamais. Le corps de
  * la page (classe page-frise posée par la vue Blade) occupe 100dvh en
@@ -362,8 +362,8 @@
     }
 
     /*
-     * Pastille d'un type d'opération (LD1) : couleur du type (classes
-     * couleur-operation-*), nom écrit. Se glisse sur une ligne d'OF (LD2) ;
+     * Pastille d'un type d'opération (LD1) : couleur du type (classe
+     * couleur-type), nom écrit. Se glisse sur une ligne d'OF (LD2) ;
      * touch-action: none : le doigt glisse la pastille au lieu de faire
      * défiler la page (LD12).
      */
@@ -373,7 +373,7 @@
         align-items: center;
         height: 1.5rem;
         padding: 0 0.625rem;
-        border: 1px solid rgb(0 0 0 / 0.35);
+        border: 1px solid rgb(0 0 0 / 0.45);
         border-radius: 9999px;
         font-size: 0.75rem;
         font-weight: 600;
@@ -1447,7 +1447,7 @@
         gap: 0.125rem;
         padding: 0 0.25rem;
         overflow: hidden;
-        border: 1px solid rgb(0 0 0 / 0.35);
+        border: 1px solid rgb(0 0 0 / 0.45);
         border-radius: var(--radius-fin);
         font-weight: 600;
         line-height: 1.125rem;
@@ -1458,14 +1458,14 @@
     /* Repères de débordement (C-10) : bord pointillé et flèche. */
     .planning-bar.continues-before,
     .planning-resource-bar.continues-before {
-        border-left: 2px dashed var(--color-encre);
+        border-left: 2px dashed currentColor;
         border-top-left-radius: 0;
         border-bottom-left-radius: 0;
     }
 
     .planning-bar.continues-after,
     .planning-resource-bar.continues-after {
-        border-right: 2px dashed var(--color-encre);
+        border-right: 2px dashed currentColor;
         border-top-right-radius: 0;
         border-bottom-right-radius: 0;
     }
@@ -1668,7 +1668,7 @@
         width: 0.875rem;
         height: 0.875rem;
         margin-right: 0.25rem;
-        border: 1px solid rgb(0 0 0 / 0.35);
+        border: 1px solid rgb(0 0 0 / 0.45);
         border-radius: var(--radius-fin);
         vertical-align: -0.125rem;
     }

@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Métadonnées de journal d'une modification du paramétrage (QA13) :
  * anciennes et nouvelles valeurs des seuls champs réellement modifiés, à
- * plat (« name.old », « name.new »...), en valeurs brutes de la base (clé
- * de palette pour une couleur). À appeler avant save().
+ * plat (« name.old », « name.new »...), en valeurs brutes de la base (code
+ * « #RRGGBB » pour une couleur). À appeler avant save().
  */
 final class ChangedValues
 {

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\OperationColor;
+use App\Support\HexColor;
 use Database\Factories\OperationTypeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -21,7 +22,7 @@ use Illuminate\Support\Str;
  *
  * @property int $id
  * @property string $name
- * @property OperationColor $color
+ * @property string $color
  * @property Carbon|null $archived_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -40,7 +41,6 @@ class OperationType extends Model
     protected function casts(): array
     {
         return [
-            'color' => OperationColor::class,
             'archived_at' => 'datetime',
         ];
     }
@@ -54,6 +54,19 @@ class OperationType extends Model
     protected function name(): Attribute
     {
         return Attribute::make(set: fn (string $value): string => Str::trim($value));
+    }
+
+    /**
+     * Couleur « #RRGGBB » en majuscules (ADR 0016) ; une teinte prédéfinie
+     * peut être donnée par son énumération.
+     *
+     * @return Attribute<string, string|OperationColor>
+     */
+    protected function color(): Attribute
+    {
+        return Attribute::make(set: fn (string|OperationColor $value): string => $value instanceof OperationColor
+            ? $value->value
+            : HexColor::normalize($value));
     }
 
     public function isArchived(): bool

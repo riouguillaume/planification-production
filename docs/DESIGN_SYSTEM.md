@@ -173,7 +173,7 @@ Mise en œuvre : composants `resources/js/planning/*.vue`, styles `resources/css
 
 ## 7. Couleurs des opérations dans la frise
 
-La liste des types d'opérations n'est pas encore définie. Principe proposé : chaque type d'opération reçoit une couleur choisie dans une palette fermée, distinguable par une personne daltonienne, et sans orange pour ne pas se confondre avec la marque ni avec les alertes.
+Chaque type reçoit une des **20 teintes prédéfinies** ou une **couleur personnalisée** quelconque (demande de l'utilisateur, 2026-12-24 ; ADR 0016). Les 20 teintes évitent l'orange de la marque ; une couleur personnalisée peut s'en approcher, exception acceptée par l'utilisateur.
 
 | Nom | Code | Couleur du texte |
 |---|---|---|
@@ -185,6 +185,20 @@ La liste des types d'opérations n'est pas encore définie. Principe proposé : 
 | Violet | `#6A4C93` | Blanc |
 | Turquoise | `#00798C` | Blanc |
 | Gris | `#6B7280` | Blanc |
+| Violet nuit | `#2C095C` | Blanc |
+| Bleu vif | `#2828FB` | Blanc |
+| Bleu-gris clair | `#AEB6CE` | Noir |
+| Magenta | `#DF00C1` | Noir |
+| Prune | `#6A0D42` | Blanc |
+| Carmin | `#B62F45` | Blanc |
+| Rose pâle | `#F6DBD3` | Noir |
+| Bronze | `#776505` | Blanc |
+| Abricot | `#F4BD6F` | Noir |
+| Vert pomme | `#5F9E0A` | Noir |
+| Vert sapin | `#1A5F2B` | Blanc |
+| Vert sauge | `#A7BB9C` | Noir |
+
+**Texte** : noir `#000000` ou blanc, calculé pour chaque fond ; au moins 4,58 pour 1 pour toute couleur (4,83 pour les 20 teintes). **Contour** : 1 px noir à 45 %, pour qu'une barre blanche ou très pâle reste visible. **Formulaire** : teintes en boutons radio, puis « Personnalisée » avec sélecteur et champ hexadécimal synchronisés, et aperçu de la barre.
 
 Le nom de l'opération est toujours écrit dans la barre : la couleur aide à repérer, elle ne porte pas l'information à elle seule.
 

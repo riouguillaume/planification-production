@@ -14,6 +14,7 @@
  * Position par variables CSS posées en :style objet (CSSOM, CSP, ADR 0008).
  */
 import { computed } from 'vue';
+import { colorStyle } from './colors.js';
 import { periodLabel } from './time.js';
 import DoubleAssignmentMark from './DoubleAssignmentMark.vue';
 
@@ -32,7 +33,6 @@ const typeName = computed(() => props.type?.name ?? 'Type inconnu');
 const name = computed(() =>
     [props.order?.number, props.order?.customer, props.order?.description].filter(Boolean).join(' · '),
 );
-const colorClass = computed(() => `couleur-operation-${(props.type?.color ?? 'gray').replace(/_/g, '-')}`);
 
 const shown = computed(() => {
     const { preview, bar, windowStart, windowEnd } = props;
@@ -65,6 +65,7 @@ const description = computed(() => {
 });
 
 const position = computed(() => ({
+    ...colorStyle(props.type?.color),
     '--start': shown.value.start - props.windowStart,
     '--span': Math.max(0, shown.value.end - shown.value.start),
     '--track': props.bar.track,
@@ -73,9 +74,8 @@ const position = computed(() => ({
 
 <template>
     <div
-        class="planning-resource-bar"
+        class="planning-resource-bar couleur-type"
         :class="[
-            colorClass,
             {
                 'continues-before': shown.continuesBefore,
                 'continues-after': shown.continuesAfter,

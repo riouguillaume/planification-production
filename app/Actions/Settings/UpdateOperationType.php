@@ -3,7 +3,6 @@
 namespace App\Actions\Settings;
 
 use App\Enums\AuditEvent;
-use App\Enums\OperationColor;
 use App\Exceptions\SettingsItemMissing;
 use App\Models\OperationType;
 use App\Models\User;
@@ -28,7 +27,7 @@ class UpdateOperationType
     public function __construct(private readonly AuditLogger $logger) {}
 
     /**
-     * @param  array{name: string, color: OperationColor}  $data
+     * @param  array{name: string, color: string}  $data
      */
     public function __invoke(OperationType $operationType, array $data, User $actor): OperationType
     {

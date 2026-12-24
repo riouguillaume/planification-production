@@ -75,12 +75,12 @@ class SettingsAccessTest extends TestCase
         $this->get(route('settings.operation-types.index'))->assertOk();
         $this->get(route('settings.operation-types.create'))->assertOk();
 
-        $this->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => 'blue'])
+        $this->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => '#0072B2'])
             ->assertRedirect(route('settings.operation-types.index'));
         $type = OperationType::query()->where('name', 'Usinage')->firstOrFail();
 
         $this->get(route('settings.operation-types.edit', $type))->assertOk();
-        $this->put(route('settings.operation-types.update', $type), ['name' => 'Montage', 'color' => 'green'])
+        $this->put(route('settings.operation-types.update', $type), ['name' => 'Montage', 'color' => '#009E73'])
             ->assertRedirect(route('settings.operation-types.index'));
         $this->assertSame('Montage', $type->fresh()->name);
 
@@ -198,8 +198,8 @@ class SettingsAccessTest extends TestCase
             ['GET', route('settings.operation-types.index'), []],
             ['GET', route('settings.operation-types.create'), []],
             ['GET', route('settings.operation-types.edit', $items['type']), []],
-            ['POST', route('settings.operation-types.store'), ['name' => 'Nouveau', 'color' => 'blue']],
-            ['PUT', route('settings.operation-types.update', $items['type']), ['name' => 'Modifié', 'color' => 'green']],
+            ['POST', route('settings.operation-types.store'), ['name' => 'Nouveau', 'color' => '#0072B2']],
+            ['PUT', route('settings.operation-types.update', $items['type']), ['name' => 'Modifié', 'color' => '#009E73']],
             ['POST', route('settings.operation-types.restore', $items['archived']), []],
             ['DELETE', route('settings.operation-types.destroy', $items['type']), []],
 

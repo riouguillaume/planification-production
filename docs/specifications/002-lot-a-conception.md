@@ -55,6 +55,8 @@ Caractères (QA12) : refuser les caractères de contrôle (`not_regex:/\p{Cc}/u`
 
 ### 2.2 Couleur (E16 bis, A7 modifiée)
 
+> Remplacé le 2026-12-24 par l'ADR 0016 (code « #RRGGBB »). Texte d'origine conservé.
+
 - Colonne `color VARCHAR(20)` contenant une **clé de palette** stable en anglais : `blue`, `green`, `pink`, `sky_blue`, `yellow`, `purple`, `teal`, `gray` (DESIGN_SYSTEM § 7, dans cet ordre).
 - Énumération PHP `App\Enums\OperationColor` (cast Eloquent) : `label()` en français, classe CSS associée. Code hexadécimal et couleur du texte vivent dans `app.css` (CSP : pas de style en ligne).
 - Pourquoi une clé plutôt qu'un code hexadécimal : la palette est fermée ; une retouche de teinte (accessibilité) ne demande alors aucune migration de données, et une valeur hors palette est impossible.

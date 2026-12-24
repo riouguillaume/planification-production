@@ -203,8 +203,8 @@ describe('Palette (D-1, LD1)', () => {
         await mount();
         const items = [...root.querySelectorAll('.planning-palette__item')];
         expect(items.map((item) => item.textContent.trim())).toEqual(['Soudure', 'Usinage']);
-        expect(items[0].classList.contains('couleur-operation-sky-blue')).toBe(true);
-        expect(items[1].classList.contains('couleur-operation-blue')).toBe(true);
+        expect(items[0].style.getPropertyValue('--couleur-type')).toBe('#56B4E9');
+        expect(items[1].style.getPropertyValue('--couleur-type')).toBe('#0072B2');
         expect(items[1].getAttribute('title')).toContain('Glisser sur la ligne d');
         // Alternative clavier rappelée aux lecteurs d'écran (LD7).
         const hint = root.querySelector(`#${CSS.escape(root.querySelector('.planning-palette').getAttribute('aria-describedby'))}`);
@@ -225,7 +225,7 @@ describe('Création par glisser-déposer (D-2, LD2, LD13)', () => {
         // Retour visuel : demi-journée visée sur la ligne OF-10, info-bulle avec la date.
         const target = rowOf('OF-10').querySelector('.planning-drop-target');
         expect(position(target)).toEqual({ start: 12, span: 1 });
-        expect(target.classList.contains('couleur-operation-blue')).toBe(true);
+        expect(target.style.getPropertyValue('--couleur-type')).toBe('#0072B2');
         expect(tip().textContent).toContain('Usinage · dim. 10 janv. 2027 matin');
         expect(root.querySelector('.planning').classList.contains('is-gesturing-create')).toBe(true);
 

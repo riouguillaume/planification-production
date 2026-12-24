@@ -76,7 +76,7 @@ Planifier des ordres de fabrication (OF) sur une frise, en y plaçant des opéra
 
 - **E15** — Les types d'opérations se gèrent dans le paramétrage : ajout, modification, suppression.
 - **E16** — La suppression d'un type déjà utilisé est un archivage : il disparaît des choix pour les nouvelles opérations, le planning existant est conservé.
-- **E16 bis** — Chaque type d'opération choisit sa couleur dans la palette fermée du design system (P6 validée).
+- **E16 bis** — Chaque type d'opération choisit sa couleur dans la palette fermée du design system (P6 validée). **Révisé le 2026-12-24** (demande de l'utilisateur, ADR 0016) : 20 teintes prédéfinies, ou une couleur personnalisée quelconque ; texte des barres noir ou blanc, calculé pour rester lisible.
 - **E16 ter** — Les modifications du planning et du paramétrage sont journalisées : qui, quoi, quand (P7 validée).
 - **E17** — Tous les utilisateurs peuvent modifier le paramétrage (types d'opérations, machines, personnes).
 
@@ -168,7 +168,7 @@ Source de toutes les décisions de cette section : réponses de l'utilisateur du
 | A4 | Machines : le nom est unique. Personnes : les homonymes sont autorisés. |
 | A5 | Les comparaisons d'unicité (A3, A4) sont insensibles à la casse et aux espaces de début et de fin. |
 | A6 | Longueurs maximales : nom d'un type 50 caractères ; nom et prénom d'une personne 100 chacun ; nom d'une machine 100 ; descriptif d'une machine 255, facultatif. |
-| A7 | Couleur : choisie dans la palette fermée de 8 couleurs (`docs/DESIGN_SYSTEM.md` § 7, E16 bis). **Plusieurs types peuvent partager la même couleur ; aucune limite au nombre de types actifs** (modification de l'utilisateur du 2026-12-21, qui remplace la règle d'unicité de couleur entre types actifs). |
+| A7 | Couleur : choisie dans la palette fermée de 8 couleurs (`docs/DESIGN_SYSTEM.md` § 7, E16 bis). **Plusieurs types peuvent partager la même couleur ; aucune limite au nombre de types actifs** (modification de l'utilisateur du 2026-12-21, qui remplace la règle d'unicité de couleur entre types actifs). Révisé le 2026-12-24 : palette de 20 teintes et couleur personnalisée ; le partage d'une couleur reste permis. |
 | A8 | Modifications simultanées du paramétrage : le dernier enregistrement l'emporte (G8). *Remplace la consigne initiale de la session 005 qui appliquait E14 octies au paramétrage.* |
 | A9 | Droits : tout utilisateur connecté, quel que soit son rôle, consulte et modifie le paramétrage (E17, G1). |
 
@@ -228,7 +228,7 @@ Statut : **validés par l'utilisateur le 2026-12-21** (session 005), avec les ad
 
 - **A-3** (E15, E16 bis) — Un type se crée avec un nom et une couleur de la palette du design system ; il apparaît dans la liste des types actifs.
 - **A-4** (A6) — Un nom vide ou de plus de 50 caractères est refusé avec un message ; un nom de 50 caractères est accepté.
-- **A-5** (E16 bis) — Une couleur absente ou hors des 8 couleurs de la palette est refusée avec un message.
+- **A-5** (E16 bis) — Une couleur absente ou hors des 8 couleurs de la palette est refusée avec un message. Révisé le 2026-12-24 : sont acceptées les 20 teintes et tout code hexadécimal à 6 chiffres, avec ou sans « # », en majuscules ou minuscules ; une couleur absente ou un autre format (« #ABC ») est refusé avec un message, la saisie étant conservée.
 - **A-6** (A3, A5) — À la création comme à la modification, un nom identique à celui d'un autre type, actif ou archivé, à la casse et aux espaces de début et de fin près, est refusé avec un message (exemple : « usinage » et «  Usinage  » face à « Usinage »).
 - **A-7** (A7) — Deux types, actifs ou archivés, peuvent porter la même couleur de la palette ; la création et la modification sont acceptées.
 - **A-8** (A7) — Il n'y a pas de limite au nombre de types actifs : un neuvième type actif (et au-delà) peut être créé.

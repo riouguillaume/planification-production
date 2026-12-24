@@ -213,14 +213,14 @@ Les trois tables : InnoDB, `utf8mb4` / `utf8mb4_unicode_ci` (collation de la con
 |---|---|---|---|---|
 | `id` | `BIGINT UNSIGNED` | non | auto | Clé primaire |
 | `name` | `VARCHAR(50)` | non | — | Nom (A6), **unique**, actifs et archivés confondus (A3) |
-| `color` | `VARCHAR(20)` | non | aucun | Clé de palette : `blue`, `green`, `pink`, `sky_blue`, `yellow`, `purple`, `teal`, `gray` (DESIGN_SYSTEM § 7, E16 bis). Énumération PHP `App\Enums\OperationColor` |
+| `color` | `VARCHAR(7)` | non | aucun | Code « #RRGGBB » en majuscules, teinte prédéfinie (`App\Enums\OperationColor`) ou non (ADR 0016 ; clé de palette avant le 2026-12-24) |
 | `archived_at` | `TIMESTAMP` | oui | `NULL` | Date d'archivage (E16). Nulle = actif. Rétablir = remettre à `NULL` (A3) |
 | `created_at`, `updated_at` | `TIMESTAMP` | oui | `NULL` | Horodatages Eloquent |
 
 | Élément | Définition | Justification |
 |---|---|---|
 | `operation_types_name_unique` | `UNIQUE (name)` | A3, A5, QA12 modifiée. Sert aussi le tri par nom (QA10) |
-| `operation_types_color_check` | `CHECK (color IN ('blue','green','pink','sky_blue','yellow','purple','teal','gray'))` | Défense en profondeur, comme `users_role_check` (MySQL ≥ 8.0.16, `DB::statement`, MySQL seulement) |
+| `operation_types_color_check` | `CHECK (REGEXP_LIKE(color, '^#[0-9A-F]{6}$', 'c'))` | Défense en profondeur, comme `users_role_check` (MySQL ≥ 8.0.16, `DB::statement`, MySQL seulement) |
 
 Pas d'unicité ni d'index sur `color` : couleurs partagées autorisées, pas de limite de types actifs (A7 modifiée). Pas d'index sur `archived_at` : quelques dizaines de lignes.
 

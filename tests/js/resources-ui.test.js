@@ -355,7 +355,7 @@ describe('Tableau des ressources (E-4, LE3)', () => {
         expect(resourceBars('Durand Léa')).toEqual([100, 101]);
         const resource = resourceBar('Durand Léa', 100);
         expect(resource.querySelector('.planning-bar__name').textContent).toBe('OF-2 · Chantier Nord · Bride DN150 inox');
-        expect(resource.classList.contains('couleur-operation-blue')).toBe(true);
+        expect(resource.style.getPropertyValue('--couleur-type')).toBe('#0072B2');
         expect(position(resource)).toMatchObject({ start: 0, span: 10 });
         expect(position(bar(100))).toMatchObject({ start: 0, span: 10 });
         expect(resource.getAttribute('title')).toContain('OF-2 · Chantier Nord · Bride DN150 inox, Usinage, du lun. 4 janv. 2027 matin');

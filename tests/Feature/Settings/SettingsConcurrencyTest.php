@@ -53,15 +53,15 @@ class SettingsConcurrencyTest extends TestCase
         $this->actingAs($this->second)->get(route('settings.operation-types.edit', $type))->assertOk();
 
         $this->actingAs($this->first)
-            ->put(route('settings.operation-types.update', $type), ['name' => 'Fraisage', 'color' => 'green'])
+            ->put(route('settings.operation-types.update', $type), ['name' => 'Fraisage', 'color' => '#009E73'])
             ->assertSessionHasNoErrors();
         $this->actingAs($this->second)
-            ->put(route('settings.operation-types.update', $type), ['name' => 'Tournage', 'color' => 'yellow'])
+            ->put(route('settings.operation-types.update', $type), ['name' => 'Tournage', 'color' => '#F0E442'])
             ->assertSessionHasNoErrors();
 
         $type->refresh();
         $this->assertSame('Tournage', $type->name);
-        $this->assertSame(OperationColor::Yellow, $type->color);
+        $this->assertSame(OperationColor::Yellow->value, $type->color);
     }
 
     public function test_a21_uniqueness_is_checked_at_each_save(): void
@@ -71,10 +71,10 @@ class SettingsConcurrencyTest extends TestCase
 
         // Le premier renomme l'autre type ; le second tente ensuite de prendre ce nom.
         $this->actingAs($this->first)
-            ->put(route('settings.operation-types.update', $other), ['name' => 'Fraisage', 'color' => 'blue'])
+            ->put(route('settings.operation-types.update', $other), ['name' => 'Fraisage', 'color' => '#0072B2'])
             ->assertSessionHasNoErrors();
         $this->actingAs($this->second)
-            ->put(route('settings.operation-types.update', $type), ['name' => 'fraisage', 'color' => 'blue'])
+            ->put(route('settings.operation-types.update', $type), ['name' => 'fraisage', 'color' => '#0072B2'])
             ->assertSessionHasErrors(['name' => UniqueOperationTypeName::ACTIVE_MESSAGE]);
 
         $this->assertSame('Usinage', $type->fresh()->name);
@@ -93,7 +93,7 @@ class SettingsConcurrencyTest extends TestCase
 
         $requests = [
             ['GET', route('settings.operation-types.edit', $type), []],
-            ['PUT', route('settings.operation-types.update', $type), ['name' => 'Fraisage', 'color' => 'blue']],
+            ['PUT', route('settings.operation-types.update', $type), ['name' => 'Fraisage', 'color' => '#0072B2']],
             ['DELETE', route('settings.operation-types.destroy', $type), []],
             ['POST', route('settings.operation-types.restore', $archived), []],
         ];
@@ -120,7 +120,7 @@ class SettingsConcurrencyTest extends TestCase
     public function test_qa9_actions_refuse_an_operation_type_deleted_after_binding(): void
     {
         $actions = [
-            fn (OperationType $type) => app(UpdateOperationType::class)($type, ['name' => 'Fraisage', 'color' => OperationColor::Blue], $this->first),
+            fn (OperationType $type) => app(UpdateOperationType::class)($type, ['name' => 'Fraisage', 'color' => '#0072B2'], $this->first),
             fn (OperationType $type) => app(DeleteOperationType::class)($type, $this->first),
             fn (OperationType $type) => app(RestoreOperationType::class)($type, $this->first),
         ];
@@ -151,7 +151,7 @@ class SettingsConcurrencyTest extends TestCase
     public function test_qa9_action_refusal_is_rendered_as_a_message_and_not_reported(): void
     {
         $cases = [
-            [UpdateOperationType::class, OperationType::class, 'PUT', 'settings.operation-types.update', ['name' => 'Fraisage', 'color' => 'blue'], 'settings.operation-types.index'],
+            [UpdateOperationType::class, OperationType::class, 'PUT', 'settings.operation-types.update', ['name' => 'Fraisage', 'color' => '#0072B2'], 'settings.operation-types.index'],
             [DeleteOperationType::class, OperationType::class, 'DELETE', 'settings.operation-types.destroy', [], 'settings.operation-types.index'],
             [RestoreOperationType::class, OperationType::class, 'POST', 'settings.operation-types.restore', [], 'settings.operation-types.index'],
             [UpdatePerson::class, Person::class, 'PUT', 'settings.people.update', ['last_name' => 'Durand', 'first_name' => 'Zoé'], 'settings.people.index'],

@@ -9,15 +9,15 @@
     </thead>
     <tbody>
         @forelse ($operationTypes as $operationType)
-            <tr data-search="{{ $operationType->name }}|{{ $operationType->color->label() }}">
+            <tr data-search="{{ $operationType->name }}|{{ App\Support\HexColor::label($operationType->color) }}">
                 <td>
                     {{-- Icône sur la couleur du type ; le nom et la couleur sont écrits (DESIGN_SYSTEM.md § 7). --}}
                     <div class="flex items-center gap-3">
-                        <span class="pastille-ligne {{ $operationType->color->cssClass() }}"><x-icone nom="type" /></span>
+                        <x-pastille-couleur :couleur="$operationType->color" class="pastille-ligne"><x-icone nom="type" /></x-pastille-couleur>
                         <span class="min-w-0 font-semibold break-words text-encre">{{ $operationType->name }}</span>
                     </div>
                 </td>
-                <td class="whitespace-nowrap">{{ $operationType->color->label() }}</td>
+                <td class="whitespace-nowrap">{{ App\Support\HexColor::label($operationType->color) }}</td>
                 <td>@include('settings.operation-types.partials.actions', ['operationType' => $operationType])</td>
             </tr>
         @empty

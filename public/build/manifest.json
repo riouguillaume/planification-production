@@ -1,10 +1,10 @@
 {
-  "_search-CXWrUIqA.js": {
-    "file": "assets/search-CXWrUIqA.js",
-    "name": "search"
+  "_colors-BQA4ng0C.js": {
+    "file": "assets/colors-BQA4ng0C.js",
+    "name": "colors"
   },
   "resources/css/app.css": {
-    "file": "assets/app-Bky51VFk.css",
+    "file": "assets/app-DhEXH40a.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -17,21 +17,21 @@
     "src": "resources/fonts/montserrat/Montserrat-wght.ttf"
   },
   "resources/js/app.js": {
-    "file": "assets/app-BgFnszc6.js",
+    "file": "assets/app-BqtfpRR5.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_search-CXWrUIqA.js"
+      "_colors-BQA4ng0C.js"
     ]
   },
   "resources/js/planning/main.js": {
-    "file": "assets/main-bf_d9M2C.js",
+    "file": "assets/main-DZ6LUXVj.js",
     "name": "main",
     "src": "resources/js/planning/main.js",
     "isEntry": true,
     "imports": [
-      "_search-CXWrUIqA.js"
+      "_colors-BQA4ng0C.js"
     ]
   }
 }

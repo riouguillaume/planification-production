@@ -56,6 +56,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 
 ### Modifié
 
+- Types d'opérations : 20 teintes prédéfinies au lieu de 8, ou couleur personnalisée ; couleur stockée en « #RRGGBB » et texte des barres noir ou blanc calculé (ADR 0016, migration `2026_12_24_100000`).
 - Frise : le filtre « OF terminés » est une bascule ; coché, il n'affiche que les OF terminés, dans la liste, la frise et le tableau des ressources (E2 bis).
 - Tableau des ressources : barres libellées « numéro d'OF · client · intitulé », type et libellé entier au survol (LE3).
 - Administration : consultation sans mot de passe ; modification d'un compte confirmée par mot de passe une seule fois par session, avec conservation de la saisie interrompue (C5 révisée).

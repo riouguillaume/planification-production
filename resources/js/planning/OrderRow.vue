@@ -32,6 +32,7 @@
  * ressources concernées ; la barre porte alors le repère.
  */
 import { computed, nextTick, onBeforeUnmount, watch } from 'vue';
+import { colorStyle } from './colors.js';
 import OperationBar from './OperationBar.vue';
 import { useDisclosureMenu } from './useDisclosureMenu.js';
 import { REORDER_DISABLED_HINT } from './ordering.js';
@@ -90,11 +91,7 @@ const emit = defineEmits([
 ]);
 
 const dropPosition = computed(() =>
-    props.dropTarget ? { '--start': props.dropTarget.start - props.windowStart, '--span': 1 } : null,
-);
-
-const dropColorClass = computed(
-    () => `couleur-operation-${(props.dropTarget?.type?.color ?? 'gray').replace(/_/g, '-')}`,
+    props.dropTarget ? { ...colorStyle(props.dropTarget.type?.color), '--start': props.dropTarget.start - props.windowStart, '--span': 1 } : null,
 );
 
 function barBusy(operation) {
@@ -359,8 +356,7 @@ function choose(action) {
             </div>
             <div
                 v-if="dropTarget"
-                class="planning-drop-target"
-                :class="dropColorClass"
+                class="planning-drop-target couleur-type"
                 :style="dropPosition"
                 aria-hidden="true"
             ></div>
