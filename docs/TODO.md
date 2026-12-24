@@ -13,8 +13,8 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 - [ ] **Recette : vues jour, semaine et mois** (section 17 de `002-planification.md`, `003-recette.md` B4), dont les choix par défaut : mois civil exact, vue « Mois » à la première ouverture
 - [ ] **Recette : défilement aux bords de la frise** (D-23, `003-recette.md` B4-8 à B4-10), sur `feat/import-altior`, puis déploiement groupé sur accord
 - [ ] **Recette : bandeau des mois, barres des ressources, filtre « OF terminés »** (D-24, LE3, E2 bis ; `003-recette.md` B4-11 à B4-14), sur `feat/import-altior`, puis déploiement groupé sur accord
-- [ ] **Recette : couleurs des types d'opérations** (E16 bis, ADR 0016 ; `003-recette.md` B4-15 et B4-16), sur `feat/couleurs-types-operations`, puis fusion et déploiement sur accord
-- [ ] **Recette : refonte du formulaire d'un type et de la page d'un compte** (`003-recette.md` B4-17 et B4-18), sur `feat/refonte-types-comptes`, qui contient le lot couleurs
+- [ ] **Recette : couleurs des types d'opérations** (E16 bis, ADR 0016 ; `003-recette.md` B4-15 et B4-16), sur `feat/import-altior`
+- [ ] **Recette : refonte du formulaire d'un type et de la page d'un compte** (`003-recette.md` B4-17 et B4-18), sur `feat/import-altior`
 - [ ] Décider d'étendre les fenêtres de confirmation de l'application aux types, personnes, machines et à « Sécurité du compte » (encore celles du navigateur)
 - [ ] **Déploiement de la migration des couleurs** (`2026_12_24_100000`) : sauvegarder la base avant ; retour arrière avec perte (ADR 0016) ; demander aux utilisateurs de recharger la frise
 - [ ] **Recette : largeur de la colonne des OF** (D-21)
