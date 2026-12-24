@@ -10,6 +10,7 @@ import {
     operationsOf,
     readWindow,
     updateOperation,
+    updateOrder,
 } from './support/api.js';
 import { scrollToStart } from './support/frame.js';
 import { center, tap, usesTouch } from './support/gestures.js';
@@ -176,7 +177,7 @@ test('E-1 : affecter deux personnes et une machine dans la fenêtre « Opératio
     // Persistance : après rechargement, étiquettes et barres dans le tableau.
     await page.reload();
     await expect(page.getByRole('tab', { name: 'Machines', exact: true })).toHaveAttribute('aria-selected', 'true');
-    await expect(resourceRow(page, `${name}-PRESSE`).locator('.planning-resource-bar')).toContainText(`${order.number} · Usinage`);
+    await expect(resourceRow(page, `${name}-PRESSE`).locator('.planning-resource-bar')).toContainText(order.number);
     await showTab(page, 'Ressources humaines');
     await expect(resourceRow(page, `${name}A Alice`).locator('.planning-resource-bar')).toHaveCount(1);
     await expect(resourceRow(page, `${name}B Alice`).locator('.planning-resource-bar')).toHaveCount(1);
@@ -198,6 +199,48 @@ test('E-1 : affecter deux personnes et une machine dans la fenêtre « Opératio
     const [updated] = await operationsOf(page, order.id);
     expect(updated.people).toEqual([first.id]);
     await expect(resourceRow(page, `${name}B Alice`).locator('.planning-resource-bar')).toHaveCount(0);
+});
+
+test('barres des ressources : « OF · client · intitulé », tronquées si étroites, texte entier au survol', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const { win, type } = await prepare(page);
+    order = await updateOrder(page, order, { customer: 'Chantier Nord', description: 'Bride DN150 inox' });
+    const name = token();
+    const worker = await person(page, name);
+    const press = await machine(page, `${name}-PRESSE`);
+    const both = { people: [worker.id], machines: [press.id] };
+    const wide = await operation(page, win, type, 2, 24, both);
+    const narrow = await operation(page, win, type, 26, 27, both);
+    const label = `${order.number} · Chantier Nord · Bride DN150 inox`;
+
+    await page.reload();
+    await page.locator('.planning-scroll').evaluate((element) => { element.scrollLeft = 0; });
+
+    for (const [tab, title] of [['Machines', `${name}-PRESSE`], ['Ressources humaines', `${name} Alice`]]) {
+        await showTab(page, tab);
+        const row = resourceRow(page, title);
+        await row.scrollIntoViewIfNeeded();
+
+        for (const [saved, truncated] of [[wide, false], [narrow, true]]) {
+            const bar = row.locator(`[data-resource-operation-id="${saved.id}"]`);
+            await expect(bar.locator('.planning-bar__name')).toHaveText(label);
+            await expect(bar).toHaveAttribute('title', new RegExp(`^${label}, Usinage, `));
+            const box = await bar.evaluate((element) => {
+                const text = element.querySelector('.planning-bar__name');
+
+                return {
+                    truncated: text.scrollWidth > text.clientWidth,
+                    ellipsis: getComputedStyle(text).textOverflow,
+                    // Une seule ligne, contenue dans la barre.
+                    inside: text.getBoundingClientRect().right <= element.getBoundingClientRect().right &&
+                        text.getBoundingClientRect().height <= element.getBoundingClientRect().height,
+                };
+            });
+            expect(box).toEqual({ truncated, ellipsis: 'ellipsis', inside: true });
+        }
+
+        await page.screenshot({ path: testInfo.outputPath(`bulles-${tab}.png`) });
+    }
 });
 
 test('E-4 : tableau des ressources aligné sur la frise, défilement horizontal commun', async ({ page }) => {

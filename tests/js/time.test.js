@@ -18,6 +18,7 @@ import {
     weekdayOf,
     windowColumns,
     windowLabel,
+    windowMonths,
     windowWeeks,
 } from '../../resources/js/planning/time.js';
 
@@ -140,6 +141,51 @@ describe('colonnes de la fenêtre', () => {
             10, 11, 12, 13,
         ]);
         expect(columns.filter((column) => column.today).map((column) => column.index - MONDAY_2027_01_04)).toEqual([6, 7]);
+    });
+});
+
+describe('mois de la fenêtre (D-24)', () => {
+    const months = (start, end) => windowMonths(start, end).map(({ index, label, span }) => [index, label, span]);
+
+    it('un mois entier : un seul segment, avec l’année', () => {
+        const [start, end] = [indexOf(2027, 1, 1), indexOf(2027, 2, 1)];
+        expect(months(start, end)).toEqual([[start, 'Janvier 2027', 62]]);
+    });
+
+    it('semaine à cheval sur deux mois de la même année : deux segments', () => {
+        const monday = indexOf(2027, 3, 29); // lundi 29 mars, après le passage à l'heure d'été
+        expect(months(monday, monday + 14)).toEqual([
+            [monday, 'Mars 2027', 6],
+            [indexOf(2027, 4, 1), 'Avril 2027', 8],
+        ]);
+    });
+
+    it('changement d’année : décembre 2026 puis janvier 2027', () => {
+        const monday = indexOf(2026, 12, 28);
+        expect(months(monday, monday + 14)).toEqual([
+            [monday, 'Décembre 2026', 8],
+            [indexOf(2027, 1, 1), 'Janvier 2027', 6],
+        ]);
+        expect(windowMonths(monday, monday + 14).map((month) => month.shortLabel)).toEqual(['12/2026', '01/2027']);
+    });
+
+    it('période étendue à trois mois, février bissextile compris', () => {
+        const [start, end] = [indexOf(2027, 12, 1), indexOf(2028, 3, 1)];
+        expect(months(start, end)).toEqual([
+            [start, 'Décembre 2027', 62],
+            [indexOf(2028, 1, 1), 'Janvier 2028', 62],
+            [indexOf(2028, 2, 1), 'Février 2028', 58],
+        ]);
+    });
+
+    it('semaine commençant un 1er, jour seul et index négatifs', () => {
+        const monday = indexOf(2027, 2, 1);
+        expect(months(monday, monday + 14)).toEqual([[monday, 'Février 2027', 14]]);
+        expect(months(monday - 2, monday)).toEqual([[monday - 2, 'Janvier 2027', 2]]);
+        expect(months(indexOf(1999, 12, 31), indexOf(2000, 1, 2))).toEqual([
+            [indexOf(1999, 12, 31), 'Décembre 1999', 2],
+            [indexOf(2000, 1, 1), 'Janvier 2000', 2],
+        ]);
     });
 });
 

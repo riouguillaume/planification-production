@@ -52,10 +52,12 @@ describe('gestures.js — nouvelles périodes (LD2 à LD4)', () => {
         expect(createPeriod(1012)).toEqual({ start: 1012, end: 1013 });
     });
 
-    it('déplacement : durée conservée, sans limite à la période affichée (LD4)', () => {
+    it('déplacement : durée conservée, au moins une demi-journée dans la période affichée (LD4, D-23)', () => {
         const operation = { start: 1010, end: 1014 };
         expect(nextPeriod('move', operation, 3, WINDOW)).toEqual({ start: 1013, end: 1017 });
-        expect(nextPeriod('move', operation, -15, WINDOW)).toEqual({ start: 995, end: 999 });
+        expect(nextPeriod('move', operation, -12, WINDOW)).toEqual({ start: 998, end: 1002 });
+        expect(nextPeriod('move', operation, -15, WINDOW)).toEqual({ start: 997, end: 1001 });
+        expect(nextPeriod('move', operation, 500, WINDOW)).toEqual({ start: WINDOW.end - 1, end: WINDOW.end + 3 });
         expect(nextPeriod('move', { start: 990, end: 1100 }, 2, WINDOW)).toEqual({ start: 992, end: 1102 });
     });
 

@@ -8,6 +8,8 @@
  *   rien n'est créé ;
  * - étirement (LD3) par les poignées de bord, déplacement (LD4) par le corps
  *   de la barre, par pas d'une demi-journée (calculs dans gestures.js) ;
+ * - déplacement et étirement tenus contre un bord de la frise : elle défile
+ *   puis s'étend à la période voisine (useEdgeFollowing.js, D-23) ;
  * - clic (moins de 4 px de déplacement) : fenêtre « Opération » (LD5,
  *   ouverte par useOperationDialogs).
  *
@@ -31,6 +33,7 @@ import { computed, onBeforeUnmount, shallowRef } from 'vue';
 import { createOperation, updateOperation } from './api.js';
 import { columnAt, createPeriod, halfDayDelta, isClick, nextPeriod, samePeriod } from './gestures.js';
 import { halfDayLabel, periodLabel } from './time.js';
+import { useEdgeFollowing } from './useEdgeFollowing.js';
 
 /*
  * Défilement automatique du cadre pendant une création, quand le pointeur
@@ -80,6 +83,7 @@ function swallowGhostClick(x, y) {
  * @param {ReturnType<import('./useNotifications.js').useNotifications>} options.notifications
  * @param {ReturnType<import('./useOrderActions.js').useOrderActions>} options.orderActions
  * @param {ReturnType<import('./useOperationData.js').useOperationData>} options.operations
+ * @param {ReturnType<import('./useWindowExtension.js').useWindowExtension>} options.extension
  * @param {(operation: object, order: object, element: HTMLElement) => void} options.openOperation  clic (LD5)
  */
 export function useOperationGestures({
@@ -92,6 +96,7 @@ export function useOperationGestures({
     notifications,
     orderActions,
     operations,
+    extension,
     openOperation,
 }) {
     const { announce, failure, clearNotice } = notifications;
@@ -190,6 +195,7 @@ export function useOperationGestures({
 
     function stopGesture() {
         stopAutoScroll();
+        edges.stop();
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onCancel);
@@ -241,11 +247,14 @@ export function useOperationGestures({
                 startX: event.clientX,
                 startY: event.clientY,
                 startScroll: scroller.value?.scrollLeft ?? 0,
-                width: track.getBoundingClientRect().width,
+                // Rétabli si le geste est annulé ou refusé (startScroll suit les périodes ajoutées).
+                originScroll: scroller.value?.scrollLeft ?? 0,
+                columnWidth: track.getBoundingClientRect().width / columns(),
                 moved: false,
             },
             event,
         );
+        edges.start(gesture.value);
     }
 
     /** Ligne d'OF et demi-journée sous le pointeur, ou null (LD2). */
@@ -336,19 +345,36 @@ export function useOperationGestures({
         edge.frame = requestAnimationFrame(step);
     }
 
+    /* ---------- Défilement aux bords (déplacement, étirement : D-23) ---------- */
+
+    const edges = useEdgeFollowing({
+        data,
+        scroller,
+        extension,
+        isCurrent: (current) => gesture.value === current,
+        updatePreview,
+        onError(error, direction) {
+            if (error.kind === 'session') {
+                redirectToLogin();
+            } else {
+                failure(`La période ${direction > 0 ? 'suivante' : 'précédente'} n'a pas pu être chargée.`);
+            }
+        },
+    });
+
     /* ---------- Événements du pointeur ---------- */
 
-    function updatePreview(current, event) {
+    function updatePreview(current) {
         const scrolled = (scroller.value?.scrollLeft ?? 0) - current.startScroll;
-        const dx = event.clientX - current.startX + scrolled;
-        const dy = event.clientY - current.startY;
+        const dx = edges.visibleX(current) - current.startX + scrolled;
+        const dy = current.y - current.startY;
 
         if (!current.moved && isClick(dx, dy)) {
             return;
         }
 
         current.moved = true;
-        const delta = halfDayDelta(dx, current.width, columns());
+        const delta = halfDayDelta(dx, current.columnWidth, 1);
         setPreview(nextPeriod(current.kind, current.operation, delta, data.value.window));
     }
 
@@ -368,7 +394,11 @@ export function useOperationGestures({
             autoScroll(event.clientY);
             setTarget(dropTargetAt(event.clientX, event.clientY));
         } else {
-            updatePreview(current, event);
+            updatePreview(current);
+
+            if (current.moved) {
+                edges.move(event.clientX);
+            }
         }
     }
 
@@ -387,8 +417,11 @@ export function useOperationGestures({
             return;
         }
 
-        updatePreview(current, event);
+        current.x = event.clientX;
+        current.y = event.clientY;
+        updatePreview(current);
         const period = preview.value;
+        const held = period ? edges.heldHalfDay(current, period) : null;
         stopGesture();
         const original = { ...current.operation };
 
@@ -401,12 +434,17 @@ export function useOperationGestures({
             current.element?.focus?.();
             openOperation(original, current.order, current.element);
         } else if (period && !samePeriod(period, original)) {
-            commitPeriod(original, current.order, { ...period });
+            commitPeriod(original, current.order, { ...period }, () =>
+                extension.settle(held, edges.offset(current), current.originScroll),
+            );
+        } else {
+            extension.restore(current.originScroll);
         }
     }
 
     function cancelGesture() {
         const current = stopGesture();
+        extension.restore(current?.originScroll);
 
         if (current && (current.kind === 'create' || current.moved)) {
             announce(current.kind === 'create' ? 'Création annulée.' : 'Modification annulée.');
@@ -474,8 +512,10 @@ export function useOperationGestures({
 
     /* ---------- Enregistrement ---------- */
 
-    async function commitPeriod(original, order, period) {
+    /** `settle` : retour à une seule période affichée (D-23), une fois la barre à sa nouvelle place. */
+    async function commitPeriod(original, order, period, settle) {
         replaceOperation(original.id, { ...original, ...period });
+        const settled = settle();
         setSaving(original.id, true);
 
         try {
@@ -485,6 +525,12 @@ export function useOperationGestures({
         } catch (error) {
             // LD13 : retour à la place d'origine.
             replaceOperation(original.id, original);
+
+            // Pas pendant un autre geste, calculé sur la période et le défilement affichés.
+            if (!gesture.value) {
+                extension.undo(settled);
+            }
+
             gestureRefused(error, original);
         } finally {
             setSaving(original.id, false);
@@ -533,7 +579,10 @@ export function useOperationGestures({
         }
     }
 
-    onBeforeUnmount(stopGesture);
+    onBeforeUnmount(() => {
+        stopGesture();
+        extension.restore();
+    });
 
     return {
         gesture,
@@ -544,5 +593,6 @@ export function useOperationGestures({
         startBarGesture,
         previewFor,
         dropTargetFor,
+        cancelGesture,
     };
 }

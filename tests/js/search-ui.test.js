@@ -137,6 +137,13 @@ describe('Combinaison avec le filtre des OF terminés (C-45) et aucun résultat 
 
         expect(numbers()).toEqual(['OF-4']);
         expect(searchInput().value).toBe('perçage');
+
+        // Et inversement : un OF en cours est signalé quand seuls les terminés sont affichés.
+        await search('inox');
+        expect(numbers()).toEqual([]);
+        expect(root.querySelector('.planning-empty').textContent).toContain(
+            'Un OF en cours correspond : décochez « OF terminés » pour le voir.',
+        );
     });
 
     it('aucune correspondance du tout : message seul', async () => {
@@ -275,6 +282,21 @@ describe('OF créé ou modifié masqué par la recherche (C-51, QC41)', () => {
         expect(searchInput().value).toBe('');
         expect(numbers()).toEqual(['OF-2', 'of-3', 'OF-10', 'OF-20']);
         expect(root.querySelector('.planning-toast--success')).toBeNull();
+    });
+
+    it('OF créé pendant l’affichage des seuls OF terminés : le message dit pourquoi il est masqué', async () => {
+        await mount();
+        const checkbox = root.querySelector('.planning-toolbar__filter input');
+        checkbox.checked = true;
+        checkbox.dispatchEvent(new Event('change'));
+        await flush();
+        api.createOrder.mockResolvedValue({ id: 20, number: 'OF-20', description: null, completed: false, position: 5120, version: 1, operations_count: 0 });
+        await createOf('OF-20');
+
+        expect(numbers()).toEqual(['OF-4']);
+        expect(root.querySelector('.planning-toast--success').textContent).toContain(
+            'OF OF-20 créé. Il est masqué : décochez « OF terminés » pour le voir.',
+        );
     });
 
     it('OF créé qui correspond : message habituel, ligne affichée', async () => {

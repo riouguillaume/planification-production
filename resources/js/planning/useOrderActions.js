@@ -26,9 +26,10 @@ const ORDER_FIELDS = ['number', 'description', 'customer', 'delivery_date'];
  * @param {() => void} options.reload             relecture de la fenêtre courante
  * @param {() => void} options.markMutated        modification locale de la liste (C-29)
  * @param {(order: object) => boolean} options.hiddenBySearch  OF masqué par la recherche (C-51)
+ * @param {(count: number) => string} options.createdHint  complément si un OF créé est masqué par le filtre
  * @param {ReturnType<import('./useNotifications.js').useNotifications>} options.notifications
  */
-export function useOrderActions({ props, data, root, reload, markMutated, hiddenBySearch, notifications }) {
+export function useOrderActions({ props, data, root, reload, markMutated, hiddenBySearch, createdHint, notifications }) {
     const { success, failure, clearNotice } = notifications;
 
     // Fenêtre ouverte : { kind: 'create' | 'edit' | 'delete' | 'reset' | 'import', order,
@@ -186,7 +187,13 @@ export function useOrderActions({ props, data, root, reload, markMutated, hidden
                 }
 
                 closeDialog();
-                orderSaved(order, `OF ${order.number} créé.`);
+                const hint = createdHint(1);
+
+                if (hint) {
+                    success(`OF ${order.number} créé.${hint}`);
+                } else {
+                    orderSaved(order, `OF ${order.number} créé.`);
+                }
             } else {
                 const { order, text } = await saveOrder(current, values, completed);
                 replaceOrder(order);

@@ -105,7 +105,8 @@
         /* Ligne d'OF sur une piste, bordure comprise ; nombre de lignes montrées. */
         --planning-row-height: calc(var(--planning-order-min-height) + 1px);
         --planning-visible-rows: 10;
-        --planning-scale-height: 4.875rem;
+        /* Mois 17 px, semaine 21 px, jour 36 px, demi-journée 16 px, filet 1 px. */
+        --planning-scale-height: 5.6875rem;
         /* Demi-journées affichées : fixé par PlanningApp selon la vue. */
         --planning-columns: 62;
         --planning-line: #e5e7eb;
@@ -812,10 +813,58 @@
         grid-template-columns: repeat(var(--planning-columns), minmax(0, 1fr));
     }
 
-    .planning-scale__week {
+    /*
+     * Bandeau des mois (D-24) : fin, un segment par mois affiché. Le nom reste
+     * à l'écran, contre la colonne des OF, tant que son mois est visible
+     * (`clip` et non `hidden`, qui empêcherait `sticky`).
+     */
+    .planning-scale__month {
+        container-type: inline-size;
         grid-row: 1;
         grid-column: span var(--span);
-        padding: 0.25rem 0;
+        display: flex;
+        height: 1.0625rem;
+        overflow: clip;
+        border-left: 1px solid var(--color-texte-discret);
+        border-bottom: 1px solid var(--color-bordure);
+        background-color: var(--color-fond-alt);
+        font-size: 0.6875rem;
+        font-weight: 600;
+        color: var(--color-encre);
+        white-space: nowrap;
+    }
+
+    .planning-scale__month:first-child {
+        border-left-color: var(--color-bordure);
+    }
+
+    .planning-scale__month-name {
+        position: sticky;
+        left: var(--planning-label-width);
+        padding: 0 0.5rem;
+    }
+
+    .planning-scale__month-short {
+        display: none;
+        flex: 1;
+        font-size: 0.625rem;
+    }
+
+    /* Mois réduit à un jour ou deux dans un cadre étroit : « 12/2026 ». */
+    @container (max-width: 6.5rem) {
+        .planning-scale__month-name {
+            display: none;
+        }
+
+        .planning-scale__month-short {
+            display: block;
+        }
+    }
+
+    .planning-scale__week {
+        grid-row: 2;
+        grid-column: span var(--span);
+        padding: 0.125rem 0;
         border-left: 1px solid var(--color-bordure);
         border-bottom: 1px solid var(--color-bordure);
         overflow: hidden;
@@ -825,7 +874,7 @@
     }
 
     .planning-scale__day {
-        grid-row: 2;
+        grid-row: 3;
         grid-column: span 2;
         display: flex;
         flex-direction: column;
@@ -836,7 +885,7 @@
     }
 
     .planning-scale__half {
-        grid-row: 3;
+        grid-row: 4;
         border-left: 1px solid var(--planning-line);
         color: var(--color-texte-discret);
     }
@@ -861,6 +910,28 @@
 
     .planning-scale__day.is-today {
         box-shadow: inset 0 -3px 0 var(--color-marque);
+    }
+
+    /*
+     * Fenêtre très basse : lignes resserrées, pour que le bandeau des mois ne
+     * prenne rien à la zone des OF (17 + 17 + 28 + 14 px, filet 1 px).
+     */
+    @media (height < 25rem) {
+        .planning {
+            --planning-scale-height: 4.8125rem;
+        }
+
+        .planning-scale {
+            line-height: 0.875rem;
+        }
+
+        .planning-scale__week {
+            padding: 0.0625rem 0;
+        }
+
+        .planning-scale__day {
+            padding: 0;
+        }
     }
 
     /* Corps : fond commun (demi-journées, week-ends, jour courant) */

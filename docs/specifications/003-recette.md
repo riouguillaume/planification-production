@@ -62,13 +62,13 @@ Au plus 10 envois par minute, un aperçu et une confirmation comptant chacun pou
 
 | # | Action | Résultat attendu | Critères | OK / KO |
 |---|---|---|---|---|
-| 10 | Marquer REC-2601 terminé (menu « ⋮ » de sa ligne) | Il disparaît, sauf si « OF terminés » est coché | — | |
+| 10 | Marquer REC-2601 terminé (menu « ⋮ » de sa ligne) | Il disparaît de la vue normale (« OF terminés » décoché) | — | |
 | 11 | Choisir `recette-2-mise-a-jour.xlsx` ; **ne pas confirmer** | 0 à créer, **1** à mettre à jour, **1** inchangé, 0 ignorée | I-4 | |
 | 12 | Dans un **second onglet**, changer la description de REC-2602 et enregistrer | Modification enregistrée | — | |
 | 13 | Revenir au premier onglet, « Confirmer l'import » | « Des OF ou le fichier ont changé depuis l'aperçu : rien n'a été importé… » et nouvel aperçu : **2** à mettre à jour | I-12 | |
 | 14 | Confirmer de nouveau | « Import terminé : 0 OF créé, 2 mis à jour, 0 inchangé, 0 ligne ignorée. » | I-12 | |
 | 15 | Cocher « OF terminés », ouvrir REC-2601 | Toujours terminé ; numéro toujours écrit « REC-2601 » ; description « Châssis de recette modifié », délai 22/01/2027 ; **client « Client Recette A » conservé**, car la cellule était vide | I-4, I-8, I-9 | |
-| 16 | Ouvrir REC-2602, puis REC-2603 | REC-2602 : description du fichier rétablie (Altior l'emporte sur une correction manuelle, R9). REC-2603, absent du fichier : inchangé | I-6 | |
+| 16 | Décocher « OF terminés », ouvrir REC-2602, puis REC-2603 | REC-2602 : description du fichier rétablie (Altior l'emporte sur une correction manuelle, R9). REC-2603, absent du fichier : inchangé | I-6 | |
 | 17 | Administration > Journal, filtrer « OF importés » | Deux entrées (étapes 6 et 14), avec des nombres seulement : ni numéro, ni client, ni nom de fichier | I-16 | |
 
 ### A4. Export réel
@@ -109,7 +109,7 @@ Prérequis : plus de 10 OF affichés, « OF terminés » décoché, recherche vi
 |---|---|---|---|---|
 | 27 | Survoler, puis cliquer le libellé de REC-2602 | Curseur main, numéro souligné ; fenêtre avec Numéro, Description, Client, Délai et « OF terminé », la même que « Modifier… » | D-19 | |
 | 28 | Changer la description, cocher « OF terminé », « Enregistrer » | Description enregistrée ; l'OF disparaît si « OF terminés » est décoché | D-19 | |
-| 29 | Cocher « OF terminés », rouvrir REC-2602, décocher « OF terminé », « Enregistrer » | L'OF est de nouveau en cours | D-19 | |
+| 29 | Cocher « OF terminés », rouvrir REC-2602, décocher « OF terminé », « Enregistrer » | L'OF est de nouveau en cours : il quitte la vue « OF terminés » et revient une fois la case décochée | D-19 | |
 | 30 | Rechercher `REC-2603`, cliquer son libellé, « Annuler » | La fenêtre s'ouvre aussi pendant une recherche ; rien n'est modifié | D-19 | |
 | 31 | Effacer la recherche ; utiliser la poignée, une flèche, « ⋮ », puis une barre d'opération | Aucun n'ouvre la fenêtre de l'OF ; chacun garde son effet. Remettre ensuite la ligne à sa place | D-19 | |
 | 32 | Au clavier : Tab jusqu'à un libellé, Entrée, Échap, puis Espace | La fenêtre s'ouvre avec les deux touches ; contour de focus visible | D-19 | |
@@ -125,7 +125,7 @@ Prérequis : plus de 10 OF affichés, « OF terminés » décoché, recherche vi
 | 37 | Pendant le tri, recharger la page (F5), puis attendre une actualisation automatique (60 s) | Le tri est conservé dans les deux cas | D-20 | |
 | 38 | Menu « ⋮ » de la barre d'outils, « Revenir à l'ordre manuel » | Ordre de l'étape 33 ; flèches de nouveau actives | D-20 | |
 | 39 | Recharger la page (F5) | Toujours l'ordre manuel : le retour a effacé le tri mémorisé | D-20 | |
-| 40 | Rechercher `REC-`, « OF terminés » coché, cliquer l'en-tête jusqu'à ▼ | REC-2603, REC-2602, REC-2601 | D-20 | |
+| 40 | Rechercher `REC-`, « OF terminés » décoché, cliquer l'en-tête jusqu'à ▼ ; puis cocher « OF terminés » | REC-2603 puis REC-2602 ; puis REC-2601 seul, terminé à l'étape 10 | D-20 | |
 | 41 | Effacer la recherche ; « ⋮ », « Rétablir le tri par numéro », puis **Annuler** | Confirmation annonçant la perte de l'ordre manuel pour tous ; annuler ne change rien | C-24 | |
 | 42 | Revenir à l'ordre manuel et annuler l'étape 33 (flèche « monter ») | Ordre de départ retrouvé | — | |
 
@@ -146,6 +146,13 @@ Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peu
 | B4-5 | Au clavier : Tab jusqu'à la poignée, flèches gauche et droite | Largeur modifiée pas à pas ; contour de focus visible | D-21 | |
 | B4-6 | Tirer vers le haut, puis vers le bas, la poignée entre les OF et le tableau des ressources (au moins une ressource paramétrée) | Tableau plus ou moins haut ; moins d'OF affichés, ascenseur actif ; ni la frise ni le tableau ne disparaît | D-22 | |
 | B4-7 | Recharger la page (F5), puis Tab jusqu'à cette poignée, flèches haut et bas | Hauteur conservée, puis modifiée pas à pas ; contour de focus visible | D-22 | |
+| B4-8 | En vue « Mois », tenir une opération de fin de mois contre le bord droit, sans bouger, puis la relâcher dans le mois suivant | La frise défile, plus vite près du bord, puis le mois suivant s'accole ; au relâchement, seul le mois où la barre est tenue reste affiché, barre visible | D-23 | |
+| B4-9 | Même chose vers la gauche ; puis en étirant un bord ; puis en vue « Semaine » | Même comportement ; deux périodes ajoutées au plus | D-23 | |
+| B4-10 | Recommencer et appuyer sur Échap une fois le mois voisin affiché | Retour au mois et à la place de départ ; rien n'est modifié | D-23 | |
+| B4-11 | En vue « Semaine », aller à la semaine du 28 décembre 2026 | Bandeau en deux segments, « Décembre 2026 » puis « Janvier 2027 », la coupure tombant sur le vendredi 1er | D-24 | |
+| B4-12 | En vue « Mois », défiler vers la droite (élargir la colonne des OF si besoin), puis refaire B4-8 | Le bandeau suit les jours, le nom du mois reste visible ; le mois ajouté porte son propre nom | D-24 | |
+| B4-13 | Affecter une machine et une personne à une opération d'un OF ayant client et description ; regarder les deux onglets du tableau des ressources, puis survoler une barre étroite | « N° OF · client · intitulé » dans les deux onglets ; texte coupé par « … » si la barre est étroite, entier au survol | LE3 | |
+| B4-14 | Cocher « OF terminés », puis décocher | Coché : OF terminés seuls dans la liste, la frise et le tableau des ressources. Décoché : OF en cours seuls | E2 bis, E-10 | |
 
 ### B5. Commentaire d'une opération
 
@@ -180,13 +187,13 @@ Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peu
 
 ## D. Tablette réelle
 
-**Impossible en l'état** : le site local n'accepte que ce poste (`Require local` dans le `VirtualHost` Apache) et son nom n'existe que dans le fichier `hosts` du poste. À décider : ouvrir temporairement l'accès à la seule adresse de la tablette, ou reporter l'essai à une préproduction. Points à vérifier alors : ascenseur des OF au doigt, tri et libellé au toucher, choix d'un fichier à l'import, menu fixe avec la barre d'adresse visible.
+**Impossible en l'état** : le site local n'accepte que ce poste (`Require local` dans le `VirtualHost` Apache) et son nom n'existe que dans le fichier `hosts` du poste. À décider : ouvrir temporairement l'accès à la seule adresse de la tablette, ou reporter l'essai à une préproduction. Points à vérifier alors : ascenseur des OF au doigt, tri et libellé au toucher, choix d'un fichier à l'import, menu fixe avec la barre d'adresse visible, défilement de la frise en tenant une opération contre un bord (D-23).
 
 En attendant, les outils de développement du navigateur (F12, mode appareil, 1024 × 768) donnent un aperçu qui **ne remplace pas** cet essai.
 
 ## Remise en état
 
-1. Supprimer REC-2601, REC-2602 et REC-2603 (« ⋮ », « Supprimer… »), avec « OF terminés » coché. **Ne supprimer aucun autre OF.**
+1. Supprimer REC-2601, REC-2602 et REC-2603 (« ⋮ », « Supprimer… ») : les OF terminés avec « OF terminés » coché, les autres une fois la case décochée. **Ne supprimer aucun autre OF.**
 2. Recette acceptée : supprimer la sauvegarde `planification_dev-avant-recette.sql`.
 3. En cas de problème sur les données, **ne rien restaurer sans vérifier** : la restauration remplace toute la base, donc aussi les saisies, le mot de passe et les codes de secours modifiés depuis la sauvegarde.
 

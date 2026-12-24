@@ -98,7 +98,7 @@ describe('PlanningApp (sous-lot C.1)', () => {
         expect(fetchWindow).toHaveBeenLastCalledWith('/planning/window', { view: 'month', start: null, completed: false });
     });
 
-    it('le filtre affiche les OF terminés avec la mention « Terminé »', async () => {
+    it('le filtre bascule : coché, les OF terminés seuls ; décoché, les OF en cours seuls', async () => {
         await mount();
         const checkbox = root.querySelector('input[type="checkbox"]');
         checkbox.checked = true;
@@ -106,8 +106,30 @@ describe('PlanningApp (sous-lot C.1)', () => {
         await flush();
         expect(fetchWindow).toHaveBeenLastCalledWith('/planning/window', { view: 'month', start: 19726, completed: true });
         const numbers = [...root.querySelectorAll('.planning-row__number')].map((el) => el.textContent);
-        expect(numbers).toEqual(['OF-2', 'of-3', 'OF-4', 'OF-10']);
-        expect(root.querySelectorAll('.planning-row')[2].textContent).toContain('Terminé');
+        expect(numbers).toEqual(['OF-4']);
+        expect(root.querySelector('.planning-row').textContent).toContain('Terminé');
+        // Aucune barre d'un OF en cours, même renvoyée par le serveur.
+        expect(root.querySelectorAll('.planning-row .planning-bar')).toHaveLength(0);
+
+        checkbox.checked = false;
+        checkbox.dispatchEvent(new Event('change'));
+        await flush();
+        expect([...root.querySelectorAll('.planning-row__number')].map((el) => el.textContent)).toEqual(['OF-2', 'of-3', 'OF-10']);
+    });
+
+    it('filtre coché sans aucun OF terminé : message dédié', async () => {
+        fetchWindow.mockImplementation(() => {
+            const data = structuredClone(fixture);
+            data.manufacturing_orders = data.manufacturing_orders.filter((order) => !order.completed);
+
+            return Promise.resolve(data);
+        });
+        await mount();
+        const checkbox = root.querySelector('input[type="checkbox"]');
+        checkbox.checked = true;
+        checkbox.dispatchEvent(new Event('change'));
+        await flush();
+        expect(root.querySelector('.planning-empty').textContent).toBe('Aucun OF terminé.');
     });
 
     it("affiche un message d'erreur et permet de réessayer", async () => {

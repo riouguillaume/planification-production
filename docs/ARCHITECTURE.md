@@ -129,7 +129,7 @@ Point d'entrée `main.js`, monté sur `#planning-app` de `resources/views/planni
 
 | Module pur (sans Vue, testé par Vitest) | Rôle |
 |---|---|
-| `time.js` | Demi-journées ↔ dates en UTC, semaine ISO, libellés |
+| `time.js` | Demi-journées ↔ dates en UTC, mois, semaine ISO, libellés |
 | `usePlanningView.js` | Vue choisie (jour, semaine, mois), mémorisée par utilisateur ; date gardée au changement de vue |
 | `stacking.js` | Pistes d'empilement sur la fenêtre affichée, troncature et repères de débordement |
 | `ordering.js` | Ancre et placement pour monter, descendre et déposer |
@@ -158,6 +158,7 @@ Ajouts des lots D et E (dans `main` depuis le 2026-12-22) :
 | `useResizeHandle.js`, `frameSizes.js` | Geste et clavier communs aux deux poignées ; bornes et valeur relue |
 | `userPreferences.js` | Préférences d'affichage gardées dans le navigateur (`localStorage`, une clé par préférence et par utilisateur) : tri, vue, largeur de colonne et hauteur du tableau des ressources |
 | `useOperationEditing.js`, `useOperationData.js`, `useOperationGestures.js`, `useOperationDialogs.js` | Édition des opérations : assemblage, données locales, gestes (Pointer Events), fenêtres |
+| `edgeScroll.js`, `useWindowExtension.js`, `useEdgeFollowing.js` | Défilement aux bords pendant un geste, relié au geste en cours ; ajout temporaire des périodes voisines, puis retour à une seule période (D-23) |
 | `OperationPalette.vue`, `GestureTip.vue`, `PlanningToast.vue` | Palette des types, info-bulle d'un geste, notifications |
 | `OperationDialog.vue`, `AddOperationDialog.vue`, `AssignmentList.vue` | Fenêtre « Opération », ajout au clavier, affectation (étiquettes et combobox) |
 | `ResourceTable.vue`, `ResourceRow.vue`, `ResourceBar.vue`, `DoubleAssignmentMark.vue` | Tableau des ressources en consultation, repère de double affectation |

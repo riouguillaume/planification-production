@@ -1,13 +1,13 @@
 <script setup>
 /*
- * Échelle de temps (C-3, C-7) : semaines ISO, jours (abrégé + date),
+ * Échelle de temps (C-3, C-7, D-24) : mois et année, semaines ISO, jours (abrégé + date),
  * demi-journées M / A ; week-ends distingués ; colonne du jour courant mise
  * en évidence (sans repère de demi-journée). Décorative pour les lecteurs
  * d'écran : la période est annoncée par la barre d'outils et chaque barre
  * porte ses dates en toutes lettres.
  */
 import { computed } from 'vue';
-import { dateLabel, dayNumberLabel, weekdayLabel, windowColumns, windowWeeks } from './time.js';
+import { dateLabel, dayNumberLabel, weekdayLabel, windowColumns, windowMonths, windowWeeks } from './time.js';
 
 const props = defineProps({
     windowStart: { type: Number, required: true },
@@ -28,6 +28,8 @@ const days = computed(() =>
         })),
 );
 
+const months = computed(() => windowMonths(props.windowStart, props.windowEnd));
+
 // Semaine entamée ou finie dans un autre mois : « S53 » si elle n'a que
 // trois jours affichés au plus, faute de place.
 const SHORT_WEEK = 6;
@@ -47,6 +49,16 @@ const weeks = computed(() => {
         <!-- En-tête de la colonne des OF (bouton de tri), seule partie accessible. -->
         <div class="planning-scale__corner"><slot name="corner" /></div>
         <div class="planning-scale__grid" aria-hidden="true">
+            <div
+                v-for="month in months"
+                :key="'m' + month.index"
+                class="planning-scale__month"
+                :style="{ '--span': month.span }"
+                :title="month.label"
+            >
+                <span class="planning-scale__month-name">{{ month.label }}</span>
+                <span class="planning-scale__month-short">{{ month.shortLabel }}</span>
+            </div>
             <div
                 v-for="week in weeks"
                 :key="'w' + week.index"

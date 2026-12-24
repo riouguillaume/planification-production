@@ -48,5 +48,19 @@ export function useSyncedScroll(zones) {
         }
     }, { flush: 'post' });
 
-    return { syncFrom: (event) => syncFrom(event.currentTarget) };
+    /*
+     * Place toutes les zones ensemble. Nécessaire quand la largeur du contenu
+     * change : le navigateur borne alors chaque zone, dont l'événement
+     * « scroll » écraserait la position d'une zone déplacée seule.
+     */
+    function scrollTo(left) {
+        for (const { value: element } of zones) {
+            if (element) {
+                element.scrollLeft = left;
+                copied.set(element, element.scrollLeft);
+            }
+        }
+    }
+
+    return { scrollTo, syncFrom: (event) => syncFrom(event.currentTarget) };
 }

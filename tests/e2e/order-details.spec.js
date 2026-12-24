@@ -109,5 +109,9 @@ test('pendant une recherche : ouvrir, terminer puis rouvrir l’OF depuis la fen
     await dialog.getByLabel('OF terminé').uncheck();
     await dialog.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.locator('.planning-toast--success')).toContainText('modifié et rouvert');
+    // En cours de nouveau : hors de la vue des OF terminés, de retour dans la vue normale.
+    await expect(row).toHaveCount(0);
+    await page.locator('.planning-toolbar__filter input').uncheck();
+    await expect(row).toBeVisible();
     await expect(row.locator('.planning-row__completed')).toHaveCount(0);
 });
