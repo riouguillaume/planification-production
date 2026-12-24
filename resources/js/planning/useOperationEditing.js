@@ -26,6 +26,7 @@ import { useOperationGestures } from './useOperationGestures.js';
  * @param {import('vue').Ref<boolean>} options.loading
  * @param {() => void} options.reload
  * @param {() => void} options.markMutated
+ * @param {ReturnType<import('./useWindowExtension.js').useWindowExtension>} options.extension
  * @param {ReturnType<import('./useNotifications.js').useNotifications>} options.notifications
  * @param {ReturnType<import('./useOrderActions.js').useOrderActions>} options.orderActions
  */
@@ -37,6 +38,7 @@ export function useOperationEditing({
     loading,
     reload,
     markMutated,
+    extension,
     notifications,
     orderActions,
 }) {
@@ -52,6 +54,7 @@ export function useOperationEditing({
         notifications,
         orderActions,
         operations,
+        extension,
         openOperation: dialogs.openOperation,
     });
 

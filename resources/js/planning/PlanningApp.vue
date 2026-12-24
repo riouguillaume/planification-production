@@ -57,6 +57,7 @@ import { useOrderSort } from './useOrderSort.js';
 import { useRowOrdering } from './useRowOrdering.js';
 import { useOperationEditing } from './useOperationEditing.js';
 import { useSyncedScroll } from './useSyncedScroll.js';
+import { useWindowExtension } from './useWindowExtension.js';
 import PlanningToolbar from './PlanningToolbar.vue';
 import PlanningSearch from './PlanningSearch.vue';
 import PlanningToast from './PlanningToast.vue';
@@ -109,7 +110,7 @@ const root = ref(null);
 const scroller = ref(null);
 const resourceScroller = ref(null);
 const horizontalBar = ref(null);
-const { syncFrom } = useSyncedScroll([scroller, resourceScroller, horizontalBar]);
+const { syncFrom, scrollTo } = useSyncedScroll([scroller, resourceScroller, horizontalBar]);
 const rowsList = ref(null);
 
 // Heure de la dernière actualisation réussie (C-28) et échec de la dernière
@@ -128,6 +129,23 @@ let mutationCount = 0;
 function markMutated() {
     mutationCount++;
 }
+
+// Périodes voisines accolées pendant un geste tenu contre un bord (D-23).
+const extension = useWindowExtension({
+    props,
+    data,
+    view,
+    showCompleted,
+    scroller,
+    scrollTo,
+    markMutated,
+    // Opération lâchée dans une autre période : comme une navigation.
+    onPeriodChange(period) {
+        focusedHalfDay = nextFocus(focusedHalfDay, { ...period, today: data.value.window.today });
+        lastRequest = { start: period.start, view: view.value, reveal: false };
+    },
+});
+const { columnWidth, basePeriod } = extension;
 
 const notifications = useNotifications();
 const { announcement, notice, announce, clearNotice } = notifications;
@@ -177,6 +195,12 @@ async function load(
         // automatique ; relue pour un chargement demandé, qui doit aboutir.
         if (mutations !== mutationCount) {
             return passive ? false : load(start, { announce: announcePeriod, passive, preserveView, requestedView, reveal });
+        }
+
+        // Relecture demandée pendant un geste étendu (refus d'un enregistrement
+        // précédent) : le geste ne correspondrait plus aux colonnes affichées.
+        if (basePeriod.value) {
+            editing.cancelGesture();
         }
 
         const shown = data.value?.window;
@@ -277,7 +301,7 @@ async function restoreView(view) {
     }
 }
 
-const windowStart = computed(() => data.value?.window.start ?? null);
+const windowStart = computed(() => basePeriod.value?.start ?? data.value?.window.start ?? null);
 
 /*
  * Relit la période affichée ou, si un chargement est en cours, celle qu'il
@@ -382,6 +406,18 @@ async function refreshNow() {
 const columns = computed(() =>
     data.value ? windowColumns(data.value.window.start, data.value.window.end, data.value.window.today) : [],
 );
+
+// Largeur de colonne figée pendant un geste étendu (D-23), sinon celle de planning.css.
+const gridSize = computed(() => {
+    if (!columns.value.length) {
+        return null;
+    }
+
+    return {
+        '--planning-columns': columns.value.length,
+        ...(columnWidth.value ? { '--planning-column-width': `${columnWidth.value}px` } : {}),
+    };
+});
 
 const peopleById = computed(() => new Map((data.value?.people ?? []).map((person) => [person.id, person])));
 const typesById = computed(() => new Map((data.value?.operation_types ?? []).map((type) => [type.id, type])));
@@ -605,6 +641,7 @@ const editing = useOperationEditing({
     loading,
     reload,
     markMutated,
+    extension,
     notifications,
     orderActions,
 });
@@ -721,7 +758,7 @@ onMounted(() => {
         class="planning"
         :class="[{ 'is-dragging-row': dragging, 'is-gesturing': gesturing }, gesture ? `is-gesturing-${gesture.kind}` : null]"
         tabindex="-1"
-        :style="columns.length ? { '--planning-columns': columns.length } : null"
+        :style="gridSize"
     >
         <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
 

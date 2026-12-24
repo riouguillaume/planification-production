@@ -146,6 +146,9 @@ Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peu
 | B4-5 | Au clavier : Tab jusqu'à la poignée, flèches gauche et droite | Largeur modifiée pas à pas ; contour de focus visible | D-21 | |
 | B4-6 | Tirer vers le haut, puis vers le bas, la poignée entre les OF et le tableau des ressources (au moins une ressource paramétrée) | Tableau plus ou moins haut ; moins d'OF affichés, ascenseur actif ; ni la frise ni le tableau ne disparaît | D-22 | |
 | B4-7 | Recharger la page (F5), puis Tab jusqu'à cette poignée, flèches haut et bas | Hauteur conservée, puis modifiée pas à pas ; contour de focus visible | D-22 | |
+| B4-8 | En vue « Mois », tenir une opération de fin de mois contre le bord droit, sans bouger, puis la relâcher dans le mois suivant | La frise défile, plus vite près du bord, puis le mois suivant s'accole ; au relâchement, seul le mois où la barre est tenue reste affiché, barre visible | D-23 | |
+| B4-9 | Même chose vers la gauche ; puis en étirant un bord ; puis en vue « Semaine » | Même comportement ; deux périodes ajoutées au plus | D-23 | |
+| B4-10 | Recommencer et appuyer sur Échap une fois le mois voisin affiché | Retour au mois et à la place de départ ; rien n'est modifié | D-23 | |
 
 ### B5. Commentaire d'une opération
 
@@ -180,7 +183,7 @@ Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peu
 
 ## D. Tablette réelle
 
-**Impossible en l'état** : le site local n'accepte que ce poste (`Require local` dans le `VirtualHost` Apache) et son nom n'existe que dans le fichier `hosts` du poste. À décider : ouvrir temporairement l'accès à la seule adresse de la tablette, ou reporter l'essai à une préproduction. Points à vérifier alors : ascenseur des OF au doigt, tri et libellé au toucher, choix d'un fichier à l'import, menu fixe avec la barre d'adresse visible.
+**Impossible en l'état** : le site local n'accepte que ce poste (`Require local` dans le `VirtualHost` Apache) et son nom n'existe que dans le fichier `hosts` du poste. À décider : ouvrir temporairement l'accès à la seule adresse de la tablette, ou reporter l'essai à une préproduction. Points à vérifier alors : ascenseur des OF au doigt, tri et libellé au toucher, choix d'un fichier à l'import, menu fixe avec la barre d'adresse visible, défilement de la frise en tenant une opération contre un bord (D-23).
 
 En attendant, les outils de développement du navigateur (F12, mode appareil, 1024 × 768) donnent un aperçu qui **ne remplace pas** cet essai.
 

@@ -50,6 +50,7 @@ function setup() {
                 notifications,
                 orderActions: { handleCommonError: () => false },
                 operations,
+                extension: { extend: vi.fn(), restore: vi.fn(), settle: vi.fn(), undo: vi.fn() },
                 openOperation: vi.fn(),
             });
 

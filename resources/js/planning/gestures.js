@@ -60,8 +60,9 @@ const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 /**
  * Nouvelle période d'une opération après un geste.
  *
- * - `move` (LD4) : décalage de `delta` demi-journées, durée conservée, sans
- *   limite à la période affichée (la partie masquée suit) ;
+ * - `move` (LD4) : décalage de `delta` demi-journées, durée conservée. La
+ *   barre peut déborder de la période affichée (la partie masquée suit),
+ *   mais y garde au moins une demi-journée (D-23) ;
  * - `resize-start` / `resize-end` (LD3) : le bord tiré se déplace de
  *   `delta`, durée comprise entre MIN_SPAN et MAX_SPAN, bord tiré gardé
  *   dans la période affichée [windowStart, windowEnd[.
@@ -76,7 +77,9 @@ export function nextPeriod(kind, operation, delta, window) {
     const { start, end } = operation;
 
     if (kind === 'move') {
-        return { start: start + delta, end: end + delta };
+        const shift = clamp(delta, window.start + MIN_SPAN - end, window.end - MIN_SPAN - start);
+
+        return { start: start + shift, end: end + shift };
     }
 
     if (kind === 'resize-start') {

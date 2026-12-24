@@ -6,6 +6,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 
 ### Ajouté
 
+- Frise : défilement automatique quand une opération déplacée ou étirée est tenue contre un bord, puis ajout temporaire de la période voisine (D-23 ; branche `feat/frise-defilement-bords`).
 - Ressource humaine créée automatiquement avec chaque compte administrateur ou utilisateur, et inactive quand le compte est désactivé ou super administrateur ; reprise des comptes existants (ADR 0014).
 - Doublons de ressources humaines : la création d'un compte propose de lier la personne du même nom déjà saisie, et une action « Fusionner » réaffecte les opérations d'une fiche manuelle à la personne liée avant de la supprimer.
 - Suppression d'un compte par un super administrateur : suppression réelle s'il n'a jamais servi, anonymisation immédiate sinon (ADR 0015).

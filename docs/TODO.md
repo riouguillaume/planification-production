@@ -11,10 +11,11 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 - [ ] **Recette de la page « Sécurité du compte » refondue**
 - [ ] **Recette : tri personnel depuis l'en-tête « OF », conservé au rechargement** (D-20)
 - [ ] **Recette : vues jour, semaine et mois** (section 17 de `002-planification.md`, `003-recette.md` B4), dont les choix par défaut : mois civil exact, vue « Mois » à la première ouverture
+- [ ] **Recette : défilement aux bords de la frise** (D-23, `003-recette.md` B4-8 à B4-10), sur `feat/frise-defilement-bords`, puis fusion et déploiement groupés sur accord
 - [ ] **Recette : largeur de la colonne des OF** (D-21)
 - [ ] **Recette : hauteur du tableau des ressources** (D-22)
-- [ ] **Recette : ressource humaine liée au compte** (critères RH-1 à RH-12, dont le doublon à refaire, section 19 de `002-planification.md`), sur la branche `feat/comptes-ressources`, avant sa fusion dans `feat/import-altior`
-- [ ] **Recette : suppression d'un compte** (critères 26 à 34 de `001-authentification.md`, RH-13), sur `feat/suppression-compte`, d'un seul tenant avec les ressources humaines et les doublons, avant toute mise en production
+- [ ] **Recette : ressource humaine liée au compte** (critères RH-1 à RH-12, dont le doublon à refaire, section 19 de `002-planification.md`) ; lot fusionné (`f4dca94`) et déployé en production
+- [ ] **Recette : suppression d'un compte** (critères 26 à 34 de `001-authentification.md`, RH-13), d'un seul tenant avec les ressources humaines et les doublons ; lot fusionné (`f4dca94`) et déployé en production
 - [ ] **Recette : barres enrichies et client sous la description** (section 18 de `002-planification.md`)
 - [ ] **Recette : commentaire d'une opération** (section 16 de `002-planification.md`, `003-recette.md` B5)
 - [ ] Refaire la mesure C-43 : la fenêtre a changé (mois civil, jusqu'à 62 demi-journées, 2026-12-22) ; le jeu de volume couvre quatre semaines à partir de la semaine en cours, donc se placer sur un mois qui les contient
@@ -33,7 +34,9 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 
 ## Mise en production
 
-Mode d'emploi : `HOSTING_OVH.md`, « Déploiement en production ». Rien n'est déployé.
+Mode d'emploi : `HOSTING_OVH.md`, « Déploiement en production ». **Application déployée sur OVH**, lots ressources humaines et suppression de compte compris (indiqué par l'utilisateur le 2026-12-24). Les cases ci-dessous restent à cocher par l'utilisateur : leur résultat n'est pas consigné.
+
+- [ ] Consigner le commit déployé, la date et les résultats de l'étape 9
 
 - [x] Rédiger le mode d'emploi du déploiement (2026-12-22)
 - [x] OVH : sous-domaine, base MySQL 8.4, PHP 8.4 et certificat en place (indiqué par l'utilisateur le 2026-12-22)
@@ -42,7 +45,7 @@ Décisions de l'utilisateur :
 
 - [ ] Trancher l'offre Perso ou Pro (Pro recommandée : SSH)
 - [x] E-mails : envoi par Microsoft Graph à la place de SMTP (ADR 0013, 2026-12-23)
-- [ ] Accord explicite pour le déploiement
+- [x] Accord explicite pour le déploiement (application déployée)
 
 Avant le déploiement :
 
