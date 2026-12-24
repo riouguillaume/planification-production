@@ -11,8 +11,8 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 - [ ] **Recette de la page « Sécurité du compte » refondue**
 - [ ] **Recette : tri personnel depuis l'en-tête « OF », conservé au rechargement** (D-20)
 - [ ] **Recette : vues jour, semaine et mois** (section 17 de `002-planification.md`, `003-recette.md` B4), dont les choix par défaut : mois civil exact, vue « Mois » à la première ouverture
-- [ ] **Recette : défilement aux bords de la frise** (D-23, `003-recette.md` B4-8 à B4-10), sur `feat/frise-defilement-bords`, puis fusion et déploiement groupés sur accord
-- [ ] **Recette : bandeau des mois, barres des ressources, filtre « OF terminés »** (D-24, LE3, E2 bis ; `003-recette.md` B4-11 à B4-14), sur `feat/frise-bandeau-mois` (qui contient le défilement aux bords), puis fusion et déploiement groupés sur accord
+- [ ] **Recette : défilement aux bords de la frise** (D-23, `003-recette.md` B4-8 à B4-10), sur `feat/import-altior`, puis déploiement groupé sur accord
+- [ ] **Recette : bandeau des mois, barres des ressources, filtre « OF terminés »** (D-24, LE3, E2 bis ; `003-recette.md` B4-11 à B4-14), sur `feat/import-altior`, puis déploiement groupé sur accord
 - [ ] **Recette : largeur de la colonne des OF** (D-21)
 - [ ] **Recette : hauteur du tableau des ressources** (D-22)
 - [ ] **Recette : ressource humaine liée au compte** (critères RH-1 à RH-12, dont le doublon à refaire, section 19 de `002-planification.md`) ; lot fusionné (`f4dca94`) et déployé en production
