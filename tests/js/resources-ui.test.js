@@ -69,6 +69,7 @@ const ASSIGNMENTS = {
 
 function windowData() {
     const data = structuredClone(fixture);
+    data.manufacturing_orders[0].customer = 'Chantier Nord';
     data.operations = data.operations.map((operation) => ({ ...operation, version: 1, ...ASSIGNMENTS[operation.id] }));
     data.operations.push({
         id: 120,
@@ -348,16 +349,16 @@ describe('Tableau des ressources (E-4, LE3)', () => {
         expect(section('people')).not.toBeNull();
     });
 
-    it('barres « numéro d’OF · type », couleur du type, mêmes positions que sur la frise', async () => {
+    it('barres « numéro d’OF · client · intitulé », couleur du type, mêmes positions que sur la frise', async () => {
         await mount();
         await showTab('people');
         expect(resourceBars('Durand Léa')).toEqual([100, 101]);
         const resource = resourceBar('Durand Léa', 100);
-        expect(resource.querySelector('.planning-bar__name').textContent).toBe('OF-2 · Usinage');
+        expect(resource.querySelector('.planning-bar__name').textContent).toBe('OF-2 · Chantier Nord · Bride DN150 inox');
         expect(resource.classList.contains('couleur-operation-blue')).toBe(true);
         expect(position(resource)).toMatchObject({ start: 0, span: 10 });
         expect(position(bar(100))).toMatchObject({ start: 0, span: 10 });
-        expect(resource.getAttribute('title')).toContain('OF-2 · Usinage, du lun. 4 janv. 2027 matin');
+        expect(resource.getAttribute('title')).toContain('OF-2 · Chantier Nord · Bride DN150 inox, Usinage, du lun. 4 janv. 2027 matin');
 
         // Empilement : 101 chevauche 100 sur la ligne de Durand Léa.
         expect(position(resourceBar('Durand Léa', 101))).toMatchObject({ start: 4, span: 4, track: 1 });
@@ -365,6 +366,8 @@ describe('Tableau des ressources (E-4, LE3)', () => {
         // Débordement des deux côtés (C-10).
         await showTab('machines');
         const tour = resourceBar('Tour CN', 110);
+        // Ni client ni intitulé : le numéro seul, sans séparateur.
+        expect(tour.querySelector('.planning-bar__name').textContent).toBe('of-3');
         expect(tour.classList.contains('continues-before')).toBe(true);
         expect(tour.classList.contains('continues-after')).toBe(true);
         expect(tour.textContent).toContain('déborde de la période affichée des deux côtés');
@@ -408,15 +411,18 @@ describe('Tableau des ressources (E-4, LE3)', () => {
         const filter = root.querySelector('.planning-toolbar__filter input');
         check(filter, true);
         await flush();
-        expect(resourceBars('Martin Paul')).toEqual([103, 120]);
-        expect(resourceBar('Martin Paul', 120).querySelector('.planning-bar__name').textContent).toBe('OF-4 · Usinage');
+        expect(resourceBars('Martin Paul')).toEqual([120]);
+        expect(resourceBars('Durand Léa')).toEqual([]);
+        expect(resourceBar('Martin Paul', 120).querySelector('.planning-bar__name').textContent).toBe('OF-4 · Perçage du bâti');
 
         // Recherche : les lignes d'OF sont filtrées, pas le tableau.
+        check(filter, false);
+        await flush();
         type(root.querySelector('.planning-search input'), 'of-3');
         await flush();
         expect(root.querySelectorAll('.planning-row')).toHaveLength(1);
         expect(resourceBars('Durand Léa')).toEqual([100, 101]);
-        expect(resourceBars('Martin Paul')).toEqual([103, 120]);
+        expect(resourceBars('Martin Paul')).toEqual([103]);
     });
 
     it('masqué tant qu’aucune personne ni machine n’est paramétrée', async () => {
@@ -485,14 +491,14 @@ describe('Double affectation (E-6, LE4)', () => {
         expect(bar(110).querySelector('[data-double-assignment]')).toBeNull();
     });
 
-    it('calcul sur les opérations chargées et filtrées : l’OF terminé affiché crée le repère', async () => {
+    it('calcul sur les seules opérations affichées : pas de repère entre un OF terminé et un OF en cours', async () => {
         await mount();
         await showTab('people');
         expect(resourceRow('Martin Paul').querySelector('[data-double-assignment]')).toBeNull();
         check(root.querySelector('.planning-toolbar__filter input'), true);
         await flush();
-        expect(resourceRow('Martin Paul').querySelector('[data-double-assignment]')).not.toBeNull();
-        expect(bar(103).getAttribute('title')).toContain('double affectation : Martin Paul');
+        expect(resourceBars('Martin Paul')).toEqual([120]);
+        expect(resourceRow('Martin Paul').querySelector('[data-double-assignment]')).toBeNull();
     });
 });
 

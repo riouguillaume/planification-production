@@ -18,6 +18,25 @@ test.afterEach(async ({ page }) => {
 
 const halves = (page) => page.locator('.planning-scale__half').count();
 const scrollLeft = (page) => page.locator('.planning-scroll').evaluate((element) => element.scrollLeft);
+/** Bandeau des mois (D-24) : libellé et écart entre chaque segment et sa première demi-journée. */
+const monthBand = (page) =>
+    page.locator('.planning-scale__month').evaluateAll((segments) => {
+        const columns = [...document.querySelectorAll('.planning-scale__half')];
+        let first = 0;
+
+        return segments.map((segment) => {
+            const gap = segment.getBoundingClientRect().left - columns[first].getBoundingClientRect().left;
+            first += Number(segment.style.getPropertyValue('--span'));
+
+            return { label: segment.title, gap: Math.round(Math.abs(gap)) };
+        });
+    });
+const monthLabel = (index) => {
+    const date = new Date(Date.UTC(2000, 0, 3) + Math.floor(index / 2) * 86_400_000);
+    const label = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date);
+
+    return label[0].toUpperCase() + label.slice(1);
+};
 const isVisible = (page, bar) =>
     bar.evaluate((element) => {
         const box = element.getBoundingClientRect();
@@ -121,11 +140,17 @@ test('déplacement au-delà de la fin du mois : le mois suivant s’accole, puis
     await gesture.down(center(s.box));
     await gesture.move({ x: s.right, y: s.y });
     await expect.poll(() => halves(page)).toBe(columns + next.end - next.start);
+    // Chaque mois porte son nom, aligné sur ses jours.
+    expect(await monthBand(page)).toEqual([
+        { label: monthLabel(s.window.start), gap: 0 },
+        { label: monthLabel(next.start), gap: 0 },
+    ]);
     const before = await scrollLeft(page);
     await expect.poll(() => scrollLeft(page)).toBeGreaterThan(before + 150);
     await gesture.up();
 
     await expect.poll(() => halves(page)).toBe(next.end - next.start);
+    expect(await monthBand(page)).toEqual([{ label: monthLabel(next.start), gap: 0 }]);
     await saved(s.bar);
     expect(await isVisible(page, s.bar)).toBe(true);
     const operation = await s.find(next.start);

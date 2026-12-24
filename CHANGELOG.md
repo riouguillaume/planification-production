@@ -6,6 +6,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 
 ### Ajouté
 
+- Frise : bandeau du mois et de l'année au-dessus des semaines (D-24 ; branche `feat/frise-bandeau-mois`).
 - Frise : défilement automatique quand une opération déplacée ou étirée est tenue contre un bord, puis ajout temporaire de la période voisine (D-23 ; branche `feat/frise-defilement-bords`).
 - Ressource humaine créée automatiquement avec chaque compte administrateur ou utilisateur, et inactive quand le compte est désactivé ou super administrateur ; reprise des comptes existants (ADR 0014).
 - Doublons de ressources humaines : la création d'un compte propose de lier la personne du même nom déjà saisie, et une action « Fusionner » réaffecte les opérations d'une fiche manuelle à la personne liée avant de la supprimer.
@@ -55,6 +56,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 
 ### Modifié
 
+- Frise : le filtre « OF terminés » est une bascule ; coché, il n'affiche que les OF terminés, dans la liste, la frise et le tableau des ressources (E2 bis).
+- Tableau des ressources : barres libellées « numéro d'OF · client · intitulé », type et libellé entier au survol (LE3).
 - Administration : consultation sans mot de passe ; modification d'un compte confirmée par mot de passe une seule fois par session, avec conservation de la saisie interrompue (C5 révisée).
 - Frise : la page ne défile plus à aucune taille d'écran ; sous 1024 px, le menu déplié se superpose à la frise. Seul le cadre défile.
 - Refonte visuelle (dans `main` depuis le 2026-12-22) : coins arrondis, casse normale, cartes à ombre douce, icônes ; menu « Anthracite » ; connexion, double authentification et réinitialisation en deux panneaux avec l'image de l'atelier ; paramétrage avec recherche, tri et nombre d'éléments.

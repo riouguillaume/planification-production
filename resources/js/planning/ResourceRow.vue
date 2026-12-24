@@ -54,7 +54,7 @@ const title = computed(() => {
                     :key="bar.operation.id"
                     :bar="bar"
                     :type="typesById.get(bar.operation.operation_type_id)"
-                    :order-number="ordersById.get(bar.operation.manufacturing_order_id)?.number ?? ''"
+                    :order="ordersById.get(bar.operation.manufacturing_order_id)"
                     :window-start="windowStart"
                     :window-end="windowEnd"
                     :preview="previewFor(bar.operation.id)"

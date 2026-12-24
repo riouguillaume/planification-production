@@ -1,9 +1,10 @@
 <script setup>
 /*
  * Barre d'une opération dans le tableau des ressources (LE3) : couleur du
- * type, libellé « numéro d'OF · type », empilée comme sur la frise.
+ * type, libellé « numéro d'OF · client · intitulé » (client ou intitulé
+ * absent : omis), tronqué si la barre est étroite, empilée comme sur la frise.
  * Consultation seule (E-5) : ni focus, ni geste, ni fenêtre ; l'info-bulle
- * et le texte accessible donnent la période réelle, le débordement et, le
+ * et le texte accessible donnent le libellé entier, le type, la période réelle, le débordement et, le
  * cas échéant, la double affectation de la ressource (LE4).
  *
  * `preview` : période prévue pendant un geste sur la frise (lot D), dessinée
@@ -19,7 +20,7 @@ import DoubleAssignmentMark from './DoubleAssignmentMark.vue';
 const props = defineProps({
     bar: { type: Object, required: true },
     type: { type: Object, default: null },
-    orderNumber: { type: String, default: '' },
+    order: { type: Object, default: null },
     windowStart: { type: Number, required: true },
     windowEnd: { type: Number, required: true },
     preview: { type: Object, default: null },
@@ -28,7 +29,9 @@ const props = defineProps({
 });
 
 const typeName = computed(() => props.type?.name ?? 'Type inconnu');
-const name = computed(() => `${props.orderNumber} · ${typeName.value}`);
+const name = computed(() =>
+    [props.order?.number, props.order?.customer, props.order?.description].filter(Boolean).join(' · '),
+);
 const colorClass = computed(() => `couleur-operation-${(props.type?.color ?? 'gray').replace(/_/g, '-')}`);
 
 const shown = computed(() => {
@@ -48,7 +51,7 @@ const shown = computed(() => {
 
 const description = computed(() => {
     const { operation, continuesBefore, continuesAfter } = props.bar;
-    let text = `${name.value}, ${periodLabel(operation.start, operation.end)}`;
+    let text = `${name.value}, ${typeName.value}, ${periodLabel(operation.start, operation.end)}`;
 
     if (continuesBefore && continuesAfter) {
         text += ' (déborde de la période affichée des deux côtés)';

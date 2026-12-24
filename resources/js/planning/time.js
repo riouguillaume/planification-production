@@ -149,6 +149,34 @@ export function windowWeeks(start, end) {
     return weeks;
 }
 
+const fmtMonth = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+const fmtShortMonth = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', month: '2-digit', year: 'numeric' });
+
+/**
+ * Mois civils de la fenêtre [start, end[, tronqués à ses bornes : `span` est
+ * le nombre de demi-journées affichées, `label` « Décembre 2026 » et
+ * `shortLabel` « 12/2026 » (segment étroit).
+ */
+export function windowMonths(start, end) {
+    const months = [];
+
+    for (let index = start; index < end; ) {
+        const date = dateOf(index);
+        // Mois 13 : Date.UTC passe à janvier de l'année suivante.
+        const next = Math.min(indexOf(date.getUTCFullYear(), date.getUTCMonth() + 2, 1), end);
+        const label = fmtMonth.format(date);
+        months.push({
+            index,
+            label: label.charAt(0).toUpperCase() + label.slice(1),
+            shortLabel: fmtShortMonth.format(date),
+            span: next - index,
+        });
+        index = next;
+    }
+
+    return months;
+}
+
 const isSingleDay = (start, end) => dayOf(start) === dayOf(end - 1);
 
 /**

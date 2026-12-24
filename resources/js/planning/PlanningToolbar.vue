@@ -147,13 +147,13 @@ const shortPeriod = computed(() => shortWindowLabel(props.windowStart, props.win
         <slot name="search" />
 
         <div class="planning-toolbar__end">
-            <label class="planning-toolbar__filter" title="Afficher les OF terminés">
+            <label class="planning-toolbar__filter" title="N'afficher que les OF terminés">
                 <input
                     type="checkbox"
                     :checked="showCompleted"
                     @change="emit('update:showCompleted', $event.target.checked)"
                 />
-                <span><span class="sr-only">Afficher les </span>OF terminés</span>
+                <span><span class="sr-only">N'afficher que les </span>OF terminés</span>
             </label>
 
             <div class="planning-toolbar__refresh">

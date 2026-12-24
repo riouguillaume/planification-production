@@ -145,8 +145,8 @@ describe('Barre d’outils (LD14, D-16)', () => {
     it('filtre « OF terminés » : libellé court visible, nom accessible complet', async () => {
         await mount();
         const filter = toolbar().querySelector('.planning-toolbar__filter');
-        expect(filter.textContent.replace(/\s+/g, ' ').trim()).toBe('Afficher les OF terminés');
-        expect(filter.querySelector('.sr-only').textContent).toBe('Afficher les ');
+        expect(filter.textContent.replace(/\s+/g, ' ').trim()).toBe("N'afficher que les OF terminés");
+        expect(filter.querySelector('.sr-only').textContent).toBe("N'afficher que les ");
     });
 
     it('recherche : loupe, indication dans le champ, aide en info-bulle et reliée au champ', async () => {

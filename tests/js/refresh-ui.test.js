@@ -148,14 +148,14 @@ describe('Actualisation automatique (C-28, C-23)', () => {
         await flush();
 
         api.fetchWindow.mockImplementation((url, { start }) =>
-            Promise.resolve(serverState({ start, extra: [{ ...otherOrder, description: 'Flasque inox' }] })),
+            Promise.resolve(serverState({ start, extra: [{ ...otherOrder, description: 'Flasque inox', completed: true }] })),
         );
         await advance(MINUTE);
 
         expect(passiveCalls().at(-1)[1]).toEqual({ view: 'month', start: 19726 + 56, completed: true });
         expect(input.value).toBe('inox');
         expect(checkbox.checked).toBe(true);
-        expect(numbers()).toEqual(['OF-2', 'OF-30']);
+        expect(numbers()).toEqual(['OF-30']);
     });
 
     it('conserve le tri personnel, y compris quand l’ordre partagé change ensuite (D-20)', async () => {

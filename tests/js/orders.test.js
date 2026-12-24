@@ -381,7 +381,8 @@ describe('Terminer, rouvrir, supprimer (C-17, C-18, LC8)', () => {
         button(line, 'Rouvrir').click();
         await flush();
         expect(api.reopenOrder).toHaveBeenCalledWith(ORDERS_URL, fixture.manufacturing_orders[2]);
-        expect(row('OF-4').classList.contains('is-completed')).toBe(false);
+        // En cours de nouveau : hors de la vue des OF terminés.
+        expect(row('OF-4')).toBeFalsy();
     });
 
     it('409 stale sans saisie : message, OF rechargé, rien de relancé', async () => {

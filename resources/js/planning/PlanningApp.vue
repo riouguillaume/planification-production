@@ -428,10 +428,12 @@ const query = ref('');
 const terms = computed(() => searchTerms(query.value));
 const searchActive = computed(() => terms.value.length > 0);
 
-// OF passant le filtre des OF terminés, dans l'ordre enregistré.
-const filteredOrders = computed(() =>
-    (data.value?.manufacturing_orders ?? []).filter((order) => showCompleted.value || !order.completed),
-);
+// Filtre « OF terminés », une bascule (E2 bis) : coché, les OF terminés
+// seuls ; décoché, les OF en cours seuls.
+const passesFilter = (order) => order.completed === showCompleted.value;
+
+// OF passant le filtre, dans l'ordre enregistré.
+const filteredOrders = computed(() => (data.value?.manufacturing_orders ?? []).filter(passesFilter));
 
 // Tri personnel par numéro, depuis l'en-tête « OF », mémorisé par utilisateur (D-20).
 const { direction: sortDirection, chosenSort, sortActive, sortedOrders, toggleSort, clearSort, releaseSort } = useOrderSort(
@@ -443,14 +445,22 @@ const { direction: sortDirection, chosenSort, sortActive, sortedOrders, toggleSo
 // (C-46) ou trié.
 const visibleOrders = computed(() => sortedOrders.value.filter((order) => matchesSearch(order, terms.value)));
 
-// OF terminés masqués par le filtre mais correspondant à la recherche (C-49).
-const hiddenCompletedMatches = computed(() =>
-    searchActive.value && !showCompleted.value
+// OF masqués par le filtre mais correspondant à la recherche (C-49).
+const hiddenMatches = computed(() =>
+    searchActive.value
         ? (data.value?.manufacturing_orders ?? []).filter(
-              (order) => order.completed && matchesSearch(order, terms.value),
+              (order) => !passesFilter(order) && matchesSearch(order, terms.value),
           ).length
         : 0,
 );
+
+const hiddenMatchesLabel = computed(() => {
+    const [state, action] = showCompleted.value ? ['en cours', 'décochez'] : ['terminé', 'cochez'];
+
+    return hiddenMatches.value === 1
+        ? `Un OF ${state} correspond : ${action} « OF terminés » pour le voir.`
+        : `${hiddenMatches.value} OF ${showCompleted.value ? state : 'terminés'} correspondent : ${action} « OF terminés » pour les voir.`;
+});
 
 const rows = computed(() => {
     if (!data.value) {
@@ -473,7 +483,7 @@ const filteredOperations = computed(() =>
     (data.value?.operations ?? []).filter((operation) => {
         const order = ordersById.value.get(operation.manufacturing_order_id);
 
-        return order !== undefined && (showCompleted.value || !order.completed);
+        return order !== undefined && passesFilter(order);
     }),
 );
 
@@ -548,8 +558,8 @@ watch(
             }
         } else if (rows.value.length === 0) {
             announce(
-                hiddenCompletedMatches.value > 0
-                    ? 'Aucun OF ne correspond à la recherche. Des OF terminés correspondent : cochez Afficher les OF terminés.'
+                hiddenMatches.value > 0
+                    ? `Aucun OF ne correspond à la recherche. ${hiddenMatchesLabel.value}`
                     : 'Aucun OF ne correspond à la recherche.',
             );
         } else {
@@ -563,9 +573,20 @@ function hiddenBySearch(order) {
     return searchActive.value && !matchesSearch(order, terms.value);
 }
 
+// OF créé, donc en cours, alors que seuls les OF terminés sont affichés.
+const HIDDEN_BY_FILTER = 'décochez « OF terminés » pour';
+
+function createdHint(count) {
+    if (!showCompleted.value || count === 0) {
+        return '';
+    }
+
+    return count === 1 ? ` Il est masqué : ${HIDDEN_BY_FILTER} le voir.` : ` Ils sont masqués : ${HIDDEN_BY_FILTER} les voir.`;
+}
+
 /* ---------- Actions sur les OF (C.2) et ordre des lignes (C.3) ---------- */
 
-const orderActions = useOrderActions({ props, data, root, reload, markMutated, hiddenBySearch, notifications });
+const orderActions = useOrderActions({ props, data, root, reload, markMutated, hiddenBySearch, createdHint, notifications });
 const {
     dialog,
     acting,
@@ -622,7 +643,7 @@ function imported({ created, updated, unchanged, ignored }) {
     closeDialog();
     notifications.success(
         `Import terminé : ${count(created, 'OF créé', 'OF créés')}, ${updated} mis à jour, ` +
-            `${count(unchanged, 'inchangé', 'inchangés')}, ${count(ignored, 'ligne ignorée', 'lignes ignorées')}.`,
+            `${count(unchanged, 'inchangé', 'inchangés')}, ${count(ignored, 'ligne ignorée', 'lignes ignorées')}.${createdHint(created)}`,
     );
     reload();
 }
@@ -905,15 +926,9 @@ onMounted(() => {
                             </div>
                             <div v-else-if="searchActive" class="planning-empty">
                                 <p>Aucun OF ne correspond à la recherche.</p>
-                                <p v-if="hiddenCompletedMatches > 0">
-                                    {{
-                                        hiddenCompletedMatches === 1
-                                            ? 'Un OF terminé correspond : cochez « OF terminés » pour le voir.'
-                                            : `${hiddenCompletedMatches} OF terminés correspondent : cochez « OF terminés » pour les voir.`
-                                    }}
-                                </p>
+                                <p v-if="hiddenMatches > 0">{{ hiddenMatchesLabel }}</p>
                             </div>
-                            <p v-else class="planning-empty">Aucun OF à afficher.</p>
+                            <p v-else class="planning-empty">{{ showCompleted ? 'Aucun OF terminé.' : 'Aucun OF à afficher.' }}</p>
                         </div>
                     </div>
                     <ScrollRail :target="scroller" header-selector=".planning-scale" />

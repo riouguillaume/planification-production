@@ -61,6 +61,11 @@ const click = async (text) => {
 const pressed = () =>
     [...root.querySelectorAll('.planning-toolbar__views [aria-pressed="true"]')].map((b) => b.textContent.trim());
 const shownPeriod = () => root.querySelector('.planning-toolbar__period .sr-only').textContent;
+const months = () =>
+    [...root.querySelectorAll('.planning-scale__month')].map((month) => [
+        month.querySelector('.planning-scale__month-name').textContent,
+        month.style.getPropertyValue('--span'),
+    ]);
 const columns = () => root.querySelectorAll('.planning-scale__half').length;
 
 beforeEach(() => {
@@ -93,6 +98,7 @@ describe('vues de la frise (V-1 à V-7)', () => {
         expect([...root.querySelectorAll('.planning-scale__week')].map((w) => w.textContent.trim())).toEqual([
             'S53', 'Semaine 1', 'Semaine 2', 'Semaine 3', 'Semaine 4',
         ]);
+        expect(months()).toEqual([['Janvier 2027', '62']]);
 
         await click('Semaine');
         expect(pressed()).toEqual(['Semaine']);
@@ -103,6 +109,16 @@ describe('vues de la frise (V-1 à V-7)', () => {
         expect(shownPeriod()).toBe('Période lun. 4 janv. 2027');
         expect([...root.querySelectorAll('.planning-scale__half')].map((h) => h.textContent.trim())).toEqual(['M', 'A']);
         expect(root.querySelector('.planning-scale__week').textContent.trim()).toBe('Semaine 1');
+    });
+
+    it('bandeau des mois : deux segments au changement d’année (D-24)', async () => {
+        await mount();
+        await click('Semaine');
+        expect(months()).toEqual([['Janvier 2027', '14']]);
+        await click('Semaine précédente');
+        expect(months()).toEqual([['Décembre 2026', '8'], ['Janvier 2027', '6']]);
+        await click('Jour');
+        expect(months()).toHaveLength(1);
     });
 
     it.each([

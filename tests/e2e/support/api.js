@@ -40,6 +40,11 @@ export async function updateOrder(page, order, changes) {
     ).manufacturing_order;
 }
 
+/** Passage à terminé ; renvoie l'OF à jour. */
+export async function completeOrder(page, order) {
+    return (await send(page, 'POST', `/planning/manufacturing-orders/${order.id}/completion`, { version: order.version })).manufacturing_order;
+}
+
 export async function deleteOrder(page, order) {
     return send(page, 'DELETE', `/planning/manufacturing-orders/${order.id}`, { version: order.version });
 }

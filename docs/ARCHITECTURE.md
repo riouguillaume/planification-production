@@ -129,7 +129,7 @@ Point d'entrée `main.js`, monté sur `#planning-app` de `resources/views/planni
 
 | Module pur (sans Vue, testé par Vitest) | Rôle |
 |---|---|
-| `time.js` | Demi-journées ↔ dates en UTC, semaine ISO, libellés |
+| `time.js` | Demi-journées ↔ dates en UTC, mois, semaine ISO, libellés |
 | `usePlanningView.js` | Vue choisie (jour, semaine, mois), mémorisée par utilisateur ; date gardée au changement de vue |
 | `stacking.js` | Pistes d'empilement sur la fenêtre affichée, troncature et repères de débordement |
 | `ordering.js` | Ancre et placement pour monter, descendre et déposer |
