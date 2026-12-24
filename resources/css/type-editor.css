@@ -1,0 +1,267 @@
+/*
+ * Formulaire d'un type d'opération (DESIGN_SYSTEM.md, « Type d'opération ») :
+ * champs à gauche, aperçu sur panneau anthracite à droite, l'un sous l'autre
+ * sous 1024 px. Importé par app.css avant les règles communes (.carte,
+ * .tuile…) : une règle qui les ajuste porte les deux classes.
+ */
+@layer components {
+    .carte.editeur-type {
+        display: grid;
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .editeur-type__champs {
+        min-width: 0;
+        padding: 1.25rem;
+    }
+
+    .editeur-type .aide {
+        margin-bottom: 0.625rem;
+    }
+
+    @media (width >= 64rem) {
+        .editeur-type:has(.apercu-type:not([hidden])) {
+            grid-template-columns: minmax(0, 1fr) 21rem;
+        }
+
+        .editeur-type__champs {
+            padding: 1.5rem;
+        }
+    }
+
+    /* Tuiles des teintes prédéfinies : 5 par ligne sur écran large, 2 au moins. */
+    .tuiles-couleur {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(8.25rem, calc(50% - 0.25rem)), 1fr));
+        gap: 0.5rem;
+    }
+
+    .tuile .tuile__pastille {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 1.875rem;
+        height: 1.875rem;
+        border-radius: calc(var(--radius-champ) - 0.125rem);
+    }
+
+    .tuile .tuile__pastille--neutre {
+        position: relative;
+        background-color: var(--color-anthracite);
+        color: var(--color-fond);
+    }
+
+    .tuile__pastille--neutre .tuile__coche {
+        position: absolute;
+    }
+
+    .tuile__symbole {
+        transition: opacity 160ms;
+    }
+
+    .tuile__radio:checked ~ * .tuile__symbole {
+        opacity: 0;
+    }
+
+    .tuile.tuile--personnalisee {
+        flex-wrap: wrap;
+        margin-top: 0.5rem;
+        cursor: default;
+    }
+
+    /* Seule partie de la tuile qui coche : le reste contient des champs. */
+    .tuile__zone {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        min-height: 2.5rem;
+        padding-right: 0.5rem;
+    }
+
+    /* Aperçu */
+    .apercu-type {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.5rem;
+        background-color: var(--color-anthracite);
+        color: var(--color-fond);
+    }
+
+    .apercu-type[hidden] {
+        display: none;
+    }
+
+    .apercu-type__titre {
+        font-family: var(--font-titre);
+        font-weight: 600;
+    }
+
+    .apercu-type__couleur,
+    .apercu-type__contraste,
+    .apercu-type__legende {
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        color: var(--color-bordure);
+    }
+
+    .apercu-type__contraste {
+        min-height: 1.25rem;
+        margin-top: 0.5rem;
+    }
+
+    .apercu-type__legende {
+        margin-bottom: 0.5rem;
+    }
+
+    .poutrelle {
+        width: 100%;
+        max-width: 17rem;
+        margin-inline: auto;
+    }
+
+    .poutrelle__sol {
+        fill: none;
+        stroke: var(--color-fond);
+        stroke-opacity: 0.07;
+    }
+
+    .poutrelle__ombre-portee {
+        fill: #000;
+        fill-opacity: 0.35;
+    }
+
+    .poutrelle__acier {
+        fill: var(--couleur-type, var(--color-texte-discret));
+        transition: fill 180ms;
+    }
+
+    .poutrelle__flanc {
+        fill: #000;
+        fill-opacity: 0.34;
+    }
+
+    .poutrelle__creux {
+        fill: #000;
+        fill-opacity: 0.2;
+    }
+
+    .poutrelle__bout {
+        fill: #000;
+        fill-opacity: 0.14;
+    }
+
+    .poutrelle__dessus {
+        fill: #fff;
+        fill-opacity: 0.12;
+    }
+
+    .poutrelle__percages {
+        fill: var(--color-anthracite);
+        fill-opacity: 0.85;
+    }
+
+    /* Arêtes claires : le volume reste lisible avec une teinte très sombre. */
+    .poutrelle__aretes {
+        fill: none;
+        stroke: #fff;
+        stroke-opacity: 0.4;
+        stroke-linejoin: round;
+    }
+
+    .apercu-planning {
+        overflow: hidden;
+        border-radius: var(--radius-champ);
+        background-color: var(--color-fond);
+        color: var(--color-texte);
+    }
+
+    .apercu-planning__jours {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        padding-block: 0.25rem;
+        border-bottom: 1px solid var(--color-bordure);
+        background-color: var(--color-fond-alt);
+        font-size: 0.75rem;
+        text-align: center;
+    }
+
+    .apercu-planning__ligne {
+        display: flex;
+        align-items: center;
+        height: 2.25rem;
+        background-image: linear-gradient(to right, transparent calc(100% - 1px), var(--color-bordure) 0);
+        background-size: 20% 100%;
+    }
+
+    .apercu-planning__ligne + .apercu-planning__ligne {
+        border-top: 1px solid var(--color-bordure);
+    }
+
+    .apercu-planning__vide {
+        padding-inline: 0.75rem;
+        font-size: 0.875rem;
+        background-color: var(--color-fond);
+    }
+
+    /* Du lundi au jeudi midi ; mêmes hauteur et texte qu'une barre de la frise. */
+    .apercu-planning__barre {
+        width: 70%;
+    }
+
+    .apercu-planning__barre .etiquette-operation {
+        display: block;
+        padding: 0 0.25rem;
+        overflow: hidden;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        transition: background-color 180ms;
+    }
+
+    .apercu-planning__autre {
+        width: 40%;
+        height: 1.375rem;
+        margin-left: 50%;
+        border-radius: var(--radius-fin);
+        background-color: var(--color-bordure);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .tuile__symbole,
+        .poutrelle__acier,
+        .apercu-planning__barre .etiquette-operation {
+            transition: none;
+        }
+    }
+
+    /* Tablette et téléphone : volume à gauche, planning à droite, puis en pile. */
+    @media (40rem <= width < 64rem) {
+        .apercu-type {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            align-items: center;
+        }
+
+        .apercu-type[hidden] {
+            display: none;
+        }
+
+        .poutrelle {
+            grid-column: 1;
+            grid-row: 1 / span 2;
+            max-width: 13rem;
+        }
+    }
+
+    @media (width < 40rem) {
+        .poutrelle {
+            max-width: 12rem;
+        }
+    }
+}

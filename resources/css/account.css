@@ -1,0 +1,297 @@
+/*
+ * Page d'un compte (DESIGN_SYSTEM.md, « Compte ») : bandeau, réglages en
+ * lignes, actions sensibles à part, fenêtres de confirmation. Importé par
+ * app.css avant les règles communes : une règle qui les ajuste porte les
+ * deux classes.
+ */
+@layer components {
+    .lien-retour {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        min-height: 2.5rem;
+        margin-top: -1rem;
+        font-size: 0.875rem;
+        color: var(--color-texte);
+    }
+
+    .lien-retour:hover {
+        color: var(--color-encre);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .profil {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1rem 1.25rem;
+        margin-bottom: 1.5rem;
+        padding: 1.25rem 1.5rem;
+        border-radius: var(--radius-carte);
+        background-color: var(--color-anthracite);
+        box-shadow: var(--shadow-carte);
+        color: var(--color-fond);
+    }
+
+    .profil__initiales {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 4rem;
+        height: 4rem;
+        border: 2px solid var(--color-marque);
+        border-radius: 9999px;
+        font-family: var(--font-titre);
+        font-size: 1.375rem;
+        font-weight: 600;
+        color: var(--color-marque);
+    }
+
+    .profil__identite {
+        flex: 1 1 16rem;
+        min-width: 0;
+    }
+
+    .profil__nom {
+        font-family: var(--font-titre);
+        font-size: 1.5rem;
+        line-height: 2rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .profil__detail {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.125rem;
+        color: var(--color-bordure);
+    }
+
+    .profil__etat {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .profil__date {
+        flex-basis: 100%;
+        font-size: 0.875rem;
+        color: var(--color-bordure);
+    }
+
+    /* Réglages : une seule carte, sections séparées par un filet. */
+    .carte.reglages {
+        margin-bottom: 1.5rem;
+        padding-block: 0;
+    }
+
+    .reglages__section {
+        display: grid;
+        gap: 0.25rem 2.5rem;
+        padding-block: 1.25rem;
+    }
+
+    .reglages__section + .reglages__section {
+        border-top: 1px solid var(--color-bordure);
+    }
+
+    .reglages__intro {
+        padding-top: 0.5rem;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        color: var(--color-texte-discret);
+    }
+
+    .reglages__titre {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.25rem;
+        font-family: var(--font-titre);
+        font-size: 1.0625rem;
+        line-height: 1.5rem;
+        font-weight: 600;
+        color: var(--color-encre);
+    }
+
+    @media (width >= 64rem) {
+        .reglages__section {
+            grid-template-columns: 14rem minmax(0, 1fr);
+        }
+    }
+
+    .reglages--sensible {
+        border: 1px solid color-mix(in srgb, var(--color-erreur) 40%, var(--color-fond));
+    }
+
+    .reglages--sensible .reglages__titre svg {
+        color: var(--color-erreur);
+    }
+
+    .ligne-action {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.75rem 1rem;
+        padding-block: 0.75rem;
+    }
+
+    .ligne-action + .ligne-action {
+        border-top: 1px solid var(--color-fond-alt);
+    }
+
+    .ligne-action__icone {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: var(--radius-champ);
+        background-color: var(--color-fond-alt);
+        color: var(--color-texte);
+    }
+
+    .ligne-action__titre {
+        font-weight: 600;
+        color: var(--color-encre);
+    }
+
+    .ligne-action__description {
+        max-width: 34rem;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        color: var(--color-texte-discret);
+        overflow-wrap: anywhere;
+    }
+
+    .ligne-action__suite {
+        grid-column: 2 / -1;
+    }
+
+    .ligne-action--danger .ligne-action__icone {
+        background-color: color-mix(in srgb, var(--color-erreur) 8%, var(--color-fond));
+        color: var(--color-erreur);
+    }
+
+    /* Boutons d'une même colonne : même largeur. */
+    .ligne-action__action .bouton {
+        min-width: 11rem;
+    }
+
+    @media (width < 40rem) {
+        .ligne-action__action {
+            grid-column: 2 / -1;
+        }
+
+        .ligne-action__suite {
+            grid-column: 1 / -1;
+        }
+    }
+
+    .choix-role {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+        gap: 0.5rem;
+    }
+
+    .tuile.tuile--role {
+        align-items: flex-start;
+        padding: 0.75rem;
+    }
+
+    .tuile--role .tuile__texte,
+    .tuile--role .tuile__aide {
+        display: block;
+    }
+
+    .tuile--role .tuile__aide {
+        margin-top: 0.125rem;
+    }
+
+    .tuile__rond {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 1.25rem;
+        height: 1.25rem;
+        border: 1px solid var(--color-texte-discret);
+        border-radius: 9999px;
+        color: var(--color-fond);
+        transition: background-color 160ms;
+    }
+
+    .tuile__radio:checked ~ .tuile__rond {
+        border-color: var(--color-marque-fonce);
+        background-color: var(--color-marque-fonce);
+    }
+
+    /*
+     * Fenêtres d'action d'un compte : ConfirmDialog et ModalDialog de la
+     * frise, avec un titre sans filet et une entrée en fondu. Double classe :
+     * passe devant .planning-dialog, sans toucher aux fenêtres de la frise.
+     */
+    .planning-dialog.fenetre-action {
+        animation: fenetre-entree 180ms ease-out;
+    }
+
+    .fenetre-action .planning-dialog__title {
+        margin-bottom: 0.75rem;
+        padding-bottom: 0;
+        border-bottom: 0;
+        font-size: 1.25rem;
+    }
+
+    /* « Annuler » de ConfirmDialog : neutre, comme dans la fenêtre de suppression. */
+    .fenetre-action .bouton-secondaire {
+        border-color: var(--color-bordure);
+        color: var(--color-encre);
+    }
+
+    .fenetre-action__message {
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .fenetre-action__message p {
+        padding-top: 0.5rem;
+    }
+
+    .fenetre-action__icone {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 9999px;
+        background-color: var(--color-fond-alt);
+        color: var(--color-texte);
+    }
+
+    .fenetre-action--danger .fenetre-action__icone {
+        background-color: color-mix(in srgb, var(--color-erreur) 10%, var(--color-fond));
+        color: var(--color-erreur);
+    }
+
+    @keyframes fenetre-entree {
+        from {
+            opacity: 0;
+            transform: translateY(0.5rem);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .planning-dialog.fenetre-action {
+            animation: none;
+        }
+
+        .tuile__rond {
+            transition: none;
+        }
+    }
+}

@@ -1,31 +1,49 @@
 /*
  * Couleur d'un type d'opération (formulaire du paramétrage, ADR 0016) :
- * sélecteur du navigateur et champ hexadécimal synchronisés, aperçu de la
- * barre. Sans JavaScript, les teintes et le champ hexadécimal suffisent ;
- * le sélecteur et l'aperçu restent alors masqués.
+ * sélecteur du navigateur et champ hexadécimal synchronisés, aperçu en volume
+ * et dans le planning. Sans JavaScript, les teintes et le champ hexadécimal
+ * suffisent ; le sélecteur et l'aperçu restent alors masqués.
  */
-import { colorStyle, normalizeHex } from './planning/colors.js';
+import { colorStyle, DARK_TEXT, luminance, normalizeHex, textColorOn } from './planning/colors.js';
 
-function initColorField(field) {
-    const form = field.closest('form');
+/** « Texte blanc, contraste 7,6 pour 1 » : arrondi vers le bas, jamais flatteur. */
+export function contrastCaption(hex) {
+    const light = luminance(hex) + 0.05;
+    const dark = textColorOn(hex) === DARK_TEXT;
+    const ratio = Math.floor((dark ? light / 0.05 : 1.05 / light) * 10) / 10;
+
+    return `Texte ${dark ? 'noir' : 'blanc'}, contraste ${ratio.toLocaleString('fr-FR')} pour 1`;
+}
+
+function initTypeEditor(form) {
+    const field = form.querySelector('[data-color-field]');
     const custom = field.querySelector('[data-color-custom]');
     const hex = field.querySelector('[data-color-hex]');
     const picker = field.querySelector('[data-color-picker]');
-    const preview = field.querySelector('[data-color-preview]');
-    const sample = field.querySelector('[data-color-sample]');
-    const name = form?.querySelector('input[name="name"]');
+    const panel = form.querySelector('[data-type-preview]');
+    const part = (name) => panel.querySelector(`[data-color-${name}]`);
+    const name = form.querySelector('input[name="name"]');
 
     const refresh = () => {
         const checked = field.querySelector('input[name="color"]:checked');
-        const color = checked === custom ? normalizeHex(hex.value) : normalizeHex(checked?.value);
+        const color = normalizeHex(checked === custom ? hex.value : checked?.value);
 
-        preview.hidden = color === null;
+        part('preview').hidden = color === null;
+        part('empty').hidden = color !== null;
+        part('sample').textContent = name.value.trim() || 'Nom du type';
 
-        if (color !== null) {
-            Object.entries(colorStyle(color)).forEach(([property, value]) => sample.style.setProperty(property, value));
+        if (color === null) {
+            panel.style.removeProperty('--couleur-type');
+            panel.style.removeProperty('--couleur-type-texte');
+            part('caption').textContent = 'Aucune couleur choisie';
+            part('contrast').textContent = '';
+
+            return;
         }
 
-        sample.textContent = name?.value.trim() || 'Aperçu';
+        Object.entries(colorStyle(color)).forEach(([property, value]) => panel.style.setProperty(property, value));
+        part('caption').textContent = `${checked.dataset.colorLabel ?? 'Personnalisée'} · ${color}`;
+        part('contrast').textContent = contrastCaption(color);
     };
 
     // Le sélecteur n'admet que des minuscules et une couleur complète.
@@ -57,13 +75,14 @@ function initColorField(field) {
 
         refresh();
     });
-    name?.addEventListener('input', refresh);
+    name.addEventListener('input', refresh);
 
     picker.hidden = false;
+    panel.hidden = false;
     syncPicker();
     refresh();
 }
 
 export function initTypeColor(root = document) {
-    root.querySelectorAll('[data-color-field]').forEach(initColorField);
+    root.querySelectorAll('[data-type-editor]').forEach(initTypeEditor);
 }

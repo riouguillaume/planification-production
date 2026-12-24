@@ -56,6 +56,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 
 ### Modifié
 
+- Formulaire d'un type d'opération refondu : tuiles de couleur, compteur de caractères, aperçu en volume et dans le planning (branche `feat/refonte-types-comptes`).
+- Page d'un compte refondue : bandeau, lignes d'action, rôle en tuiles, actions sensibles à part, fenêtres de confirmation de l'application ; contrôles de la suppression inchangés (même branche).
 - Types d'opérations : 20 teintes prédéfinies au lieu de 8, ou couleur personnalisée ; couleur stockée en « #RRGGBB » et texte des barres noir ou blanc calculé (ADR 0016, migration `2026_12_24_100000`).
 - Frise : le filtre « OF terminés » est une bascule ; coché, il n'affiche que les OF terminés, dans la liste, la frise et le tableau des ressources (E2 bis).
 - Tableau des ressources : barres libellées « numéro d'OF · client · intitulé », type et libellé entier au survol (LE3).

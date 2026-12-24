@@ -104,6 +104,38 @@ class AccountRemovalTest extends TestCase
     }
 
     /**
+     * Envoyé depuis la fenêtre de la page du compte, un refus ramène à la
+     * page de suppression, message sous le champ ; rien d'autre ne change.
+     */
+    public function test_a_refusal_from_the_account_page_leads_to_the_removal_page(): void
+    {
+        $target = $this->accountWithRole(Role::User);
+
+        // remove() part de la page de suppression : envoi direct, ici.
+        $this->from(route('admin.accounts.show', $target))
+            ->followingRedirects()
+            ->post(route('admin.accounts.remove.store', $target), [
+                'mode' => AccountRemovalMode::Anonymize->value, 'email' => $target->email, 'password' => 'faux',
+            ])
+            ->assertOk()
+            ->assertViewIs('admin.accounts.remove')
+            ->assertSee('id="password-erreur"', false)
+            ->assertSee('data-removal', false);
+        $this->assertFalse($target->fresh()->isAnonymized());
+
+        // Situation changée depuis l'ouverture de la fenêtre (mode annoncé périmé).
+        $this->from(route('admin.accounts.show', $target))
+            ->followingRedirects()
+            ->post(route('admin.accounts.remove.store', $target), [
+                'mode' => AccountRemovalMode::Delete->value, 'email' => $target->email, 'password' => self::PASSWORD,
+            ])
+            ->assertViewIs('admin.accounts.remove')
+            ->assertSee(AccountActionRefused::removalOutdated()->getMessage());
+        $this->assertNotNull($target->fresh());
+        $this->assertFalse($target->fresh()->isAnonymized());
+    }
+
+    /**
      * 28 : au moins deux super administrateurs actifs doivent rester.
      */
     public function test_the_super_admin_quorum_is_enforced(): void

@@ -179,6 +179,45 @@ class AccountAuthorizationTest extends TestCase
             ->assertDontSee(route('admin.accounts.role.update', $target), false);
     }
 
+    /**
+     * Page d'un compte : les actions proposées suivent les droits et l'état.
+     */
+    public function test_account_page_offers_only_the_allowed_actions(): void
+    {
+        $superAdmin = $this->accountWithRole(Role::SuperAdmin);
+        $admin = $this->accountWithRole(Role::Admin);
+        $user = $this->accountWithRole(Role::User);
+        $pending = User::factory()->notActivated()->create(['role' => Role::User]);
+        $deactivated = User::factory()->create(['role' => Role::User, 'deactivated_at' => now()]);
+
+        $all = ['edit', 'role.update', 'activation-link.store', 'sessions.destroy', 'two-factor.reset', 'deactivate', 'remove'];
+        $cases = [
+            [$superAdmin, $user, ['edit', 'role.update', 'sessions.destroy', 'two-factor.reset', 'deactivate', 'remove']],
+            [$superAdmin, $superAdmin, ['edit', 'sessions.destroy', 'two-factor.reset']],
+            [$superAdmin, $pending, ['edit', 'role.update', 'activation-link.store', 'deactivate', 'remove']],
+            [$admin, $user, ['edit', 'sessions.destroy', 'two-factor.reset', 'deactivate']],
+            [$admin, $superAdmin, []],
+        ];
+
+        foreach ($cases as [$actor, $target, $expected]) {
+            $page = $this->actingAs($actor)->get(route('admin.accounts.show', $target))->assertOk();
+
+            foreach ($all as $name) {
+                $url = '"'.route("admin.accounts.{$name}", $target).'"';
+                in_array($name, $expected, true) ? $page->assertSee($url, false) : $page->assertDontSee($url, false);
+            }
+
+            // CSP (ADR 0008) : aucun style en ligne.
+            $this->assertStringNotContainsString('style=', $page->getContent());
+        }
+
+        $this->actingAs($admin)->get(route('admin.accounts.show', $superAdmin))->assertSee('pas le modifier');
+        $this->actingAs($superAdmin)->get(route('admin.accounts.show', $deactivated))
+            ->assertSee('Réactiver')
+            ->assertSee('Désactivé le')
+            ->assertDontSee('data-confirm-title', false);
+    }
+
     private function targetFor(Role $role, string $action): User
     {
         $factory = User::factory()->state(['role' => $role]);

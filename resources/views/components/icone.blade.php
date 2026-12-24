@@ -1,7 +1,8 @@
 {{--
     Icône décorative (masquée aux lecteurs d'écran) : le sens est toujours
     porté par le texte voisin. Tracés intégrés à la page, sans bibliothèque
-    ni service externe. Un nom inconnu affiche l'icône d'information.
+    ni service externe ; les plus récents reprennent ceux de Lucide (licence
+    ISC), dont la grille et le trait sont les mêmes. Un nom inconnu affiche l'icône d'information.
 --}}
 @props(['nom'])
 @php
@@ -32,6 +33,12 @@
         'retablir' => '<path d="M4 4.5v5h5" /><path d="M4.5 9.5A8 8 0 1 1 4 13.5" />',
         'recherche' => '<circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" />',
         'plus' => '<path d="M12 5v14M5 12h14" />',
+        'coche' => '<path d="M20 6 9 17l-5-5" />',
+        'retour' => '<path d="m12 19-7-7 7-7M19 12H5" />',
+        'palette' => '<path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.83-.44-1.12-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C22 6 17.5 2 12 2z" /><path d="M13.5 6.5v.01M17.5 10.5v.01M8.5 7.5v.01M6.5 12.5v.01" />',
+        'attente' => '<circle cx="12" cy="12" r="9.5" /><path d="M12 6.5V12l3.5 2" />',
+        'inactif' => '<circle cx="12" cy="12" r="9.5" /><path d="m5.3 5.3 13.4 13.4" />',
+        'compte-bloque' => '<circle cx="9" cy="7" r="4" /><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M17 8l5 5M22 8l-5 5" />',
     ];
 @endphp
 <svg {{ $attributes->class('size-5 shrink-0') }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{!! $traces[$nom] ?? '<circle cx="12" cy="12" r="9.5" /><path d="M12 11v5.5M12 7.5v.01" />' !!}</svg>

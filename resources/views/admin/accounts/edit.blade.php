@@ -10,9 +10,9 @@
 
             @include('admin.accounts.partials.fields', ['account' => $account])
 
-            <div class="flex flex-wrap items-center gap-4">
+            <div class="pied-formulaire">
+                <a href="{{ route('admin.accounts.show', $account) }}" class="bouton bouton-neutre">Retour au compte</a>
                 <button type="submit" class="bouton bouton-principal">Enregistrer</button>
-                <a href="{{ route('admin.accounts.show', $account) }}" class="lien">Retour au compte</a>
             </div>
         </form>
     </div>

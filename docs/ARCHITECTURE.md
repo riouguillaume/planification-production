@@ -75,7 +75,7 @@ InnoDB est imposé côté application, car le moteur par défaut d'un serveur n'
 ## Planification — paramétrage (lot A, branche `feat/planification-parametrage`)
 
 - Tables `operation_types`, `people`, `machines` (`DATABASE.md`) ; unicité par index UNIQUE avec la collation `utf8mb4_unicode_ci` (casse, accents, espaces de fin) et retrait des espaces de début dans l'application.
-- `app/Actions/Settings` : une action par opération ; `app/Rules` (`SingleLinePrintableText`, unicité des noms) ; `app/Enums/OperationColor` (20 teintes prédéfinies) et `app/Support/HexColor` (code « #RRGGBB », nom, texte noir ou blanc ; composant Blade `pastille-couleur`, sans style en ligne, ADR 0016).
+- `app/Actions/Settings` : une action par opération ; `app/Rules` (`SingleLinePrintableText`, unicité des noms) ; `app/Enums/OperationColor` (20 teintes prédéfinies) et `app/Support/HexColor` (code « #RRGGBB », nom, texte noir ou blanc ; composant Blade `pastille-couleur`, sans style en ligne, ADR 0016). Formulaire : `partials/editor`, aperçu `partials/preview`, script `resources/js/type-color.js`.
 - `app/Services/ChangedValues` (métadonnées anciennes/nouvelles valeurs) et `AuditMetadataFormatter` (affichage français du journal) ; traductions `lang/fr/audit.php`.
 - `app/Exceptions/SettingsItemMissing` (élément supprimé entre-temps, non consignée comme erreur).
 - Routes `settings.*` sous `auth` (tous les rôles), limiteur `settings-writes` (60 écritures/min/utilisateur).

@@ -60,6 +60,16 @@ class RemoveAccountRequest extends FormRequest
         return ['email' => 'adresse e-mail', 'password' => 'mot de passe'];
     }
 
+    /**
+     * Saisie refusée : toujours la page de suppression, où chaque message est affiché
+     * sous son champ, même si le formulaire a été envoyé depuis la fenêtre
+     * ouverte sur la page du compte (resources/js/dialogs.js).
+     */
+    protected function getRedirectUrl(): string
+    {
+        return route('admin.accounts.remove', $this->route('account'));
+    }
+
     public function mode(): AccountRemovalMode
     {
         return AccountRemovalMode::from($this->validated('mode'));
