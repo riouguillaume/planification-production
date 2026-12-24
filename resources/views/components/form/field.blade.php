@@ -6,6 +6,8 @@
     « icone » : icône décorative à gauche dans le champ.
     « reveal » : libellé du bouton œil d'un mot de passe (« Afficher le mot de
     passe ») ; bouton masqué sans JavaScript (resources/js/password-reveal.js).
+    « compteur » : nombre de caractères saisis, à droite dans le champ
+    (demande « maxlength » ; affiché par resources/js/char-counter.js).
     Contenu « action » : lien aligné à droite du libellé.
 --}}
 @props([
@@ -19,6 +21,7 @@
     'icone' => null,
     'reveal' => null,
     'action' => null,
+    'compteur' => false,
 ])
 @php
     $id ??= $name;
@@ -32,7 +35,7 @@
     @if ($hint)
         <p id="{{ $hintId }}" class="aide">{{ $hint }}</p>
     @endif
-    <div @class(['champ-zone', 'champ-zone--icone' => $icone, 'champ-zone--oeil' => $reveal])>
+    <div @class(['champ-zone', 'champ-zone--icone' => $icone, 'champ-zone--oeil' => $reveal, 'champ-zone--compteur' => $compteur])>
         @if ($icone)
             <x-icone :nom="$icone" class="champ-zone__icone" />
         @endif
@@ -47,6 +50,9 @@
             @if ($reveal) spellcheck="false" autocapitalize="off" autocorrect="off" @endif
             {{ $attributes->class('champ') }}
         >
+        @if ($compteur)
+            <span class="champ-zone__compteur" data-char-counter aria-hidden="true" hidden></span>
+        @endif
         @if ($reveal)
             <button type="button" class="champ-zone__oeil" data-password-reveal aria-controls="{{ $id }}" aria-pressed="false" aria-label="{{ $reveal }}" title="{{ $reveal }}" hidden>
                 <x-icone nom="oeil" class="icone-oeil" />

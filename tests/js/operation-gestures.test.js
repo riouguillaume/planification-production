@@ -34,7 +34,7 @@ function setup() {
         setup() {
             const data = ref({
                 window: WINDOW,
-                operation_types: [{ id: 1, name: 'Usinage', color: 'blue', archived: false }],
+                operation_types: [{ id: 1, name: 'Usinage', color: '#0072B2', archived: false }],
                 manufacturing_orders: [{ id: 10, number: 'OF-1' }],
                 operations: [{ id: 5, manufacturing_order_id: 10, operation_type_id: 1, start: 1010, end: 1012, version: 1 }],
             });
@@ -100,7 +100,7 @@ describe('useOperationGestures — réaffectations limitées (I2)', () => {
     it('pastille : même cible et même info-bulle dans la même demi-journée', () => {
         const { gestures } = setup();
         const chip = document.createElement('span');
-        gestures.startCreate({ id: 1, name: 'Usinage', color: 'blue' }, pointer('pointerdown', chip, 5, -30));
+        gestures.startCreate({ id: 1, name: 'Usinage', color: '#0072B2' }, pointer('pointerdown', chip, 5, -30));
 
         pointer('pointermove', window, 121, 20);
         const target = gestures.dropTargetFor(10);

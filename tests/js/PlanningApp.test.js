@@ -66,11 +66,11 @@ describe('PlanningApp (sous-lot C.1)', () => {
         const bars = row.querySelectorAll('.planning-bar');
         expect(bars).toHaveLength(4);
         const first = bars[0];
-        expect(first.classList.contains('couleur-operation-blue')).toBe(true);
+        expect(first.style.getPropertyValue('--couleur-type')).toBe('#0072B2');
         expect(first.style.getPropertyValue('--start')).toBe('0');
         expect(first.style.getPropertyValue('--span')).toBe('10');
         expect(first.getAttribute('title')).toBe('Usinage, OF OF-2, du lun. 4 janv. 2027 matin au ven. 8 janv. 2027 après-midi');
-        expect(row.querySelector('.couleur-operation-sky-blue')).not.toBeNull();
+        expect([...row.querySelectorAll('.planning-bar')].some((bar) => bar.style.getPropertyValue('--couleur-type') === '#56B4E9')).toBe(true);
         expect(first.getAttribute('tabindex')).toBeNull();
     });
 

@@ -1,10 +1,14 @@
 {
-  "_search-CXWrUIqA.js": {
-    "file": "assets/search-CXWrUIqA.js",
-    "name": "search"
+  "_ConfirmDialog-KbVSjhmZ.js": {
+    "file": "assets/ConfirmDialog-KbVSjhmZ.js",
+    "name": "ConfirmDialog"
+  },
+  "_colors-b83D3TzQ.js": {
+    "file": "assets/colors-b83D3TzQ.js",
+    "name": "colors"
   },
   "resources/css/app.css": {
-    "file": "assets/app-Bky51VFk.css",
+    "file": "assets/app-B9d4tbVw.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -17,21 +21,36 @@
     "src": "resources/fonts/montserrat/Montserrat-wght.ttf"
   },
   "resources/js/app.js": {
-    "file": "assets/app-BgFnszc6.js",
+    "file": "assets/app-BN_ClETV.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_search-CXWrUIqA.js"
+      "_colors-b83D3TzQ.js"
+    ],
+    "dynamicImports": [
+      "resources/js/dialogs.js"
+    ]
+  },
+  "resources/js/dialogs.js": {
+    "file": "assets/dialogs-CiqIrJiW.js",
+    "name": "dialogs",
+    "src": "resources/js/dialogs.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_ConfirmDialog-KbVSjhmZ.js",
+      "resources/js/app.js",
+      "_colors-b83D3TzQ.js"
     ]
   },
   "resources/js/planning/main.js": {
-    "file": "assets/main-bf_d9M2C.js",
+    "file": "assets/main-gYH2x-At.js",
     "name": "main",
     "src": "resources/js/planning/main.js",
     "isEntry": true,
     "imports": [
-      "_search-CXWrUIqA.js"
+      "_ConfirmDialog-KbVSjhmZ.js",
+      "_colors-b83D3TzQ.js"
     ]
   }
 }

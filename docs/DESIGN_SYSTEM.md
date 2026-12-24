@@ -72,10 +72,17 @@ Un état n'est jamais signalé par la couleur seule : toujours une icône ou un 
 - **Coins arrondis**, trois rayons déclarés dans `app.css` : `carte` 14 px (cartes, fenêtres, cadre de la frise), `champ` 8 px (boutons, champs, menus, étiquettes, alertes), `fin` 4 px (barres d'opération, repères). Les pastilles de la palette et le compteur sont en gélule.
 - **Ombres douces**, deux niveaux : `shadow-carte` (cartes) et `shadow-flottant` (menus, fenêtres, notifications, listes déroulantes).
 - **Carte** (`.carte`) : fond blanc, 20 px de marge intérieure, sur `fond-page`. Tout contenu d'un écran connecté est dans une carte.
-- **Icônes** : tracés SVG intégrés, trait de 2 px, `x-icone` (Blade) et `LineIcon.vue` (frise) ; aucune bibliothèque ni service externe. Toujours décoratives (`aria-hidden`) et accompagnées d'un texte, visible ou accessible.
+- **Icônes** : tracés SVG intégrés, trait de 2 px, `x-icone` (Blade) et `LineIcon.vue` (frise) ; aucune bibliothèque ni service externe ; les plus récents (2026-12-24) reprennent des tracés de Lucide (licence ISC), de même grille et de même trait, sans dépendance ajoutée. Toujours décoratives (`aria-hidden`) et accompagnées d'un texte, visible ou accessible.
 - **Bouton principal** : fond `marque` (`#EC6608`), texte `encre` (`#111111`, contraste 5,82 pour 1), survol `marque-survol`, casse normale, graisse 600, marge intérieure 10 px par 20 px. Un seul par écran.
 - **Bouton secondaire** : fond blanc, bordure de 1 px et texte `marque-fonce` (repris des boutons de menu du site).
 - **Bouton destructif** : fond `#B91C1C`, toujours précédé d'une confirmation.
+- **Bouton neutre** (`.bouton-neutre`, 2026-12-24) : fond blanc, bordure `bordure`, texte `encre` ; « Annuler » et actions réversibles des lignes d'un compte.
+- **Tuile à choix unique** (`.tuile`, 2026-12-24) : couleur d'un type, rôle d'un compte. Un bouton radio natif transparent couvre la tuile (clavier, lecteur d'écran et envoi sans JavaScript inchangés) ; choix signalé par une coche, un contour `marque-fonce` et un texte gras.
+- **Badge** (`.badge`, 2026-12-24) : icône de la couleur d'état et texte `encre` sur teinte à 8 %.
+- **Ligne d'action** (`x-action-row`, 2026-12-24) : icône, titre et courte description à gauche, action à droite ; action sous le texte sous 640 px.
+- **Pied de formulaire** (`.pied-formulaire`, 2026-12-24) : filet, actions à droite, la principale en dernier.
+- **Fenêtres de confirmation des pages Blade** (2026-12-24, `resources/js/dialogs.js`) : `ConfirmDialog` et `ModalDialog` de la frise, chargés à la première ouverture, pour un formulaire portant `data-confirm` et `data-confirm-title`. Sans `data-confirm-title` (paramétrage, « Sécurité du compte »), la fenêtre du navigateur reste utilisée.
+- **Transitions** : 160 à 180 ms sur ces composants, supprimées si le système demande moins d'animations.
 - **Variante compacte** (`.bouton-compact`, LD14, 2026-12-21) : à combiner avec `.bouton-principal` ou `.bouton-secondaire` ; hauteur 36 px, marge intérieure 8 px par 12 px, texte de 13 px, icône de 16 px. Réservée aux barres d'outils denses (frise de planification).
 - **Bouton à icône** (`.bouton-icone`, LD14) : carré de 36 px, icône de 20 px, sans texte visible. Il garde **toujours** un libellé accessible (texte visuellement masqué `sr-only` dans le bouton, ou `aria-label`) **et** une info-bulle (`title`) reprenant ce libellé ; l'icône SVG porte `aria-hidden="true"`.
 - **Écran tactile** : sur un pointeur grossier (`@media (pointer: coarse)`), les variantes compacte et à icône remontent à 40 px (§ 8). Les 36 px ne valent donc qu'à la souris.
@@ -96,6 +103,8 @@ Un état n'est jamais signalé par la couleur seule : toujours une icône ou un 
   - « Mot de passe oublié ? » est en `marque-fonce`, et non en `#EC6608` : ce dernier n'a que 3,25 pour 1 en texte sur blanc.
   - Même habillage pour le code à deux facteurs, sa configuration, le mot de passe oublié, la réinitialisation, l'activation, la confirmation du mot de passe et l'installation. Aucune logique d'authentification n'a changé.
 - **Sécurité du compte** (2026-12-22) : trois cartes, en deux colonnes à partir de 1280 px (mot de passe à gauche sur toute la hauteur ; codes de secours puis autres sessions à droite), en une seule colonne de 42rem au plus en dessous, chacune avec une icône sur pastille orange pâle à gauche du titre (`.carte-entete`) : mot de passe (cadenas, œil sur les trois champs, bouton principal), codes de secours (clé, avertissement en `alerte`, bouton secondaire), autres sessions (ordinateur, bouton destructif). Confirmations inchangées.
+- **Type d'opération** (création et modification, 2026-12-24, `type-editor.css`) : une carte en deux colonnes à partir de 1024 px ; à gauche, nom avec compteur de caractères, tuiles des 20 teintes puis « Personnalisée » ; à droite, panneau `anthracite` avec une poutrelle en volume (SVG) et une barre de planning, à la couleur et au nom saisis, et le contraste du texte. En dessous de 1024 px, l'aperçu passe sous le formulaire. Sans JavaScript, l'aperçu est masqué.
+- **Compte** (2026-12-24, `account.css`) : bandeau `anthracite` (initiales, nom, adresse, rôle, état), puis une seule carte de réglages en lignes, sections « Profil » et « Accès et sécurité » ; carte séparée à bordure rouge « Actions sensibles » : désactivation en bouton neutre, suppression en bouton destructif. La suppression s'ouvre dans une fenêtre qui montre le formulaire de sa page (`/removal`), avec la même ressaisie et les mêmes limites d'essais ; un refus de saisie, ou l'absence de JavaScript, mène à cette page.
 - **Paramétrage** (2026-12-22) : onglets avec icônes (Types d'opérations, Personnes, Machines ; onglet actif : filet et icône `marque`), puis une carte avec la recherche en haut et le tableau ; une icône par ligne (sur la couleur du type pour un type d'opération), en-têtes triables, crayon et corbeille à droite. Recherche et tri se font dans le navigateur sur les lignes déjà reçues (`settings-list.js`), avec la même normalisation que la recherche des OF ; pendant une recherche, le compteur affiche « 2 sur 14 ». Une seule recherche et un seul compteur pour les types actifs et archivés. Sans JavaScript, la liste complète reste affichée, triée par nom, sans recherche.
 - **Adaptation** : formulaires et listes utilisables sur tablette et téléphone ; la frise de planification est conçue d'abord pour un écran large.
 
@@ -173,7 +182,7 @@ Mise en œuvre : composants `resources/js/planning/*.vue`, styles `resources/css
 
 ## 7. Couleurs des opérations dans la frise
 
-La liste des types d'opérations n'est pas encore définie. Principe proposé : chaque type d'opération reçoit une couleur choisie dans une palette fermée, distinguable par une personne daltonienne, et sans orange pour ne pas se confondre avec la marque ni avec les alertes.
+Chaque type reçoit une des **20 teintes prédéfinies** ou une **couleur personnalisée** quelconque (demande de l'utilisateur, 2026-12-24 ; ADR 0016). Les 20 teintes évitent l'orange de la marque ; une couleur personnalisée peut s'en approcher, exception acceptée par l'utilisateur.
 
 | Nom | Code | Couleur du texte |
 |---|---|---|
@@ -185,6 +194,20 @@ La liste des types d'opérations n'est pas encore définie. Principe proposé : 
 | Violet | `#6A4C93` | Blanc |
 | Turquoise | `#00798C` | Blanc |
 | Gris | `#6B7280` | Blanc |
+| Violet nuit | `#2C095C` | Blanc |
+| Bleu vif | `#2828FB` | Blanc |
+| Bleu-gris clair | `#AEB6CE` | Noir |
+| Magenta | `#DF00C1` | Noir |
+| Prune | `#6A0D42` | Blanc |
+| Carmin | `#B62F45` | Blanc |
+| Rose pâle | `#F6DBD3` | Noir |
+| Bronze | `#776505` | Blanc |
+| Abricot | `#F4BD6F` | Noir |
+| Vert pomme | `#5F9E0A` | Noir |
+| Vert sapin | `#1A5F2B` | Blanc |
+| Vert sauge | `#A7BB9C` | Noir |
+
+**Texte** : noir `#000000` ou blanc, calculé pour chaque fond ; au moins 4,58 pour 1 pour toute couleur (4,83 pour les 20 teintes). **Contour** : 1 px noir à 45 %, pour qu'une barre blanche ou très pâle reste visible. **Formulaire** : teintes en tuiles, puis « Personnalisée » avec sélecteur et champ hexadécimal synchronisés, et aperçu de la barre.
 
 Le nom de l'opération est toujours écrit dans la barre : la couleur aide à repérer, elle ne porte pas l'information à elle seule.
 

@@ -240,7 +240,7 @@ Composants :
 
 Ce qu'on **ne reprend pas** du P2 : `Date` locales, palette de types et glisser-déposer des barres (lot D), `FenetreDetail` (lot E), `serveur.js` simulé.
 
-CSS : `resources/css/planning.css` importé par `main.js` (grille, pistes, barres : positions par variables CSS `--debut`, `--duree`, `--piste`, `--nb-pistes` posées par `:style` objet) ; couleurs par classes `planning-color-<clé>` s'appuyant sur les variables `--color-operation-*` existantes de `app.css`. Colonne fixe par `position: sticky` (C-40).
+CSS : `resources/css/planning.css` importé par `main.js` (grille, pistes, barres : positions par variables CSS `--debut`, `--duree`, `--piste`, `--nb-pistes` posées par `:style` objet) ; couleurs (remplacé le 2026-12-24 par l'ADR 0016) par classes `planning-color-<clé>` s'appuyant sur les variables `--color-operation-*` existantes de `app.css`. Colonne fixe par `position: sticky` (C-40).
 
 ## 5. Données de démonstration (LC12, C-41)
 

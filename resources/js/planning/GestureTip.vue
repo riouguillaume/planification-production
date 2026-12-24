@@ -10,6 +10,7 @@
  * la région aria-live de la frise).
  */
 import { computed } from 'vue';
+import { colorStyle } from './colors.js';
 
 const props = defineProps({
     text: { type: String, required: true },
@@ -21,12 +22,10 @@ const props = defineProps({
 const style = computed(() => {
     const { x, y } = props.position();
 
-    return { '--x': `${x}px`, '--y': `${y}px` };
+    return { ...(props.color ? colorStyle(props.color) : {}), '--x': `${x}px`, '--y': `${y}px` };
 });
-
-const colorClass = computed(() => (props.color ? `couleur-operation-${props.color.replace(/_/g, '-')}` : null));
 </script>
 
 <template>
-    <div class="planning-gesture-tip" :class="colorClass" :style="style" aria-hidden="true">{{ text }}</div>
+    <div class="planning-gesture-tip" :class="{ 'couleur-type': color }" :style="style" aria-hidden="true">{{ text }}</div>
 </template>

@@ -2,9 +2,9 @@
     "window": { "start": 19726, "end": 19782, "today": 19732 },
     "generated_at": "2027-01-07T09:15:00+01:00",
     "operation_types": [
-        { "id": 1, "name": "Usinage", "color": "blue", "archived": false },
-        { "id": 2, "name": "Soudure", "color": "sky_blue", "archived": false },
-        { "id": 3, "name": "Contrôle", "color": "yellow", "archived": true }
+        { "id": 1, "name": "Usinage", "color": "#0072B2", "archived": false },
+        { "id": 2, "name": "Soudure", "color": "#56B4E9", "archived": false },
+        { "id": 3, "name": "Contrôle", "color": "#F0E442", "archived": true }
     ],
     "manufacturing_orders": [
         { "id": 10, "number": "OF-2", "description": "Bride DN150 inox", "completed": false, "position": 1024, "version": 1, "operations_count": 4 },

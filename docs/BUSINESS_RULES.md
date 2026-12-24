@@ -54,7 +54,7 @@ Une règle qui ne figure ni ici ni dans les spécifications n'existe pas : elle 
 
 ## 3. Paramétrage (lot A)
 
-- Types d'opérations : ajout, modification, suppression (E15). Nom unique, 50 caractères au plus, y compris face à un type archivé (A3, A6). Couleur choisie dans la palette fermée de 8 couleurs ; plusieurs types peuvent partager une couleur ; pas de limite au nombre de types (E16 bis, A7).
+- Types d'opérations : ajout, modification, suppression (E15). Nom unique, 50 caractères au plus, y compris face à un type archivé (A3, A6). Couleur : une des 20 teintes prédéfinies ou une couleur personnalisée, texte noir ou blanc calculé (révisé le 2026-12-24, ADR 0016) ; plusieurs types peuvent partager une couleur ; pas de limite au nombre de types (E16 bis, A7).
 - Supprimer un type jamais utilisé le supprime réellement ; supprimer un type **utilisé** (référencé par au moins une opération, même d'un OF terminé) l'archive : il n'est plus proposé, le planning existant est conservé ; un type archivé peut être rétabli (E16, A3, QA4, QC30, C-42).
 - Les opérations affichent toujours le nom et la couleur **actuels** de leur type (QA6).
 - Personnes : nom et prénom obligatoires, 100 caractères chacun ; homonymes autorisés (E14 ter, A4, A6, QA11).

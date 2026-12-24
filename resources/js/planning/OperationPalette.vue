@@ -12,6 +12,7 @@
  * `touch-action: none` (planning.css) : le doigt glisse la pastille (LD12).
  */
 import { useId } from 'vue';
+import { colorStyle } from './colors.js';
 
 defineProps({
     types: { type: Array, default: () => [] },
@@ -20,10 +21,6 @@ defineProps({
 const emit = defineEmits(['start']);
 
 const hintId = useId();
-
-function colorClass(type) {
-    return `couleur-operation-${(type.color ?? 'gray').replace(/_/g, '-')}`;
-}
 
 function onPointerDown(type, event) {
     emit('start', type, event);
@@ -35,8 +32,8 @@ function onPointerDown(type, event) {
         <li
             v-for="type in types"
             :key="type.id"
-            class="planning-palette__item"
-            :class="colorClass(type)"
+            class="planning-palette__item couleur-type"
+            :style="colorStyle(type.color)"
             :title="`Glisser sur la ligne d'un OF pour créer une opération « ${type.name} » d'une demi-journée`"
             :data-type-id="type.id"
             @pointerdown="onPointerDown(type, $event)"

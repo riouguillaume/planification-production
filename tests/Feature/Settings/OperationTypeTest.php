@@ -44,36 +44,36 @@ class OperationTypeTest extends TestCase
 
     public function test_a3_type_is_created_with_a_name_and_a_palette_color_and_listed_as_active(): void
     {
-        $this->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => 'sky_blue'])
+        $this->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => '#56B4E9'])
             ->assertRedirect(route('settings.operation-types.index'))
             ->assertSessionHas('status', "Type d'opération créé.");
 
         $type = OperationType::query()->sole();
         $this->assertSame('Usinage', $type->name);
-        $this->assertSame(OperationColor::SkyBlue, $type->color);
+        $this->assertSame(OperationColor::SkyBlue->value, $type->color);
         $this->assertFalse($type->isArchived());
 
         $this->get(route('settings.operation-types.index'))
             ->assertOk()
-            ->assertSeeInOrder(['Types actifs', 'couleur-operation-sky-blue', 'Usinage', 'Bleu ciel', 'Types archivés'], false);
+            ->assertSeeInOrder(['Types actifs', 'pastille-couleur--texte-sombre', 'fill="#56B4E9"', 'Usinage', 'Bleu ciel', 'Types archivés'], false);
     }
 
     public function test_a4_name_is_required_and_limited_to_50_characters(): void
     {
-        $this->post(route('settings.operation-types.store'), ['name' => '', 'color' => 'blue'])
+        $this->post(route('settings.operation-types.store'), ['name' => '', 'color' => '#0072B2'])
             ->assertSessionHasErrors(['name' => 'Le champ nom est obligatoire.']);
 
-        $this->post(route('settings.operation-types.store'), ['name' => '   ', 'color' => 'blue'])
+        $this->post(route('settings.operation-types.store'), ['name' => '   ', 'color' => '#0072B2'])
             ->assertSessionHasErrors(['name' => 'Le champ nom est obligatoire.']);
 
-        $this->post(route('settings.operation-types.store'), ['name' => str_repeat('é', 51), 'color' => 'blue'])
+        $this->post(route('settings.operation-types.store'), ['name' => str_repeat('é', 51), 'color' => '#0072B2'])
             ->assertSessionHasErrors(['name' => 'Le champ nom ne doit pas dépasser 50 caractères.']);
 
         $this->assertDatabaseCount('operation_types', 0);
 
         // 50 caractères, accentués (comptés en caractères, pas en octets),
         // entourés d'espaces retirés avant le comptage (QA12).
-        $this->post(route('settings.operation-types.store'), ['name' => '  '.str_repeat('é', 50).'  ', 'color' => 'blue'])
+        $this->post(route('settings.operation-types.store'), ['name' => '  '.str_repeat('é', 50).'  ', 'color' => '#0072B2'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame(str_repeat('é', 50), OperationType::query()->sole()->name);
@@ -84,53 +84,104 @@ class OperationTypeTest extends TestCase
         $message = 'Le champ nom ne doit contenir que des caractères imprimables, sur une seule ligne.';
 
         foreach (["Usi\nnage", "Usi\tnage", "Usi\u{200B}nage", "Usi\u{200E}nage", "Usi\x00nage", "Usi\xC3nage"] as $name) {
-            $this->post(route('settings.operation-types.store'), ['name' => $name, 'color' => 'blue'])
+            $this->post(route('settings.operation-types.store'), ['name' => $name, 'color' => '#0072B2'])
                 ->assertSessionHasErrors(['name' => $message]);
         }
 
         $this->assertDatabaseCount('operation_types', 0);
 
-        $this->post(route('settings.operation-types.store'), ['name' => 'Perçage Ø12 — 2ᵉ passe', 'color' => 'blue'])
+        $this->post(route('settings.operation-types.store'), ['name' => 'Perçage Ø12 — 2ᵉ passe', 'color' => '#0072B2'])
             ->assertSessionHasNoErrors();
     }
 
-    public function test_a5_color_is_required_and_must_belong_to_the_palette(): void
+    public function test_a5_color_is_required_and_must_be_a_six_digit_hex_code(): void
     {
         $this->post(route('settings.operation-types.store'), ['name' => 'Usinage'])
             ->assertSessionHasErrors(['color' => 'Le champ couleur est obligatoire.']);
+        $this->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => 'custom', 'color_custom' => ''])
+            ->assertSessionHasErrors(['color' => 'Le champ couleur est obligatoire.']);
 
-        foreach (['orange', '#0072B2', 'Blue', 'sky-blue'] as $color) {
+        $message = 'La couleur doit être un code hexadécimal à 6 chiffres, par exemple #1A5F2B.';
+
+        foreach (['orange', 'blue', '#ABC', '#12345G', '#1234567', '##12345', 'red;x:url(1)', '#12345"'] as $color) {
             $this->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => $color])
-                ->assertSessionHasErrors(['color' => 'La valeur sélectionnée pour couleur est invalide.']);
+                ->assertSessionHasErrors(['color' => $message]);
+            $this->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => 'custom', 'color_custom' => $color])
+                ->assertSessionHasErrors(['color' => $message]);
         }
+
+        $this->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => ['#0072B2']])
+            ->assertSessionHasErrors('color');
 
         $this->assertDatabaseCount('operation_types', 0);
     }
 
-    public function test_a5_the_eight_palette_colors_are_accepted_in_design_system_order(): void
+    public function test_a5_the_twenty_preset_colors_are_offered_and_accepted(): void
     {
-        $this->assertSame(
-            ['blue', 'green', 'pink', 'sky_blue', 'yellow', 'purple', 'teal', 'gray'],
-            array_map(fn (OperationColor $color) => $color->value, OperationColor::cases()),
-        );
+        $this->assertCount(20, OperationColor::cases());
 
-        $this->get(route('settings.operation-types.create'))
+        $page = $this->get(route('settings.operation-types.create'))
             ->assertOk()
-            ->assertSeeInOrder(['Bleu', 'Vert', 'Rose', 'Bleu ciel', 'Jaune', 'Violet', 'Turquoise', 'Gris']);
+            ->assertSeeInOrder([...array_map(fn (OperationColor $color) => $color->label(), OperationColor::cases()), 'Personnalisée']);
+
+        // CSP (ADR 0008) : aucun style en ligne.
+        $this->assertStringNotContainsString('style=', $page->getContent());
 
         foreach (OperationColor::cases() as $color) {
-            $this->post(route('settings.operation-types.store'), ['name' => 'Type '.$color->value, 'color' => $color->value])
+            $this->post(route('settings.operation-types.store'), ['name' => $color->label(), 'color' => $color->value])
                 ->assertSessionHasNoErrors();
         }
 
-        $this->assertDatabaseCount('operation_types', 8);
+        $this->assertDatabaseCount('operation_types', 20);
     }
 
-    public function test_a5_database_refuses_a_color_outside_the_palette(): void
+    public function test_a5_a_custom_color_is_normalized_stored_and_listed_by_its_code(): void
     {
-        $this->expectException(QueryException::class);
+        foreach (['A' => '#a1b2c3', 'B' => 'A1B2C3', 'C' => ' #A1b2C3 '] as $name => $typed) {
+            $this->post(route('settings.operation-types.store'), ['name' => $name, 'color' => 'custom', 'color_custom' => $typed])
+                ->assertSessionHasNoErrors();
+        }
 
-        DB::table('operation_types')->insert(['name' => 'Usinage', 'color' => 'orange']);
+        $this->assertSame(3, OperationType::query()->where('color', '#A1B2C3')->count());
+
+        $this->get(route('settings.operation-types.index'))
+            ->assertOk()
+            ->assertSee('fill="#A1B2C3"', false)
+            ->assertSee('>#A1B2C3</td>', false);
+
+        // Modification : « Personnalisée » cochée, code rempli.
+        $this->get(route('settings.operation-types.edit', OperationType::query()->where('name', 'A')->sole()))
+            ->assertOk()
+            ->assertSee('name="color_custom" value="#A1B2C3"', false)
+            ->assertSeeInOrder(['value="custom"', 'checked', 'required', 'data-color-custom'], false);
+
+        // Un code égal à une teinte prédéfinie est cette teinte.
+        $this->post(route('settings.operation-types.store'), ['name' => 'D', 'color' => 'custom', 'color_custom' => '0072b2'])
+            ->assertSessionHasNoErrors();
+        $this->get(route('settings.operation-types.index'))->assertSee('>Bleu</td>', false);
+    }
+
+    public function test_a5_an_invalid_custom_color_is_kept_in_the_form(): void
+    {
+        $this->from(route('settings.operation-types.create'))
+            ->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => 'custom', 'color_custom' => '#ABC']);
+
+        $this->get(route('settings.operation-types.create'))
+            ->assertSee('name="color_custom" value="#ABC"', false)
+            ->assertSee('La couleur doit être un code hexadécimal')
+            ->assertSeeInOrder(['data-color-hex', 'aria-invalid="true"', 'color-custom-aide'], false);
+    }
+
+    public function test_a5_database_refuses_a_color_that_is_not_a_hex_code(): void
+    {
+        foreach (['orange', '#a1b2c3', '0072B2'] as $color) {
+            try {
+                DB::table('operation_types')->insert(['name' => 'Usinage', 'color' => $color]);
+                $this->fail("Couleur acceptée : {$color}");
+            } catch (QueryException) {
+                $this->assertDatabaseCount('operation_types', 0);
+            }
+        }
     }
 
     // ------------------------------------------------------------------
@@ -157,7 +208,7 @@ class OperationTypeTest extends TestCase
     {
         OperationType::factory()->create(['name' => 'Usinage']);
 
-        $this->post(route('settings.operation-types.store'), ['name' => $name, 'color' => 'blue'])
+        $this->post(route('settings.operation-types.store'), ['name' => $name, 'color' => '#0072B2'])
             ->assertSessionHasErrors(['name' => UniqueOperationTypeName::ACTIVE_MESSAGE]);
 
         $this->assertDatabaseCount('operation_types', 1);
@@ -168,7 +219,7 @@ class OperationTypeTest extends TestCase
     {
         OperationType::factory()->archived()->create(['name' => 'Usinage']);
 
-        $this->post(route('settings.operation-types.store'), ['name' => $name, 'color' => 'blue'])
+        $this->post(route('settings.operation-types.store'), ['name' => $name, 'color' => '#0072B2'])
             ->assertSessionHasErrors(['name' => UniqueOperationTypeName::ARCHIVED_MESSAGE]);
 
         $this->assertDatabaseCount('operation_types', 1);
@@ -179,12 +230,12 @@ class OperationTypeTest extends TestCase
         OperationType::factory()->create(['name' => 'Perçage']);
         OperationType::factory()->archived()->create(['name' => 'Ébavurage']);
 
-        $this->post(route('settings.operation-types.store'), ['name' => 'Percage', 'color' => 'blue'])
+        $this->post(route('settings.operation-types.store'), ['name' => 'Percage', 'color' => '#0072B2'])
             ->assertSessionHasErrors(['name' => UniqueOperationTypeName::ACTIVE_MESSAGE]);
-        $this->post(route('settings.operation-types.store'), ['name' => 'ebavurage', 'color' => 'blue'])
+        $this->post(route('settings.operation-types.store'), ['name' => 'ebavurage', 'color' => '#0072B2'])
             ->assertSessionHasErrors(['name' => UniqueOperationTypeName::ARCHIVED_MESSAGE]);
         // Forme Unicode décomposée (e + accent combinant).
-        $this->post(route('settings.operation-types.store'), ['name' => "E\u{0301}bavurage", 'color' => 'blue'])
+        $this->post(route('settings.operation-types.store'), ['name' => "E\u{0301}bavurage", 'color' => '#0072B2'])
             ->assertSessionHasErrors(['name' => UniqueOperationTypeName::ARCHIVED_MESSAGE]);
 
         $this->assertDatabaseCount('operation_types', 2);
@@ -196,9 +247,9 @@ class OperationTypeTest extends TestCase
         OperationType::factory()->archived()->create(['name' => 'Pliage']);
         $type = OperationType::factory()->create(['name' => 'Montage', 'color' => OperationColor::Blue]);
 
-        $this->put(route('settings.operation-types.update', $type), ['name' => ' percage ', 'color' => 'blue'])
+        $this->put(route('settings.operation-types.update', $type), ['name' => ' percage ', 'color' => '#0072B2'])
             ->assertSessionHasErrors(['name' => UniqueOperationTypeName::ACTIVE_MESSAGE]);
-        $this->put(route('settings.operation-types.update', $type), ['name' => 'PLIAGE', 'color' => 'blue'])
+        $this->put(route('settings.operation-types.update', $type), ['name' => 'PLIAGE', 'color' => '#0072B2'])
             ->assertSessionHasErrors(['name' => UniqueOperationTypeName::ARCHIVED_MESSAGE]);
 
         $this->assertSame('Montage', $type->fresh()->name);
@@ -208,9 +259,9 @@ class OperationTypeTest extends TestCase
     {
         $type = OperationType::factory()->create(['name' => 'Usinage', 'color' => OperationColor::Blue]);
 
-        $this->put(route('settings.operation-types.update', $type), ['name' => 'Usinage', 'color' => 'green'])
+        $this->put(route('settings.operation-types.update', $type), ['name' => 'Usinage', 'color' => '#009E73'])
             ->assertSessionHasNoErrors();
-        $this->put(route('settings.operation-types.update', $type), ['name' => 'USINAGE', 'color' => 'green'])
+        $this->put(route('settings.operation-types.update', $type), ['name' => 'USINAGE', 'color' => '#009E73'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('USINAGE', $type->fresh()->name);
@@ -237,11 +288,11 @@ class OperationTypeTest extends TestCase
 
     public function test_a6_database_index_ignores_case_accents_and_trailing_spaces(): void
     {
-        DB::table('operation_types')->insert(['name' => 'Perçage', 'color' => 'blue']);
+        DB::table('operation_types')->insert(['name' => 'Perçage', 'color' => '#0072B2']);
 
         foreach (['percage', 'PERÇAGE', 'Perçage  '] as $name) {
             try {
-                DB::table('operation_types')->insert(['name' => $name, 'color' => 'blue']);
+                DB::table('operation_types')->insert(['name' => $name, 'color' => '#0072B2']);
                 $this->fail("Doublon accepté par la base : {$name}");
             } catch (UniqueConstraintViolationException) {
                 $this->addToAssertionCount(1);
@@ -259,13 +310,13 @@ class OperationTypeTest extends TestCase
         OperationType::factory()->archived()->create(['name' => 'Pliage', 'color' => OperationColor::Green]);
         $other = OperationType::factory()->create(['name' => 'Montage', 'color' => OperationColor::Yellow]);
 
-        $this->post(route('settings.operation-types.store'), ['name' => 'Soudage', 'color' => 'blue'])
+        $this->post(route('settings.operation-types.store'), ['name' => 'Soudage', 'color' => '#0072B2'])
             ->assertSessionHasNoErrors();
-        $this->put(route('settings.operation-types.update', $other), ['name' => 'Montage', 'color' => 'green'])
+        $this->put(route('settings.operation-types.update', $other), ['name' => 'Montage', 'color' => '#009E73'])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(2, OperationType::query()->where('color', 'blue')->count());
-        $this->assertSame(2, OperationType::query()->where('color', 'green')->count());
+        $this->assertSame(2, OperationType::query()->where('color', '#0072B2')->count());
+        $this->assertSame(2, OperationType::query()->where('color', '#009E73')->count());
     }
 
     public function test_a8_there_is_no_limit_to_the_number_of_active_types(): void
@@ -273,7 +324,7 @@ class OperationTypeTest extends TestCase
         OperationType::factory()->count(8)->create();
 
         foreach (['Neuvième', 'Dixième'] as $name) {
-            $this->post(route('settings.operation-types.store'), ['name' => $name, 'color' => 'gray'])
+            $this->post(route('settings.operation-types.store'), ['name' => $name, 'color' => '#6B7280'])
                 ->assertSessionHasNoErrors();
         }
 
@@ -291,15 +342,15 @@ class OperationTypeTest extends TestCase
         $this->get(route('settings.operation-types.edit', $type))
             ->assertOk()
             ->assertSee('value="Usinage"', false)
-            ->assertSee('value="blue" checked', false);
+            ->assertSee('value="#0072B2" checked', false);
 
-        $this->put(route('settings.operation-types.update', $type), ['name' => '  Fraisage ', 'color' => 'purple'])
+        $this->put(route('settings.operation-types.update', $type), ['name' => '  Fraisage ', 'color' => '#6A4C93'])
             ->assertRedirect(route('settings.operation-types.index'))
             ->assertSessionHas('status', "Type d'opération modifié.");
 
         $type->refresh();
         $this->assertSame('Fraisage', $type->name);
-        $this->assertSame(OperationColor::Purple, $type->color);
+        $this->assertSame(OperationColor::Purple->value, $type->color);
     }
 
     public function test_a9_an_archived_type_can_be_modified_and_stays_archived(): void
@@ -308,7 +359,7 @@ class OperationTypeTest extends TestCase
 
         $this->get(route('settings.operation-types.edit', $type))->assertOk()->assertSee('Ce type est archivé');
 
-        $this->put(route('settings.operation-types.update', $type), ['name' => 'Pliage tôle', 'color' => 'teal'])
+        $this->put(route('settings.operation-types.update', $type), ['name' => 'Pliage tôle', 'color' => '#00798C'])
             ->assertSessionHasNoErrors();
 
         $type->refresh();
@@ -327,7 +378,7 @@ class OperationTypeTest extends TestCase
         $this->assertModelMissing($type);
         $this->get(route('settings.operation-types.index'))->assertOk()->assertDontSee('Usinage');
 
-        $this->post(route('settings.operation-types.store'), ['name' => 'usinage', 'color' => 'blue'])
+        $this->post(route('settings.operation-types.store'), ['name' => 'usinage', 'color' => '#0072B2'])
             ->assertSessionHasNoErrors();
     }
 
@@ -386,7 +437,7 @@ class OperationTypeTest extends TestCase
 
     public function test_a23_creation_is_journaled_with_author_and_element(): void
     {
-        $this->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => 'blue']);
+        $this->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => '#0072B2']);
 
         $type = OperationType::query()->sole();
         $entry = AuditLog::query()->sole();
@@ -402,8 +453,8 @@ class OperationTypeTest extends TestCase
     {
         $type = OperationType::factory()->create(['name' => 'Usinage', 'color' => OperationColor::Blue]);
 
-        $this->put(route('settings.operation-types.update', $type), ['name' => 'Usinage', 'color' => 'sky_blue']);
-        $this->put(route('settings.operation-types.update', $type), ['name' => 'Fraisage', 'color' => 'gray']);
+        $this->put(route('settings.operation-types.update', $type), ['name' => 'Usinage', 'color' => '#56B4E9']);
+        $this->put(route('settings.operation-types.update', $type), ['name' => 'Fraisage', 'color' => '#6B7280']);
 
         $entries = AuditLog::query()->orderBy('id')->get();
         $this->assertCount(2, $entries);
@@ -411,11 +462,11 @@ class OperationTypeTest extends TestCase
         $this->assertSame($this->user->id, $entries[0]->actor_id);
         // L'ordre des clés n'est pas conservé par la colonne JSON de MySQL.
         $this->assertEquals(
-            ['id' => $type->id, 'label' => 'Usinage', 'color.old' => 'blue', 'color.new' => 'sky_blue'],
+            ['id' => $type->id, 'label' => 'Usinage', 'color.old' => '#0072B2', 'color.new' => '#56B4E9'],
             $entries[0]->metadata,
         );
         $this->assertEquals(
-            ['id' => $type->id, 'label' => 'Fraisage', 'name.old' => 'Usinage', 'name.new' => 'Fraisage', 'color.old' => 'sky_blue', 'color.new' => 'gray'],
+            ['id' => $type->id, 'label' => 'Fraisage', 'name.old' => 'Usinage', 'name.new' => 'Fraisage', 'color.old' => '#56B4E9', 'color.new' => '#6B7280'],
             $entries[1]->metadata,
         );
     }
@@ -424,7 +475,7 @@ class OperationTypeTest extends TestCase
     {
         $type = OperationType::factory()->create(['name' => 'Usinage', 'color' => OperationColor::Blue]);
 
-        $this->put(route('settings.operation-types.update', $type), ['name' => ' Usinage ', 'color' => 'blue'])
+        $this->put(route('settings.operation-types.update', $type), ['name' => ' Usinage ', 'color' => '#0072B2'])
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('audit_logs', 0);
@@ -450,9 +501,9 @@ class OperationTypeTest extends TestCase
         $type = OperationType::factory()->create(['name' => 'Usinage']);
         OperationType::factory()->create(['name' => 'Montage']);
 
-        $this->post(route('settings.operation-types.store'), ['name' => 'montage', 'color' => 'blue']);
+        $this->post(route('settings.operation-types.store'), ['name' => 'montage', 'color' => '#0072B2']);
         $this->post(route('settings.operation-types.store'), ['name' => 'Soudage', 'color' => 'orange']);
-        $this->put(route('settings.operation-types.update', $type), ['name' => Str::repeat('x', 51), 'color' => 'blue']);
+        $this->put(route('settings.operation-types.update', $type), ['name' => Str::repeat('x', 51), 'color' => '#0072B2']);
 
         $this->assertDatabaseCount('audit_logs', 0);
     }

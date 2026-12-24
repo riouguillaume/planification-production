@@ -38,6 +38,7 @@
  * avec la CSP style-src 'self' (ADR 0008, 0009).
  */
 import { computed, ref } from 'vue';
+import { colorStyle } from './colors.js';
 import { periodLabel } from './time.js';
 import { assignedPeople, personInitials, personLabel } from './resources.js';
 import DoubleAssignmentMark from './DoubleAssignmentMark.vue';
@@ -61,9 +62,6 @@ const emit = defineEmits(['gesture', 'open', 'remove']);
 const element = ref(null);
 
 const name = computed(() => props.type?.name ?? 'Type inconnu');
-
-// Clé de palette du lot A (sky_blue) → classe couleur-operation-sky-blue.
-const colorClass = computed(() => `couleur-operation-${(props.type?.color ?? 'gray').replace(/_/g, '-')}`);
 
 // Période dessinée : celle du geste en cours, tronquée à la fenêtre, ou celle de l'empilement.
 const shown = computed(() => {
@@ -128,6 +126,7 @@ const title = computed(() => {
 });
 
 const position = computed(() => ({
+    ...colorStyle(props.type?.color),
     '--start': shown.value.start - props.windowStart,
     '--span': Math.max(0, shown.value.end - shown.value.start),
     '--track': props.bar.track,
@@ -165,9 +164,8 @@ function onKeydown(event) {
 <template>
     <div
         ref="element"
-        class="planning-bar"
+        class="planning-bar couleur-type"
         :class="[
-            colorClass,
             {
                 'continues-before': shown.continuesBefore,
                 'continues-after': shown.continuesAfter,

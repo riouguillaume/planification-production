@@ -36,7 +36,18 @@ class AccountRemovalController extends Controller
 
     public function store(RemoveAccountRequest $request, User $account, RemoveAccount $remove): RedirectResponse
     {
-        $remove($account, $request->mode(), $request->user());
+        try {
+            $remove($account, $request->mode(), $request->user());
+        } catch (AccountActionRefused $refusal) {
+            if ($request->expectsJson()) {
+                throw $refusal;
+            }
+
+            // Toujours la page de suppression, à jour de ce qui sera fait,
+            // même si l'envoi vient de la fenêtre de la page du compte.
+            return redirect()->route('admin.accounts.remove', $account)
+                ->withErrors([AccountActionRefused::ERROR_KEY => $refusal->getMessage()]);
+        }
 
         return $request->mode() === AccountRemovalMode::Delete
             ? redirect()->route('admin.accounts.index')->with('status', 'Compte supprimé.')

@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\Machine;
 use App\Models\OperationType;
 use App\Models\Person;
+use App\Services\AuditMetadataFormatter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\ManagesAccounts;
@@ -54,7 +55,7 @@ class SettingsAuditLogTest extends TestCase
     {
         $author = $this->accountWithRole(Role::User);
 
-        $this->actingAs($author)->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => 'blue']);
+        $this->actingAs($author)->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => '#0072B2']);
         $this->actingAs($author)->post(route('settings.people.store'), ['last_name' => 'Martin', 'first_name' => 'Claire']);
         $this->actingAs($author)->post(route('settings.machines.store'), ['name' => 'Tour']);
 
@@ -214,6 +215,17 @@ class SettingsAuditLogTest extends TestCase
     }
 
     /**
+     * ADR 0016 : les entrées antérieures gardent leur clé de palette, lue
+     * comme le nom de la teinte ; une couleur personnalisée est son code.
+     */
+    public function test_a26_former_palette_keys_and_custom_colors_are_readable(): void
+    {
+        $lines = app(AuditMetadataFormatter::class)->details(new AuditLog(['metadata' => ['color.old' => 'sky_blue', 'color.new' => '#A1B2C3']]));
+
+        $this->assertContains('Couleur : Bleu ciel → #A1B2C3', $lines);
+    }
+
+    /**
      * A-26 : les clés de métadonnées sont affichées en français ; anciennes
      * et nouvelles valeurs sont réunies, la couleur par son nom.
      */
@@ -222,9 +234,9 @@ class SettingsAuditLogTest extends TestCase
         // Noms fixes : un nom tiré au hasard (« Durand »…) apparaîtrait dans la colonne de l'auteur.
         $author = $this->accountWithRole(Role::User);
         $author->update(['last_name' => 'Auteur', 'first_name' => 'Test']);
-        $this->actingAs($author)->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => 'blue']);
+        $this->actingAs($author)->post(route('settings.operation-types.store'), ['name' => 'Usinage', 'color' => '#0072B2']);
         $type = OperationType::query()->sole();
-        $this->actingAs($author)->put(route('settings.operation-types.update', $type), ['name' => 'Fraisage', 'color' => 'sky_blue']);
+        $this->actingAs($author)->put(route('settings.operation-types.update', $type), ['name' => 'Fraisage', 'color' => '#56B4E9']);
         $this->actingAs($author)->post(route('settings.people.store'), ['last_name' => 'Martin', 'first_name' => 'Claire']);
         $person = Person::query()->sole();
         $this->actingAs($author)->put(route('settings.people.update', $person), ['last_name' => 'Durand', 'first_name' => 'Zoé']);

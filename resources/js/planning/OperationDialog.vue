@@ -33,6 +33,7 @@ import LineIcon from './LineIcon.vue';
 import ModalDialog from './ModalDialog.vue';
 import FieldError from './FieldError.vue';
 import AssignmentList from './AssignmentList.vue';
+import { colorStyle } from './colors.js';
 import { busyResourceIds, isInactive, machineLabel, personLabel } from './resources.js';
 import { COMMENT_MAX_LENGTH } from './comments.js';
 import { indexFromIsoDate, isoDateOf, periodLabel, slotOf } from './time.js';
@@ -64,8 +65,6 @@ const comment = ref(props.operation.comment ?? '');
 
 const id = useId();
 const typeName = computed(() => props.type?.name ?? 'Type inconnu');
-const colorClass = computed(() => `couleur-operation-${(props.type?.color ?? 'gray').replace(/_/g, '-')}`);
-
 // Une personne inactive (ADR 0014) garde son étiquette, sans être proposée.
 const peopleItems = computed(() =>
     props.people.map((person) => {
@@ -135,7 +134,7 @@ function submit() {
         <dl class="planning-dialog__summary">
             <dt>Type</dt>
             <dd>
-                <span class="planning-dialog__swatch" :class="colorClass" aria-hidden="true"></span>
+                <span class="planning-dialog__swatch couleur-type" :style="colorStyle(type?.color)" aria-hidden="true"></span>
                 {{ typeName }}
             </dd>
             <dt>OF</dt>
