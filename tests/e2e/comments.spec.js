@@ -22,7 +22,7 @@ test('CO-1, CO-2 : saisir un commentaire, repère sur la frise, retrait', async 
     const win = await readWindow(page);
     const type = win.operation_types.find((item) => item.name === 'Usinage' && !item.archived);
     order = await createOrder(page);
-    await createOperation(page, order.id, type.id, win.window.start + 4);
+    await createOperation(page, order.id, type.id, win.window.today);
 
     const bar = page.locator(`[data-order-id="${order.id}"] .planning-bar`);
     const mark = bar.locator('[data-comment-mark]');

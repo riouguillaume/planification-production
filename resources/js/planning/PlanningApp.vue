@@ -72,6 +72,7 @@ import AddOperationDialog from './AddOperationDialog.vue';
 import ImportDialog from './ImportDialog.vue';
 import GestureTip from './GestureTip.vue';
 import ResourceTable from './ResourceTable.vue';
+import ScheduleExport from './ScheduleExport.vue';
 import ScrollRail from './ScrollRail.vue';
 import ColumnResizer from './ColumnResizer.vue';
 import ResourceResizer from './ResourceResizer.vue';
@@ -87,6 +88,8 @@ const props = defineProps({
     refreshUrl: { type: String, default: '' },
     // Actions sur les opérations (lot D) : data-operations-url. Absente : frise en lecture seule.
     operationsUrl: { type: String, default: '' },
+    // Planning des ressources humaines en PDF (section 20). Absente : bouton « Exporter PDF » masqué.
+    peopleScheduleUrl: { type: String, default: '' },
     // Aperçu et confirmation d'un import Altior (003) : administrateurs seulement. Absentes : bouton « Importer » masqué.
     importPreviewUrl: { type: String, default: '' },
     importUrl: { type: String, default: '' },
@@ -819,14 +822,23 @@ onMounted(() => {
 
         <!--
             Bande fine sous la barre d'outils (LD14) : palette des types
-            d'opération (lot D, vide jusqu'au sous-lot D.1) et explication du
-            réordonnancement désactivé pendant une recherche (C-47, QC40).
+            d'opération (lot D, vide jusqu'au sous-lot D.1), explication du
+            réordonnancement désactivé pendant une recherche (C-47, QC40) et
+            export PDF des ressources humaines (section 20).
         -->
         <div v-if="data" class="planning-strip">
             <OperationPalette v-if="editable" :types="paletteTypes" @start="editing.startCreate" />
             <p v-if="reorderDisabled" :id="reorderHintId" class="planning-strip__hint">
                 {{ reorderHint }}.
             </p>
+            <ScheduleExport
+                v-if="peopleScheduleUrl"
+                :url="peopleScheduleUrl"
+                :view="view"
+                :window-start="data.window.start"
+                :window-end="data.window.end"
+                :show-completed="showCompleted"
+            />
         </div>
 
         <!-- Zone de la frise : toute la hauteur restante (D-16). -->

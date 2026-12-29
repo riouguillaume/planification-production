@@ -44,6 +44,17 @@ final class HexColor
         return ($luminance + 0.05) / 0.05 > 1.05 / ($luminance + 0.05);
     }
 
+    /** Teinte claire de la couleur (20 % sur fond blanc), pour un fond imprimé. */
+    public static function tint(string $color): string
+    {
+        $channels = array_map(
+            fn (string $pair): int => (int) round(255 - (255 - hexdec($pair)) * 0.2),
+            str_split(ltrim($color, '#'), 2),
+        );
+
+        return sprintf('#%02X%02X%02X', ...$channels);
+    }
+
     private static function luminance(string $color): float
     {
         [$red, $green, $blue] = array_map(function (string $pair): float {

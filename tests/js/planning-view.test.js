@@ -47,6 +47,7 @@ async function mount(userId = '7') {
         refreshUrl: '/planning/window/refresh',
         ordersUrl: '/planning/manufacturing-orders',
         loginUrl: '/login',
+        peopleScheduleUrl: '/planning/people-schedule',
         userId,
     });
     app.mount(root);
@@ -294,5 +295,35 @@ describe('nextFocus', () => {
         expect(nextFocus(156, february)).toBe(100);
         expect(nextFocus(110, { start: 0, end: 60, today: 20 })).toBeNull();
         expect(nextFocus(null, { start: 0, end: 60, today: 20 })).toBeNull();
+    });
+});
+
+describe('Export PDF des ressources humaines (section 20)', () => {
+    const link = () => [...root.querySelectorAll('a')].find((a) => a.textContent.trim() === 'Exporter PDF');
+
+    it('suit la vue, la période et le filtre affichés', async () => {
+        await mount();
+        await click('Semaine');
+        expect(link().getAttribute('href')).toBe(
+            `/planning/people-schedule?view=week&start=${mondayOf(TODAY)}&completed=0`,
+        );
+
+        await click('Jour');
+        await click('Jour suivant');
+        expect(link().getAttribute('href')).toBe(`/planning/people-schedule?view=day&start=${TODAY + 2}&completed=0`);
+
+        root.querySelector('.planning-toolbar__filter input').click();
+        await flush();
+        expect(link().getAttribute('href')).toContain('completed=1');
+    });
+
+    it('est désactivé et expliqué en vue « Mois »', async () => {
+        await mount();
+        await click('Mois');
+        expect(link()).toBeUndefined();
+
+        const disabled = [...root.querySelectorAll('button')].find((b) => b.textContent.includes('Exporter PDF'));
+        expect(disabled.getAttribute('aria-disabled')).toBe('true');
+        expect(disabled.title).toContain('choisir la vue « Jour » ou « Semaine »');
     });
 });

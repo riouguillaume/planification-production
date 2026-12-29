@@ -26,6 +26,7 @@
 
 @section('content')
     <div id="planning-app" class="planning-app"
+         data-people-schedule-url="{{ route('planning.people-schedule') }}"
          data-user-id="{{ auth()->id() }}"
          data-window-url="{{ route('planning.window') }}"
          data-refresh-url="{{ route('planning.window.refresh') }}"

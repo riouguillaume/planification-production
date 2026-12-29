@@ -111,15 +111,20 @@ class SecurityHeadersTest extends TestCase
     /**
      * La CSP interdit scripts et styles en ligne : aucune vue ne doit en
      * contenir, sans quoi la page s'afficherait mal ou ne fonctionnerait plus.
+     * Seule exception, pour les styles : le gabarit PDF, lu par dompdf et
+     * jamais envoyé au navigateur (ADR 0017).
      */
     public function test_views_contain_no_inline_script_or_style(): void
     {
         foreach (File::allFiles(resource_path('views')) as $file) {
             $content = $file->getContents();
-            $name = $file->getRelativePathname();
+            $name = str_replace('\\', '/', $file->getRelativePathname());
 
-            $this->assertDoesNotMatchRegularExpression('/<style\b/i', $content, "Balise <style> dans {$name}");
-            $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $content, "Attribut style dans {$name}");
+            if ($name !== 'pdf/people-schedule.blade.php') {
+                $this->assertDoesNotMatchRegularExpression('/<style\b/i', $content, "Balise <style> dans {$name}");
+                $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $content, "Attribut style dans {$name}");
+            }
+
             $this->assertDoesNotMatchRegularExpression('/<script\b(?![^>]*\bsrc=)/i', $content, "Script en ligne dans {$name}");
             $this->assertDoesNotMatchRegularExpression('/\son[a-z]+\s*=/i', $content, "Gestionnaire d'événement en ligne dans {$name}");
             $this->assertDoesNotMatchRegularExpression('/javascript:/i', $content, "URL javascript: dans {$name}");

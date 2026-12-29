@@ -24,6 +24,7 @@ use App\Http\Controllers\Planning\ManufacturingOrderImportPreviewController;
 use App\Http\Controllers\Planning\ManufacturingOrderPositionController;
 use App\Http\Controllers\Planning\ManufacturingOrderSortingController;
 use App\Http\Controllers\Planning\OperationController;
+use App\Http\Controllers\Planning\PeopleScheduleController;
 use App\Http\Controllers\Planning\PlanningController;
 use App\Http\Controllers\Planning\PlanningWindowController;
 use App\Http\Controllers\Settings\MachineController;
@@ -100,6 +101,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/', PlanningController::class)->name('index');
         Route::get('/window', PlanningWindowController::class)->name('window');
         Route::get('/window/refresh', PlanningWindowController::class)->name('window.refresh');
+
+        // Planning des ressources humaines en PDF (section 20) : lecture
+        // seule, tous les rôles ; limitée car la composition est coûteuse.
+        Route::get('/people-schedule', PeopleScheduleController::class)
+            ->middleware('throttle:20,1,people-schedule')
+            ->name('people-schedule');
 
         // Gestion des OF (LC1, LC3 ; contrat de la conception, § 3.3), en
         // JSON. Écritures limitées à 60 par minute et par utilisateur
