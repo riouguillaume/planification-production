@@ -6,7 +6,7 @@
  * horizontalement avec la frise (condition 2 de l'ADR 0009) et verticalement
  * seul, onglets toujours visibles.
  *
- * Deux onglets, « Machines » (actif par défaut) et « Ressources humaines » :
+ * Deux onglets, « Ressources humaines » (actif par défaut) et « Machines » :
  * un seul est dessiné à la fois, une ligne par ressource, y compris sans
  * opération ; une personne inactive (ADR 0014) seulement si elle en a une sur
  * la période, avec la mention « inactive ». Les lignes (regroupement,
@@ -36,8 +36,8 @@ const props = defineProps({
 });
 
 const TABS = [
-    { key: 'machines', icon: 'machine', title: 'Machines', empty: 'Aucune machine dans le paramétrage.' },
     { key: 'people', icon: 'people', title: 'Ressources humaines', empty: 'Aucune personne dans le paramétrage.' },
+    { key: 'machines', icon: 'machine', title: 'Machines', empty: 'Aucune machine dans le paramétrage.' },
 ];
 
 const id = useId();

@@ -284,6 +284,7 @@ test('tableau des ressources présent : visible sous les OF, sans les parcourir,
 
     try {
         await page.reload();
+        await page.getByRole('tab', { name: 'Machines', exact: true }).click();
         const resource = page.getByText(machine.name).first();
         await expect(resource).toBeAttached();
         const before = await measure(page);

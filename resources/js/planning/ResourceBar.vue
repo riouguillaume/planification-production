@@ -2,7 +2,7 @@
 /*
  * Barre d'une opération dans le tableau des ressources (LE3) : couleur du
  * type, libellé « numéro d'OF · client · intitulé » (client ou intitulé
- * absent : omis), tronqué si la barre est étroite, empilée comme sur la frise.
+ * absent, ou client déjà cité dans l'intitulé : omis), tronqué si la barre est étroite, empilée comme sur la frise.
  * Consultation seule (E-5) : ni focus, ni geste, ni fenêtre ; l'info-bulle
  * et le texte accessible donnent le libellé entier, le type, la période réelle, le débordement et, le
  * cas échéant, la double affectation de la ressource (LE4).
@@ -15,6 +15,7 @@
  */
 import { computed } from 'vue';
 import { colorStyle } from './colors.js';
+import { orderLabel } from './orderLabel.js';
 import { periodLabel } from './time.js';
 import DoubleAssignmentMark from './DoubleAssignmentMark.vue';
 
@@ -30,9 +31,7 @@ const props = defineProps({
 });
 
 const typeName = computed(() => props.type?.name ?? 'Type inconnu');
-const name = computed(() =>
-    [props.order?.number, props.order?.customer, props.order?.description].filter(Boolean).join(' · '),
-);
+const name = computed(() => orderLabel(props.order));
 
 const shown = computed(() => {
     const { preview, bar, windowStart, windowEnd } = props;
