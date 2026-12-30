@@ -9,6 +9,7 @@
 --}}
 @use('App\Support\HalfDay')
 @use('App\Support\HexColor')
+@use('App\Support\OrderLabel')
 @php
     $slots = range($start, $end - 1);
     $nameWidth = $week ? 32 : 46;
@@ -104,7 +105,7 @@
                                 @php
                                     $order = $bar['operation']->manufacturingOrder;
                                     $color = $bar['operation']->operationType->color;
-                                    $details = implode("\u{A0}· ", array_filter([$order->customer, $order->description], filled(...)));
+                                    $details = implode("\u{A0}· ", OrderLabel::details($order->customer, $order->description));
                                 @endphp
                                 <div class="barre" style="border-left-color: {{ $color }}; background-color: {{ HexColor::tint($color) }}">
                                     @if ($bar['continues_before'])<span class="suite">◀</span>@endif

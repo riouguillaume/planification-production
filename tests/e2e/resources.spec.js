@@ -87,7 +87,7 @@ const resourceRow = (page, label) =>
         has: page.locator('.planning-resource-row__name', { hasText: new RegExp(`^${label}$`) }),
     });
 
-/** Onglet du tableau des ressources (« Machines » par défaut). */
+/** Onglet du tableau des ressources (« Ressources humaines » par défaut). */
 const showTab = (page, name) => page.getByRole('tab', { name, exact: true }).click();
 
 test('E-1 : affecter deux personnes et une machine dans la fenêtre « Opération », persistance', async ({ page }, testInfo) => {
@@ -176,9 +176,11 @@ test('E-1 : affecter deux personnes et une machine dans la fenêtre « Opératio
 
     // Persistance : après rechargement, étiquettes et barres dans le tableau.
     await page.reload();
-    await expect(page.getByRole('tab', { name: 'Machines', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab')).toHaveText(['Ressources humaines', 'Machines']);
+    await showTab(page, 'Machines');
     await expect(resourceRow(page, `${name}-PRESSE`).locator('.planning-resource-bar')).toContainText(order.number);
-    await showTab(page, 'Ressources humaines');
+    await page.reload();
+    await expect(page.getByRole('tab', { name: 'Ressources humaines', exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(resourceRow(page, `${name}A Alice`).locator('.planning-resource-bar')).toHaveCount(1);
     await expect(resourceRow(page, `${name}B Alice`).locator('.planning-resource-bar')).toHaveCount(1);
     await expect(resourceRow(page, `${name}-PRESSE`)).toHaveCount(0);

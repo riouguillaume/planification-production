@@ -15,6 +15,8 @@ async function open(page) {
     await page.goto('/planning');
     await expect(page.locator('.planning-row').nth(59)).toBeAttached();
     await expect(splitter(page)).toBeVisible();
+    // La machine créée : un onglet vide est plus bas que la hauteur minimale.
+    await page.getByRole('tab', { name: 'Machines', exact: true }).click();
 }
 
 test.beforeEach(async ({ page }) => {

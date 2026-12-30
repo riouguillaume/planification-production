@@ -47,6 +47,7 @@ test('coché : OF terminés seuls, partout ; décoché : OF en cours seuls', asy
 
     orders[1] = await completeOrder(page, orders[1]);
     await page.reload();
+    await page.getByRole('tab', { name: 'Machines', exact: true }).click();
 
     const filter = page.locator('.planning-toolbar__filter input');
     const row = (index) => page.locator(`[data-order-id="${orders[index].id}"]`);

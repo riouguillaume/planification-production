@@ -108,6 +108,7 @@ test('teinte prédéfinie puis couleur personnalisée, jusqu’à la frise et au
     await page.goto('/planning');
     await expectColors(page.locator(`[data-type-id="${type.id}"]`), '#FFEEDD', BLACK);
     await expectColors(page.locator(`[data-operation-id="${operation.id}"]`), '#FFEEDD', BLACK);
+    await page.getByRole('tab', { name: 'Machines', exact: true }).click();
     await expectColors(page.locator(`[data-resource-operation-id="${operation.id}"]`), '#FFEEDD', BLACK);
     await page.locator(`[data-operation-id="${operation.id}"]`).scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath('frise.png') });

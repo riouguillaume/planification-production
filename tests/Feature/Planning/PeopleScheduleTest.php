@@ -272,6 +272,17 @@ class PeopleScheduleTest extends TestCase
         );
     }
 
+    public function test_customer_already_in_the_description_is_not_repeated(): void
+    {
+        $person = Person::factory()->create();
+        $this->operation(0, 1, ['number' => 'OF260272', 'customer' => 'Médiaco  Lift', 'description' => 'MEDIACO LIFT - Support THL'], $person);
+
+        $this->export(['view' => 'day', 'start' => self::MONDAY]);
+
+        $this->assertStringContainsString('OF260272</span>&nbsp;· MEDIACO LIFT - Support THL', $this->html);
+        $this->assertStringNotContainsString('Médiaco', $this->html);
+    }
+
     public function test_free_text_is_escaped(): void
     {
         $this->operation(0, 1, ['description' => '<img src="file:///etc/passwd">'], Person::factory()->create());

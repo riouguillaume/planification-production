@@ -116,7 +116,7 @@ async function mount(props = {}) {
 const table = () => root.querySelector('[data-resource-table]');
 const section = (key) => table().querySelector(`[data-resource-section="${key}"]`);
 const tab = (key) => table().querySelector(`[data-resource-tab="${key}"]`);
-/** Affiche un onglet du tableau (« machines » par défaut, ou « people »). */
+/** Affiche un onglet du tableau (« people » par défaut, ou « machines »). */
 async function showTab(key) {
     tab(key).click();
     await nextTick();
@@ -278,7 +278,7 @@ describe('personne inactive (ADR 0014, RH-5, RH-6)', () => {
 });
 
 describe('Tableau des ressources (E-4, LE3)', () => {
-    it('sous les lignes d’OF, dans le même cadre : onglets « Machines » (par défaut) et « Ressources humaines »', async () => {
+    it('sous les lignes d’OF, dans le même cadre : onglets « Ressources humaines » (par défaut) et « Machines »', async () => {
         await mount();
         expect(root.querySelector('.planning-frame').contains(table())).toBe(true);
         // Hors de la zone des OF, qui défile seule verticalement.
@@ -290,18 +290,18 @@ describe('Tableau des ressources (E-4, LE3)', () => {
         const names = () =>
             [...table().querySelectorAll('.planning-resource-row__name')].map((element) => element.textContent);
         expect([...table().querySelectorAll('[role="tab"]')].map((element) => element.textContent.trim())).toEqual([
-            'Machines',
             'Ressources humaines',
+            'Machines',
         ]);
+        expect(section('machines')).toBeNull();
+        expect(names()).toEqual(['Durand Léa', 'Martin Paul', 'Petit Ana']);
+
+        await showTab('machines');
         expect(section('people')).toBeNull();
         expect(names()).toEqual(['Presse 1', 'Tour CN']);
         expect(resourceRow('Presse 1').querySelector('.planning-resource-row__detail').textContent).toBe(
             'Hydraulique 200 t',
         );
-
-        await showTab('people');
-        expect(section('machines')).toBeNull();
-        expect(names()).toEqual(['Durand Léa', 'Martin Paul', 'Petit Ana']);
         // Même fond de colonnes que la frise (alignement).
         expect(table().querySelectorAll('.planning-background > div')).toHaveLength(56);
     });
@@ -311,31 +311,31 @@ describe('Tableau des ressources (E-4, LE3)', () => {
         const selected = () => [...table().querySelectorAll('[role="tab"]')].map((element) => element.getAttribute('aria-selected'));
         const panel = () => table().querySelector('[role="tabpanel"]');
         expect(selected()).toEqual(['true', 'false']);
-        expect(tab('machines').tabIndex).toBe(0);
-        expect(tab('people').tabIndex).toBe(-1);
-        expect(tab('machines').getAttribute('aria-controls')).toBe(panel().id);
-        expect(panel().getAttribute('aria-labelledby')).toBe(tab('machines').id);
-
-        tab('machines').focus();
-        key(tab('machines'), 'ArrowRight');
-        await flush();
-        expect(selected()).toEqual(['false', 'true']);
-        expect(document.activeElement).toBe(tab('people'));
+        expect(tab('people').tabIndex).toBe(0);
+        expect(tab('machines').tabIndex).toBe(-1);
+        expect(tab('people').getAttribute('aria-controls')).toBe(panel().id);
         expect(panel().getAttribute('aria-labelledby')).toBe(tab('people').id);
 
+        tab('people').focus();
         key(tab('people'), 'ArrowRight');
         await flush();
+        expect(selected()).toEqual(['false', 'true']);
         expect(document.activeElement).toBe(tab('machines'));
-        key(tab('machines'), 'End');
+        expect(panel().getAttribute('aria-labelledby')).toBe(tab('machines').id);
+
+        key(tab('machines'), 'ArrowRight');
         await flush();
         expect(document.activeElement).toBe(tab('people'));
-        key(tab('people'), 'Home');
+        key(tab('people'), 'End');
+        await flush();
+        expect(document.activeElement).toBe(tab('machines'));
+        key(tab('machines'), 'Home');
         await flush();
         expect(selected()).toEqual(['true', 'false']);
 
         // Alt + flèche reste au navigateur (page précédente).
         const back = new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true });
-        tab('machines').dispatchEvent(back);
+        tab('people').dispatchEvent(back);
         await flush();
         expect(back.defaultPrevented).toBe(false);
         expect(selected()).toEqual(['true', 'false']);
@@ -343,10 +343,10 @@ describe('Tableau des ressources (E-4, LE3)', () => {
 
     it('l’onglet choisi est conservé après une actualisation des données', async () => {
         await mount();
-        await showTab('people');
+        await showTab('machines');
         check(root.querySelector('.planning-toolbar__filter input'), true);
         await flush();
-        expect(section('people')).not.toBeNull();
+        expect(section('machines')).not.toBeNull();
     });
 
     it('barres « numéro d’OF · client · intitulé », couleur du type, mêmes positions que sur la frise', async () => {
@@ -373,6 +373,23 @@ describe('Tableau des ressources (E-4, LE3)', () => {
         expect(tour.textContent).toContain('déborde de la période affichée des deux côtés');
     });
 
+    it('client déjà cité dans l’intitulé : non répété, dans les deux onglets et l’info-bulle', async () => {
+        api.fetchWindow.mockImplementation(() => {
+            const data = windowData();
+            Object.assign(data.manufacturing_orders[0], { customer: 'Médiaco  Lift', description: 'MEDIACO LIFT - Support THL' });
+
+            return Promise.resolve(data);
+        });
+        await mount();
+
+        for (const [key, label] of [['people', 'Durand Léa'], ['machines', 'Presse 1']]) {
+            await showTab(key);
+            const resource = resourceBar(label, 100);
+            expect(resource.querySelector('.planning-bar__name').textContent).toBe('OF-2 · MEDIACO LIFT - Support THL');
+            expect(resource.getAttribute('title')).toMatch(/^OF-2 · MEDIACO LIFT - Support THL, Usinage, /);
+        }
+    });
+
     it('une ressource sans opération a sa ligne, vide', async () => {
         api.fetchWindow.mockImplementation(() => {
             const data = windowData();
@@ -381,6 +398,7 @@ describe('Tableau des ressources (E-4, LE3)', () => {
             return Promise.resolve(data);
         });
         await mount();
+        await showTab('machines');
         expect(resourceRow('Tour CN').querySelectorAll('.planning-resource-bar')).toHaveLength(0);
     });
 
@@ -485,6 +503,8 @@ describe('Double affectation (E-6, LE4)', () => {
         }
 
         // Onglet « Machines » affiché : la frise signale quand même les personnes.
+        await showTab('machines');
+        expect(bar(100).querySelector('[data-double-assignment]')).not.toBeNull();
         expect(section('machines')).not.toBeNull();
 
         expect(bar(103).querySelector('[data-double-assignment]')).toBeNull();
@@ -572,6 +592,7 @@ describe('Fenêtre « Opération » : affectations (E-1, LE1)', () => {
         expect(dialog()).toBeNull();
 
         // Le tableau et les repères suivent l'enregistrement.
+        await showTab('machines');
         expect(resourceBars('Presse 1')).toEqual([100, 101]);
         await showTab('people');
         expect(resourceBars('Durand Léa')).toEqual([100]);
