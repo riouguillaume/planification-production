@@ -12,6 +12,9 @@ async function exportPdf(page) {
     const link = page.getByRole('link', { name: 'Exporter PDF' });
     const [download] = await Promise.all([page.waitForEvent('download'), link.click()]);
 
+    // Même schéma et même hôte que la page : jamais de contenu mixte.
+    expect(await link.getAttribute('href')).toMatch(/^\/planning\/people-schedule\?/);
+    expect(new URL(download.url()).origin).toBe(new URL(page.url()).origin);
     expect((await readFile(await download.path())).subarray(0, 5).toString()).toBe('%PDF-');
     await expect(page.locator('.planning-toolbar')).toBeVisible();
 

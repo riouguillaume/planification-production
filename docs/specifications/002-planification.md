@@ -780,3 +780,4 @@ Demande de l'utilisateur du 2026-12-29. Décision technique : ADR 0017. Aucune m
 - **PDF-6** (LP5) — Une personne sans affectation sur la période est absente ; une période vide donne un document lisible.
 - **PDF-7** (LP6) — L'export suit la bascule « OF terminés ».
 - **PDF-8** — Le nombre de requêtes ne dépend pas du nombre de personnes ; 20 exports au plus par minute et par utilisateur.
+- **PDF-9** — L'adresse du PDF est relative et la réponse est directe, sans redirection : le téléchargement garde le schéma et l'hôte de la page.

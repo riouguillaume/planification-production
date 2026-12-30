@@ -10,6 +10,7 @@ use App\Models\Operation;
 use App\Models\OperationType;
 use App\Models\Person;
 use App\Models\User;
+use App\Providers\AppServiceProvider;
 use App\Services\Planning\PeopleSchedulePdf;
 use App\Services\Planning\PeopleScheduleQuery;
 use Carbon\CarbonImmutable;
@@ -80,6 +81,64 @@ class PeopleScheduleTest extends TestCase
         $this->get($url)->assertRedirect(route('login'));
         $this->actingAs(User::factory()->state(['role' => Role::User])->create())
             ->get($url)->assertRedirect(route('two-factor.setup'));
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function pageOrigins(): array
+    {
+        return [
+            'local, HTTP' => ['http://localhost', false],
+            'HTTPS' => ['https://localhost', false],
+            'production, HTTPS' => ['https://planification.example.fr', true],
+            // Protocole mal détecté : le lien ne doit pas en dépendre.
+            'production, HTTPS vu comme HTTP' => ['http://planification.example.fr', true],
+        ];
+    }
+
+    /**
+     * Lien relatif et réponse directe : le téléchargement garde le schéma et
+     * l'hôte de la page, sans contenu mixte possible.
+     */
+    #[DataProvider('pageOrigins')]
+    public function test_download_keeps_the_scheme_of_the_page(string $origin, bool $production): void
+    {
+        $this->actingAs($this->accountWithRole(Role::User));
+
+        if ($production) {
+            config(['app.url' => 'https://planification.example.fr']);
+            // Le temps du forçage seulement : ensuite, TrustHosts garderait
+            // l'hôte en statique pour les tests suivants.
+            $this->app['env'] = 'production';
+            (new AppServiceProvider($this->app))->boot();
+            $this->app['env'] = 'testing';
+        }
+
+        $this->get($origin.'/planning')->assertOk()
+            ->assertSee('data-people-schedule-url="/planning/people-schedule"', false);
+
+        $response = $this->get($origin.'/planning/people-schedule?view=day&start='.self::MONDAY)
+            ->assertOk()
+            ->assertHeaderMissing('Location')
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'attachment; filename="planning-ressources-humaines-2027-02-01.pdf"');
+
+        $this->assertSame(str_starts_with($origin, 'https://'), $response->headers->has('Strict-Transport-Security'));
+    }
+
+    /**
+     * Le HTTPS n'est imposé qu'en production, même si APP_URL est en https :
+     * en local, les autres liens restent aussi dans le schéma de la page.
+     */
+    public function test_https_is_not_forced_outside_production(): void
+    {
+        config(['app.url' => 'https://planification.example.fr']);
+        (new AppServiceProvider($this->app))->boot();
+
+        $this->actingAs($this->accountWithRole(Role::User))
+            ->get('http://localhost/planning')->assertOk()
+            ->assertSee('data-window-url="http://localhost/planning/window"', false);
     }
 
     /**
