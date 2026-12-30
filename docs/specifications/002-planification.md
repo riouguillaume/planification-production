@@ -754,3 +754,30 @@ Demande de l'utilisateur du 2026-12-23, plan validé le même jour. Décision te
 - **RH-11** (LR9) — Créer un compte au nom d'une personne saisie à la main propose de la lier, choix coché par défaut ; la lier ne crée aucune personne et conserve ses opérations. Choisir « Créer une nouvelle personne » laisse l'existante intacte. Une personne liée, renommée ou supprimée entre-temps est refusée, sans créer le compte.
 - **RH-12** (LR10) — Fusionner transfère toutes les opérations à la personne liée, puis supprime la fiche manuelle ; le nombre d'opérations ne change pas. Une cible non liée ou inactive est refusée, de même que la fusion d'une personne liée. Une fenêtre « Opération » ouverte avant la fusion est signalée périmée.
 - **RH-13** (LR11) — Supprimer un compte dont la personne a des opérations conserve ces opérations, sous un nom anonymisé et inactif ; sans opération, la personne disparaît.
+
+## 20. Export PDF du planning des ressources humaines
+
+Demande de l'utilisateur du 2026-12-29. Décision technique : ADR 0017. Aucune migration. Points marqués **[défaut]** : choix à valider sur le rendu.
+
+### 20.1 Décisions
+
+| # | Décision |
+|---|---|
+| LP1 | **Périmètre** : personnes uniquement, jamais les machines. Lecture seule, ouverte à tous les rôles comme le tableau des ressources (G1) **[défaut]**. |
+| LP2 | **Période** : celle de la vue affichée, une journée ou une semaine du lundi au dimanche. Bouton « Exporter PDF » à droite de la palette, la barre d'outils étant pleine à 1440 px (V-6) **[défaut]**. Pas d'export en vue « Mois » : le bouton y est désactivé et l'explique **[défaut]**. |
+| LP3 | **Case** : « N° d'OF · client · intitulé », comme dans le tableau des ressources (LE3) ; l'intitulé est la description de l'OF, une opération n'ayant pas d'intitulé propre. Client ou intitulé absent : omis. Le texte n'est jamais tronqué. Couleur du type en filet et en fond clair, légende des types en fin de document **[défaut]**. |
+| LP4 | **Mise en page** : jour en A4 portrait **[défaut]**, semaine en A4 paysage ; personnes en lignes, matin et après-midi en colonnes. Une opération de plusieurs demi-journées occupe une seule case élargie ; deux opérations simultanées s'empilent ; ◀ et ▶ signalent une opération qui dépasse la période **[défaut]**. En-tête (logo, titre, période, date et heure de génération) et échelle des jours répétés sur chaque page ; pages numérotées. |
+| LP5 | **Personnes** : seules celles qui ont une affectation sur la période, y compris inactives (LR5). Aucune : le document le dit. |
+| LP6 | **OF terminés** : l'export suit la bascule de la frise (E2 bis) ; cochée, il ne contient que les OF terminés et l'indique sous le titre **[défaut]**. |
+
+### 20.2 Critères d'acceptation
+
+- **PDF-1** (LP1) — Un visiteur ou un compte sans double authentification est refusé ; aucune machine ne figure dans le document.
+- **PDF-2** (LP2) — En vue « Jour » puis « Semaine », le fichier téléchargé porte sur la période affichée ; en vue « Mois », le bouton est désactivé ; le serveur refuse toute autre vue (422).
+- **PDF-3** (LP3) — Une case donne le numéro d'OF, le client et l'intitulé ; un texte saisi n'est jamais interprété comme du HTML.
+- **PDF-4** (LP4) — Jour en portrait, semaine en paysage avec sept jours ; en-tête sur chaque page.
+- **PDF-5** (LP4) — Des opérations simultanées s'empilent sans se recouvrir.
+- **PDF-6** (LP5) — Une personne sans affectation sur la période est absente ; une période vide donne un document lisible.
+- **PDF-7** (LP6) — L'export suit la bascule « OF terminés ».
+- **PDF-8** — Le nombre de requêtes ne dépend pas du nombre de personnes ; 20 exports au plus par minute et par utilisateur.
+- **PDF-9** — L'adresse du PDF est relative et la réponse est directe, sans redirection : le téléchargement garde le schéma et l'hôte de la page.

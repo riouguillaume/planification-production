@@ -24,6 +24,13 @@ class HexColorTest extends TestCase
         }
     }
 
+    public function test_tint_is_a_light_shade(): void
+    {
+        $this->assertSame('#CCE3F0', HexColor::tint('#0072B2'));
+        $this->assertSame('#FFFFFF', HexColor::tint('#FFFFFF'));
+        $this->assertSame('#CCCCCC', HexColor::tint('#000000'));
+    }
+
     public function test_label_is_the_preset_name_or_the_code(): void
     {
         $this->assertSame('Vert sapin', HexColor::label('#1A5F2B'));

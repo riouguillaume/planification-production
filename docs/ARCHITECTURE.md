@@ -22,6 +22,7 @@ Stack et justification : `TECH_STACK.md` et ADR 0003.
 | `app/Actions/Accounts`, `app/Actions/Auth`, `app/Actions/Fortify` | Logique métier : une action par opération (créer, activer, désactiver, réactiver, changer de rôle, réinitialiser le TOTP, fermer les sessions, anonymiser…) | Réutilisées par les contrôleurs et les commandes |
 | `app/Services` | Services transverses : `AuditLogger`, limiteurs (`LoginRateLimiter`, `TwoFactorAccountRateLimiter`), `InstallationAccess`, `DeferredNotifier` | |
 | `app/Services/Altior` | Import des OF (spécification 003, ADR 0012) : `XlsxArchive` (contrôles du fichier), `XlsxSheetReader` (cellules), `AltiorExport` (lignes de l'export), `ManufacturingOrderImportPlan` (rapprochement avec les OF, sans écriture) | |
+| `app/Services/Planning/PeopleSchedule*`, `resources/views/pdf`, `resources/pdf` | Planning des ressources humaines en PDF (002, section 20, ADR 0017) : lecture, composition dompdf, gabarit, logo et police | Le gabarit n'est jamais servi au navigateur |
 | `app/Enums` | `Role`, `AuditEvent` | |
 | `app/Policies` | `UserPolicy`, `AuditLogPolicy` (ADR 0007), `ManufacturingOrderPolicy` (import, 003-Q1) | |
 | `app/Http/Middleware` | `SecurityHeaders` (global), `EnsureAccountIsActive`, `EnforceTwoFactor` (groupe web, refus par défaut) | |

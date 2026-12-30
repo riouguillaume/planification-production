@@ -401,6 +401,26 @@
         white-space: nowrap;
     }
 
+    /* « Exporter PDF » : tient dans la bande, à droite ; contour de focus à l'intérieur, la bande coupant ce qui dépasse. */
+    .bouton.planning-export {
+        flex: none;
+        min-height: 1.75rem;
+        margin-left: auto;
+        padding: 0 0.625rem;
+        font-size: 0.75rem;
+        line-height: 1rem;
+    }
+
+    .bouton.planning-export:focus-visible {
+        outline-offset: -3px;
+    }
+
+    @media (pointer: coarse) {
+        .bouton.planning-export {
+            min-height: 2rem;
+        }
+    }
+
     .planning-empty p + p {
         margin-top: 0.25rem;
     }

@@ -18,6 +18,8 @@
         </include>
     </source>
     <php>
+        <!-- La suite complète dépasse les 128 Mo par défaut dans un seul processus. -->
+        <ini name="memory_limit" value="256M"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_NAME" value="Planification de production"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

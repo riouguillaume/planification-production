@@ -71,6 +71,13 @@
 - Contournement : bouton « Rétablir le tri par numéro ».
 - Statut : ouverte
 
+### AN-011 — Téléchargement du PDF bloqué par Chrome en local
+- Constatée le : 2026-12-30
+- Description : sur `http://planification.local`, Chrome bloque l'export PDF (« le site n'utilise pas une connexion sécurisée »). Ce n'est pas du contenu mixte : la page et le PDF sont tous deux en HTTP. Chrome avertit pour tout téléchargement hors TLS, sauf depuis une origine locale réputée sûre (`localhost`, `*.localhost`, `127.0.0.1`). Reproduit avec Chrome 159 et un serveur d'essai : bloqué sur `planification.local`, téléchargé sans avertissement sur `planification.localhost`.
+- Impact : poste de développement uniquement. En production, page et PDF sont en HTTPS.
+- Contournement : « Conserver » dans Chrome, ou servir le site local sous `planification.localhost` (`ServerAlias` dans `httpd-vhosts.conf`).
+- Statut : ouverte (configuration du poste, à décider). L'URL du PDF est relative depuis le 2026-12-30, ce qui ne suffit pas à lever cet avertissement.
+
 ## Format
 
 ```

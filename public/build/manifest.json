@@ -8,7 +8,7 @@
     "name": "colors"
   },
   "resources/css/app.css": {
-    "file": "assets/app-D9IxZWap.css",
+    "file": "assets/app-BAuOg4sR.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -44,7 +44,7 @@
     ]
   },
   "resources/js/planning/main.js": {
-    "file": "assets/main-gYH2x-At.js",
+    "file": "assets/main-DIg-DNKA.js",
     "name": "main",
     "src": "resources/js/planning/main.js",
     "isEntry": true,
