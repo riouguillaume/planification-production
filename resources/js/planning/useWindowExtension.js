@@ -44,6 +44,9 @@ export function mergeWindows(current, added) {
         operation_types: mergeById(current.operation_types, added.operation_types),
         people: mergeById(current.people, added.people),
         machines: mergeById(current.machines, added.machines),
+        // Une entrée hors de la période n'est pas dessinée : showOnly() n'a pas à les filtrer.
+        hr_entries: mergeById(current.hr_entries, added.hr_entries),
+        hr_categories: mergeById(current.hr_categories, added.hr_categories),
     };
 }
 

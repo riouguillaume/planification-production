@@ -1,11 +1,11 @@
 {{--
-    Aperçu d'un type d'opération : poutrelle en volume et barre du planning,
+    Aperçu : poutrelle en volume et barre du planning,
     à la couleur et au nom saisis. Demande JavaScript (type-color.js), qui
     retire l'attribut hidden. Couleur par variables CSS (CSSOM), jamais par un
     attribut style (CSP, ADR 0008) ; ombres et reflets en noir et blanc
     translucides, valables pour toute couleur.
 --}}
-<aside class="apercu-type" aria-label="Aperçu" data-type-preview hidden>
+<aside class="apercu-type" aria-label="Aperçu" data-type-preview data-sample="{{ $sample }}" hidden>
     <div>
         <p class="apercu-type__titre">Aperçu en direct</p>
         <p class="apercu-type__couleur" data-color-caption></p>

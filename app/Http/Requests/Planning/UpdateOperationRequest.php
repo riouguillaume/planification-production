@@ -30,7 +30,7 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class UpdateOperationRequest extends FormRequest
 {
-    public const END_BEFORE_START_MESSAGE = 'La fin doit être postérieure au début.';
+    public const END_BEFORE_START_MESSAGE = OperationPeriodRules::END_BEFORE_START_MESSAGE;
 
     public const TOO_LONG_MESSAGE = "Une opération ne peut pas durer plus d'un an (730 demi-journées).";
 
@@ -77,7 +77,7 @@ class UpdateOperationRequest extends FormRequest
     {
         return [
             'start' => OperationPeriodRules::halfDay(),
-            'end' => [...OperationPeriodRules::halfDay(), $this->periodRule()],
+            'end' => [...OperationPeriodRules::halfDay(), OperationPeriodRules::endAfterStart($this->input('start'), self::TOO_LONG_MESSAGE)],
             'version' => VersionRequest::versionRules(),
             'comment' => ['sometimes', 'bail', 'nullable', 'string', 'max:'.Operation::COMMENT_MAX_LENGTH, new MultiLineText],
             'people' => $this->assignmentRules(Person::class, self::INVALID_PEOPLE_MESSAGE, self::DUPLICATE_PEOPLE_MESSAGE, self::MISSING_PEOPLE_MESSAGE),
@@ -188,28 +188,5 @@ class UpdateOperationRequest extends FormRequest
                 $fail($missing);
             }
         }];
-    }
-
-    /**
-     * Fin postérieure au début et durée maximale, contrôlées seulement si
-     * le début est lui-même un entier (sinon son erreur suffit).
-     */
-    private function periodRule(): Closure
-    {
-        return function (string $attribute, mixed $value, Closure $fail): void {
-            $start = $this->input('start');
-
-            if (filter_var($start, FILTER_VALIDATE_INT) === false) {
-                return;
-            }
-
-            $duration = (int) $value - (int) $start;
-
-            if ($duration <= 0) {
-                $fail(self::END_BEFORE_START_MESSAGE);
-            } elseif ($duration > Operation::MAX_HALF_DAYS) {
-                $fail(self::TOO_LONG_MESSAGE);
-            }
-        };
     }
 }

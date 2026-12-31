@@ -11,6 +11,7 @@ use App\Enums\AuditEvent;
 use App\Enums\Role;
 use App\Exceptions\AccountActionRefused;
 use App\Models\AuditLog;
+use App\Models\HrEntry;
 use App\Models\Operation;
 use App\Models\Person;
 use App\Models\User;
@@ -173,7 +174,7 @@ class AccountRemovalTest extends TestCase
 
         $this->get(route('admin.accounts.remove', $account))->assertOk()
             ->assertSee('supprimé définitivement')
-            ->assertSee('fiche de ressource humaine, sans opération, sera supprimée');
+            ->assertSee('fiche de ressource humaine, sans opération ni entrée RH, sera supprimée');
         $this->remove($account, AccountRemovalMode::Delete)
             ->assertRedirect(route('admin.accounts.index'))
             ->assertSessionHas('status', 'Compte supprimé.');
@@ -565,5 +566,27 @@ class AccountRemovalTest extends TestCase
         return $this->from(route('admin.accounts.remove', $account))->post(route('admin.accounts.remove.store', $account), [
             'mode' => $mode->value, 'email' => $account->email, 'password' => self::PASSWORD, ...$data,
         ]);
+    }
+
+    /**
+     * HR-9 (LK7) : une personne qui n'a que des entrées RH impose
+     * l'anonymisation ; ses entrées sont conservées, sans son nom.
+     */
+    public function test_hr9_hr_entries_are_kept_when_the_account_is_removed(): void
+    {
+        $account = User::factory()->notActivated()->state(['role' => Role::User])->create();
+        $person = $this->personOf($account);
+        $this->assertSame(AccountRemovalMode::Delete, RemoveAccount::modeFor($account->fresh()));
+
+        $entry = HrEntry::factory()->for($person)->create();
+        $this->assertSame(AccountRemovalMode::Anonymize, RemoveAccount::modeFor($account->fresh()));
+        $this->get(route('admin.accounts.remove', $account))->assertOk()
+            ->assertSee('Entrées RH : son entrée est conservée, sans son nom.');
+
+        $this->remove($account, AccountRemovalMode::Anonymize)->assertSessionHasNoErrors();
+
+        $this->assertModelExists($entry);
+        $this->assertNotSame($person->last_name, $person->fresh()->last_name);
+        $this->assertFalse($person->fresh()->isActive());
     }
 }

@@ -21,6 +21,9 @@ return [
         'comment' => [
             'changed' => 'modifié',
         ],
+        'category' => [
+            'changed' => 'modifiée',
+        ],
         'scope' => [
             'all' => 'toutes les sessions',
             'others' => 'autres sessions',

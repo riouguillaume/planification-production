@@ -137,3 +137,27 @@ export async function deleteMachine(page, machine) {
     await submitForm(page, 'DELETE', `/settings/machines/${machine.id}`);
     await assertDeleted(page, 'machines', machine);
 }
+
+/** Catégorie RH (section 21), par le formulaire du paramétrage. */
+export async function createHrCategory(page, name, color = '#009E73') {
+    await submitForm(page, 'POST', '/settings/hr-categories', { name, color });
+    const category = (await readWindow(page)).hr_categories.find((item) => item.name === name);
+
+    if (!category) {
+        throw new Error(`Catégorie RH ${name} non créée.`);
+    }
+
+    return category;
+}
+
+/** À appeler une fois ses entrées supprimées : sinon, elle est archivée. */
+export async function deleteHrCategory(page, category) {
+    await submitForm(page, 'DELETE', `/settings/hr-categories/${category.id}`);
+    await assertDeleted(page, 'hr_categories', category);
+}
+
+export async function deleteHrEntriesOf(page, person) {
+    for (const entry of (await readWindow(page)).hr_entries.filter((item) => item.person_id === person.id)) {
+        await send(page, 'DELETE', `/planning/hr-entries/${entry.id}`, { version: entry.version });
+    }
+}

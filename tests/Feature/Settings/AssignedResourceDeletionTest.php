@@ -4,6 +4,7 @@ namespace Tests\Feature\Settings;
 
 use App\Enums\Role;
 use App\Exceptions\SettingsResourceAssigned;
+use App\Models\HrEntry;
 use App\Models\Machine;
 use App\Models\ManufacturingOrder;
 use App\Models\Operation;
@@ -173,5 +174,26 @@ class AssignedResourceDeletionTest extends TestCase
             fn () => DB::table('machine_operation')->insert(['operation_id' => $operation->id, 'machine_id' => 999999]),
             QueryException::class,
         );
+    }
+
+    /**
+     * HR-9 (LK7) : une personne qui a une entrée RH n'est pas supprimée.
+     */
+    public function test_hr9_a_person_with_an_hr_entry_is_not_deleted(): void
+    {
+        $person = Person::factory()->create();
+        HrEntry::factory()->for($person)->create();
+
+        $this->delete(route('settings.people.destroy', $person))
+            ->assertSessionHas('error', 'Cette personne a 1 entrée RH : elle ne peut pas être supprimée.');
+
+        Operation::factory()->count(2)->create()->each(fn (Operation $operation) => $operation->people()->attach($person));
+
+        $this->delete(route('settings.people.destroy', $person))
+            ->assertSessionHas('error', 'Cette personne est affectée à 2 opérations et a 1 entrée RH : elle ne peut pas être supprimée.');
+        $this->assertModelExists($person);
+
+        $this->expectException(QueryException::class);
+        DB::table('people')->where('id', $person->id)->delete();
     }
 }

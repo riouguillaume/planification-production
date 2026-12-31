@@ -9,8 +9,7 @@
  * lignes (LG1), bouton « Supprimer… » (LD6). Un seul bouton « Enregistrer »
  * envoie la période, les affectations et le commentaire.
  *
- * La fin saisie est la dernière demi-journée incluse ; elle est convertie
- * en fin exclusive (convention de time.js) avant l'envoi. Les règles (fin
+ * La période est saisie par PeriodFields. Les règles (fin
  * après le début, durée maximale, ressources existantes) sont vérifiées
  * par le serveur, dont les erreurs 422 s'affichent sous les champs et sous
  * les listes.
@@ -33,10 +32,11 @@ import LineIcon from './LineIcon.vue';
 import ModalDialog from './ModalDialog.vue';
 import FieldError from './FieldError.vue';
 import AssignmentList from './AssignmentList.vue';
+import PeriodFields from './PeriodFields.vue';
 import { colorStyle } from './colors.js';
 import { busyResourceIds, isInactive, machineLabel, personLabel } from './resources.js';
 import { COMMENT_MAX_LENGTH } from './comments.js';
-import { indexFromIsoDate, isoDateOf, periodLabel, slotOf } from './time.js';
+import { periodLabel } from './time.js';
 
 const props = defineProps({
     operation: { type: Object, required: true },
@@ -55,10 +55,7 @@ const props = defineProps({
 
 const emit = defineEmits(['submit', 'delete', 'close']);
 
-const startDate = ref(isoDateOf(props.operation.start));
-const startSlot = ref(String(slotOf(props.operation.start)));
-const endDate = ref(isoDateOf(props.operation.end - 1));
-const endSlot = ref(String(slotOf(props.operation.end - 1)));
+const period = ref({ start: props.operation.start, end: props.operation.end });
 const selectedPeople = ref([...(props.operation.people ?? [])]);
 const selectedMachines = ref([...(props.operation.machines ?? [])]);
 const comment = ref(props.operation.comment ?? '');
@@ -95,31 +92,17 @@ function describedBy(field) {
     return props.errors[field] ? `${id}-${field}-erreur` : null;
 }
 
-// Période saisie, fin exclusive ; null si une date est vide ou invalide.
-const period = computed(() => {
-    const last = indexFromIsoDate(endDate.value, Number(endSlot.value));
-
-    return {
-        id: props.operation.id,
-        start: indexFromIsoDate(startDate.value, Number(startSlot.value)),
-        end: last === null ? null : last + 1,
-    };
-});
-
-const busyPeople = computed(() => busyResourceIds(props.operations, 'people', period.value));
-const busyMachines = computed(() => busyResourceIds(props.operations, 'machines', period.value));
+const edited = computed(() => ({ id: props.operation.id, ...period.value }));
+const busyPeople = computed(() => busyResourceIds(props.operations, 'people', edited.value));
+const busyMachines = computed(() => busyResourceIds(props.operations, 'machines', edited.value));
 
 function submit() {
     if (props.saving) {
         return;
     }
 
-    const { start, end } = period.value;
-
-    // Date vide ou invalide : null, refusé par le serveur avec un message sous le champ.
     emit('submit', {
-        start,
-        end,
+        ...period.value,
         people: [...selectedPeople.value],
         machines: [...selectedMachines.value],
         comment: comment.value,
@@ -151,52 +134,7 @@ function submit() {
                     <div class="planning-dialog__entry">
                         <p v-if="conflict" class="planning-dialog__column-title">Votre saisie</p>
 
-                        <div class="planning-dialog__periods">
-                            <fieldset class="planning-dialog__period">
-                                <legend class="libelle">Début</legend>
-                                <div class="planning-dialog__inline">
-                                    <label :for="`${id}-start-date`" class="sr-only">Date de début</label>
-                                    <input
-                                        :id="`${id}-start-date`"
-                                        v-model="startDate"
-                                        type="date"
-                                        class="champ"
-                                        autofocus
-                                        required
-                                        :aria-invalid="errors.start ? 'true' : null"
-                                        :aria-describedby="describedBy('start')"
-                                    />
-                                    <label :for="`${id}-start-slot`" class="sr-only">Créneau de début</label>
-                                    <select :id="`${id}-start-slot`" v-model="startSlot" class="champ">
-                                        <option value="0">Matin</option>
-                                        <option value="1">Après-midi</option>
-                                    </select>
-                                </div>
-                                <FieldError v-if="errors.start" :id="`${id}-start-erreur`" :message="errors.start" />
-                            </fieldset>
-
-                            <fieldset class="planning-dialog__period">
-                                <legend class="libelle">Fin (dernière demi-journée incluse)</legend>
-                                <div class="planning-dialog__inline">
-                                    <label :for="`${id}-end-date`" class="sr-only">Date de fin</label>
-                                    <input
-                                        :id="`${id}-end-date`"
-                                        v-model="endDate"
-                                        type="date"
-                                        class="champ"
-                                        required
-                                        :aria-invalid="errors.end ? 'true' : null"
-                                        :aria-describedby="describedBy('end')"
-                                    />
-                                    <label :for="`${id}-end-slot`" class="sr-only">Créneau de fin</label>
-                                    <select :id="`${id}-end-slot`" v-model="endSlot" class="champ">
-                                        <option value="0">Matin</option>
-                                        <option value="1">Après-midi</option>
-                                    </select>
-                                </div>
-                                <FieldError v-if="errors.end" :id="`${id}-end-erreur`" :message="errors.end" />
-                            </fieldset>
-                        </div>
+                        <PeriodFields v-model="period" :errors="errors" focus-start />
 
                         <div class="planning-dialog__assignments">
                             <AssignmentList

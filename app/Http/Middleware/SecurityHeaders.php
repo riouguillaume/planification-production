@@ -44,9 +44,10 @@ class SecurityHeaders
     private const HSTS_MAX_AGE = 31536000;
 
     /**
-     * Routes dont la réponse peut contenir un secret TOTP ou des codes de
-     * secours : le navigateur ne doit pas en garder de copie, qu'une autre
-     * personne retrouverait sur un poste partagé.
+     * Routes dont la réponse peut contenir un secret TOTP, des codes de
+     * secours ou des absences nominatives (spécification 002, LK9) : le
+     * navigateur ne doit pas en garder de copie, qu'une autre personne
+     * retrouverait sur un poste partagé.
      */
     private const NEVER_STORED_ROUTES = [
         'account.security',
@@ -54,6 +55,9 @@ class SecurityHeaders
         'two-factor.qr-code',
         'two-factor.secret-key',
         'two-factor.recovery-codes',
+        'planning.window',
+        'planning.window.refresh',
+        'planning.people-schedule',
     ];
 
     public function handle(Request $request, Closure $next): Response

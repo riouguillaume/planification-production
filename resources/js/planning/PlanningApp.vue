@@ -48,14 +48,15 @@ import { fetchWindow, sessionExpiredUrl } from './api.js';
 import { createRefreshScheduler, refreshTimeLabel } from './refresh.js';
 import { matchesSearch, searchTerms } from './search.js';
 import { groupByOrder, stackRow } from './stacking.js';
-import { conflictsByOperation, groupByResource, machineLabel, personLabel, resourceRows, visiblePeopleRows } from './resources.js';
-import { periodLabel, windowColumns, windowLabel } from './time.js';
+import { conflictsByOperation, groupByResource, groupHrEntries, machineLabel, personLabel, resourceRows, visiblePeopleRows } from './resources.js';
+import { periodLabel, slotOf, windowColumns, windowLabel } from './time.js';
 import { TOAST_DURATION, useNotifications } from './useNotifications.js';
 import { nextFocus, usePlanningView } from './usePlanningView.js';
 import { useOrderActions } from './useOrderActions.js';
 import { useOrderSort } from './useOrderSort.js';
 import { useRowOrdering } from './useRowOrdering.js';
 import { useOperationEditing } from './useOperationEditing.js';
+import { useHrEntries } from './useHrEntries.js';
 import { useSyncedScroll } from './useSyncedScroll.js';
 import { useWindowExtension } from './useWindowExtension.js';
 import PlanningToolbar from './PlanningToolbar.vue';
@@ -69,6 +70,7 @@ import OrderDialog from './OrderDialog.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
 import OperationDialog from './OperationDialog.vue';
 import AddOperationDialog from './AddOperationDialog.vue';
+import HrEntryDialog from './HrEntryDialog.vue';
 import ImportDialog from './ImportDialog.vue';
 import GestureTip from './GestureTip.vue';
 import ResourceTable from './ResourceTable.vue';
@@ -88,6 +90,8 @@ const props = defineProps({
     refreshUrl: { type: String, default: '' },
     // Actions sur les opérations (lot D) : data-operations-url. Absente : frise en lecture seule.
     operationsUrl: { type: String, default: '' },
+    // Entrées RH (section 21) : data-hr-entries-url. Absente : affichées sans être modifiables.
+    hrEntriesUrl: { type: String, default: '' },
     // Planning des ressources humaines en PDF (section 20). Absente : bouton « Exporter PDF » masqué.
     peopleScheduleUrl: { type: String, default: '' },
     // Aperçu et confirmation d'un import Altior (003) : administrateurs seulement. Absentes : bouton « Importer » masqué.
@@ -423,6 +427,7 @@ const gridSize = computed(() => {
 });
 
 const peopleById = computed(() => new Map((data.value?.people ?? []).map((person) => [person.id, person])));
+const hrCategoriesById = computed(() => new Map((data.value?.hr_categories ?? []).map((category) => [category.id, category])));
 const typesById = computed(() => new Map((data.value?.operation_types ?? []).map((type) => [type.id, type])));
 
 /* ---------- Recherche (sous-lot C.4) ---------- */
@@ -500,7 +505,15 @@ const resources = computed(() => {
 
     return {
         people: visiblePeopleRows(
-            resourceRows(data.value.people ?? [], groupByResource(operations, 'people'), personLabel, start, end),
+            resourceRows(
+                data.value.people ?? [],
+                groupByResource(operations, 'people'),
+                personLabel,
+                start,
+                end,
+                // Quel que soit le filtre des OF terminés (LK5).
+                groupHrEntries(data.value.hr_entries ?? []),
+            ),
         ),
         machines: resourceRows(data.value.machines ?? [], groupByResource(operations, 'machines'), machineLabel, start, end),
     };
@@ -702,6 +715,22 @@ const operationDeleteSummary = computed(() => {
 
     return `L'opération ${type} de l'OF ${current.order.number}, ${periodLabel(current.operation.start, current.operation.end)}, sera supprimée.`;
 });
+
+/* ---------- Entrées RH (section 21) ---------- */
+
+const { hrEditable, openHrCreate, openHrEntry, requestHrDelete, submitHrEntry, confirmHrDelete, hrDeleteSummary } =
+    useHrEntries({ props, data, markMutated, reload, notifications, orderActions });
+
+// Case cliquée : cette demi-journée. Bouton : la journée proposée pour une opération, entière.
+function addHrEntry({ personId, start }) {
+    if (gesturing.value) {
+        return;
+    }
+
+    const morning = defaultOperationStart.value - slotOf(defaultOperationStart.value);
+
+    openHrCreate(start === null ? { personId, start: morning, end: morning + 2 } : { personId, start, end: start + 1 });
+}
 
 /* ---------- Notifications (LD14) ---------- */
 
@@ -963,6 +992,10 @@ onMounted(() => {
                                 :window-start="data.window.start"
                                 :window-end="data.window.end"
                                 :preview-for="previewFor"
+                                :hr-categories-by-id="hrCategoriesById"
+                                :hr-editable="hrEditable"
+                                @hr-add="addHrEntry"
+                                @hr-open="openHrEntry"
                             />
                         </div>
                     </div>
@@ -1044,6 +1077,35 @@ onMounted(() => {
             @submit="editing.submitAddOperation"
             @close="closeDialog"
         />
+
+        <HrEntryDialog
+            v-if="dialog && dialog.kind === 'hr-entry'"
+            :entry="dialog.entry"
+            :defaults="dialog.defaults"
+            :people="data?.people ?? []"
+            :categories="data?.hr_categories ?? []"
+            :saving="dialog.saving"
+            :errors="dialog.errors"
+            :message="dialog.message"
+            :conflict="dialog.conflict"
+            @submit="submitHrEntry"
+            @delete="requestHrDelete"
+            @close="closeDialog"
+        />
+
+        <ConfirmDialog
+            v-if="dialog && dialog.kind === 'hr-entry-delete'"
+            title="Supprimer l'entrée RH ?"
+            confirm-label="Supprimer"
+            destructive
+            :busy="dialog.saving"
+            :message="dialog.message"
+            @confirm="confirmHrDelete"
+            @close="closeDialog"
+        >
+            <p>{{ hrDeleteSummary }}</p>
+            <p>Cette suppression est définitive.</p>
+        </ConfirmDialog>
 
         <ImportDialog
             v-if="dialog && dialog.kind === 'import'"

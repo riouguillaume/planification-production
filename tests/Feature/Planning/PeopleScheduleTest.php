@@ -4,6 +4,8 @@ namespace Tests\Feature\Planning;
 
 use App\Enums\PlanningView;
 use App\Enums\Role;
+use App\Models\HrCategory;
+use App\Models\HrEntry;
 use App\Models\Machine;
 use App\Models\ManufacturingOrder;
 use App\Models\Operation;
@@ -225,7 +227,7 @@ class PeopleScheduleTest extends TestCase
     {
         $this->export(['view' => 'day', 'start' => self::MONDAY]);
 
-        $this->assertStringContainsString('Aucune personne affectée sur cette période.', $this->html);
+        $this->assertStringContainsString('Aucune affectation ni entrée RH sur cette période.', $this->html);
     }
 
     public function test_completed_filter_follows_the_screen(): void
@@ -263,7 +265,7 @@ class PeopleScheduleTest extends TestCase
                 [$inside->id, 2, 6, false, false],
             ]],
             array_map(fn (array $track): array => array_map(fn (array $bar): array => [
-                $bar['operation']->id,
+                $bar['item']->id,
                 $bar['start'] - self::MONDAY,
                 $bar['end'] - self::MONDAY,
                 $bar['continues_before'],
@@ -296,12 +298,13 @@ class PeopleScheduleTest extends TestCase
     public function test_number_of_queries_does_not_grow_and_pages_are_added(): void
     {
         foreach (range(1, 40) as $index) {
-            $this->operation(0, 3, [], Person::factory()->create());
+            $this->operation(0, 3, [], $person = Person::factory()->create());
+            HrEntry::factory()->for($person)->between(self::MONDAY + 4, self::MONDAY + 6)->create();
         }
 
         DB::enableQueryLog();
         $rows = app(PeopleScheduleQuery::class)->get(self::MONDAY, self::MONDAY + 14, false);
-        $this->assertCount(4, DB::getQueryLog());
+        $this->assertCount(6, DB::getQueryLog());
         $this->assertCount(40, $rows);
 
         $pdf = app(PeopleSchedulePdf::class)->render(PlanningView::Week, self::MONDAY, self::MONDAY + 14, $rows, false);
@@ -318,5 +321,35 @@ class PeopleScheduleTest extends TestCase
         }
 
         $this->getJson($url)->assertTooManyRequests();
+    }
+
+    /**
+     * HR-8 (LK6) : entrées RH et leurs catégories, y compris pour une
+     * personne sans opération et avec les seuls OF terminés.
+     */
+    public function test_hr8_hr_entries_are_exported_whatever_the_order_filter(): void
+    {
+        $absent = Person::factory()->create(['last_name' => 'Sansof']);
+        $both = Person::factory()->create(['last_name' => 'Mixte']);
+        $absence = HrCategory::factory()->create(['name' => 'Absence <b>', 'color' => '#CC79A7']);
+        HrEntry::factory()->for($absent)->for($absence, 'category')->between(self::MONDAY - 4, self::MONDAY + 2)->create();
+        HrEntry::factory()->for($both)->for($absence, 'category')->between(self::MONDAY, self::MONDAY + 2)->create();
+        HrEntry::factory()->for(Person::factory()->create(['last_name' => 'Horsperiode']))->between(self::MONDAY + 14, self::MONDAY + 16)->create();
+        $this->operation(1, 3, ['number' => 'OF-77'], $both);
+
+        foreach ([0, 1] as $completed) {
+            $this->export(['view' => 'week', 'start' => self::MONDAY, 'completed' => $completed]);
+
+            $this->assertSame(2, substr_count($this->html, 'class="barre rh"'));
+            $this->assertStringContainsString('Sansof', $this->html);
+            $this->assertStringNotContainsString('Horsperiode', $this->html);
+            $this->assertStringContainsString('<span class="of">Absence &lt;b&gt;</span>', $this->html);
+            $this->assertMatchesRegularExpression('/legende.*pastille-rh.*Absence &lt;b&gt;/s', $this->html);
+            $this->assertSame($completed === 0, str_contains($this->html, 'OF-77'));
+        }
+
+        // Simultanées : deux pistes pour la même personne.
+        $rows = app(PeopleScheduleQuery::class)->get(self::MONDAY, self::MONDAY + 14, false);
+        $this->assertSame([2, 1], array_map(fn (array $row): int => count($row['tracks']), $rows));
     }
 }

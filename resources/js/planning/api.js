@@ -19,13 +19,13 @@ export class ApiError extends Error {
      * @param {'session'|'network'|'server'|'client'|'validation'|'conflict'|'order_changed'|'import_changed'|'missing'|'throttled'} kind
      * @param {string} message
      * @param {number|null} status
-     * @param {object} details  errors (422), code, manufacturingOrder ou operation (409, 404)
+     * @param {object} details  errors (422), code, manufacturingOrder, operation ou hrEntry (409, 404)
      */
     constructor(
         kind,
         message,
         status = null,
-        { errors = {}, code = null, manufacturingOrder = null, operation = null, preview = null } = {},
+        { errors = {}, code = null, manufacturingOrder = null, operation = null, hrEntry = null, preview = null } = {},
     ) {
         super(message);
         this.kind = kind;
@@ -35,6 +35,8 @@ export class ApiError extends Error {
         this.manufacturingOrder = manufacturingOrder;
         // Opération à jour renvoyée avec un refus pour modification concurrente (LD8).
         this.operation = operation;
+        // De même pour une entrée RH (section 21).
+        this.hrEntry = hrEntry;
         // Nouvel aperçu, quand un import confirmé n'est plus à jour (003, R14).
         this.preview = preview;
     }
@@ -101,7 +103,7 @@ export function toApiError(error) {
             'conflict',
             serverMessage || 'Cet OF a été modifié entre-temps par un autre utilisateur.',
             status,
-            { code, manufacturingOrder: body.manufacturing_order ?? null, operation: body.operation ?? null },
+            { code, manufacturingOrder: body.manufacturing_order ?? null, operation: body.operation ?? null, hrEntry: body.hr_entry ?? null },
         );
     }
 
@@ -303,4 +305,32 @@ export function sessionExpiredUrl(loginUrl) {
     url.searchParams.set('session', 'expired');
 
     return url.toString();
+}
+
+/*
+ * Entrées RH (section 21), construites à partir de data-hr-entries-url (route
+ * planning.hr-entries.store). Entrée : { id, person_id, hr_category_id, start,
+ * end, version }.
+ */
+export const hrEntryUrl = (hrEntriesUrl, id) => `${hrEntriesUrl}/${encodeURIComponent(id)}`;
+
+export async function createHrEntry(hrEntriesUrl, { personId, categoryId, start, end }) {
+    const data = await send(() =>
+        client.post(hrEntriesUrl, { person_id: personId, hr_category_id: categoryId, start, end }),
+    );
+
+    return data.hr_entry;
+}
+
+/** La personne d'une entrée ne change pas (LK3). */
+export async function updateHrEntry(hrEntriesUrl, entry, { categoryId, start, end }) {
+    const data = await send(() =>
+        client.put(hrEntryUrl(hrEntriesUrl, entry.id), { hr_category_id: categoryId, start, end, version: entry.version }),
+    );
+
+    return data.hr_entry;
+}
+
+export function deleteHrEntry(hrEntriesUrl, entry) {
+    return send(() => client.delete(hrEntryUrl(hrEntriesUrl, entry.id), { data: { version: entry.version } }));
 }

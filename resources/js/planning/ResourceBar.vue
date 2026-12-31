@@ -16,6 +16,7 @@
 import { computed } from 'vue';
 import { colorStyle } from './colors.js';
 import { orderLabel } from './orderLabel.js';
+import { overflowLabel } from './resources.js';
 import { periodLabel } from './time.js';
 import DoubleAssignmentMark from './DoubleAssignmentMark.vue';
 
@@ -49,16 +50,8 @@ const shown = computed(() => {
 });
 
 const description = computed(() => {
-    const { operation, continuesBefore, continuesAfter } = props.bar;
-    let text = `${name.value}, ${typeName.value}, ${periodLabel(operation.start, operation.end)}`;
-
-    if (continuesBefore && continuesAfter) {
-        text += ' (déborde de la période affichée des deux côtés)';
-    } else if (continuesBefore) {
-        text += ' (commence avant la période affichée)';
-    } else if (continuesAfter) {
-        text += ' (se poursuit après la période affichée)';
-    }
+    const { operation } = props.bar;
+    const text = `${name.value}, ${typeName.value}, ${periodLabel(operation.start, operation.end)}${overflowLabel(props.bar)}`;
 
     return props.conflict ? `${text}, ${props.conflict}` : text;
 });

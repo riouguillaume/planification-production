@@ -28,6 +28,12 @@ class HrCategory extends Model
     use ArchivableColorLabel, HasFactory;
 
     /**
+     * Rappel affiché dans le paramétrage (LK9) : une absence nominative peut
+     * révéler l'état de santé d'un salarié.
+     */
+    public const PRIVACY_NOTICE = 'Préférez un libellé neutre, par exemple « Absence » plutôt que « Maladie » : le planning est visible par tous les utilisateurs, et le motif médical d\'une absence est une donnée de santé, protégée par le RGPD.';
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

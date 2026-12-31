@@ -31,6 +31,7 @@ class AccountRemovalController extends Controller
             'account' => $account,
             'mode' => RemoveAccount::modeFor($account),
             'operations' => $account->person?->operations()->count(),
+            'hrEntries' => $account->person?->hrEntries()->count(),
         ]);
     }
 

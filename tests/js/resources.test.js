@@ -8,6 +8,7 @@ import {
     conflictsByOperation,
     doubleAssignmentLabel,
     groupByResource,
+    groupHrEntries,
     machineLabel,
     overlappingIds,
     personInitials,
@@ -158,5 +159,22 @@ describe('conflictsByOperation (repère de la frise, LE4)', () => {
         expect(conflicts.get(2)).toEqual(['Durand Léa']);
         expect(conflicts.get(3)).toEqual(['Presse 1']);
         expect(conflicts.has(4)).toBe(false);
+    });
+});
+
+describe('entrées RH (section 21)', () => {
+    const people = [{ id: 7, last_name: 'Martin', first_name: 'Paul', active: false }];
+    const entry = { id: 1, person_id: 7, hr_category_id: 1, start: 80, end: 82, version: 1 };
+    const rows = (start, end) =>
+        resourceRows(people, groupByResource([op(1, 10, 12, [7])], 'people'), personLabel, start, end, groupHrEntries([entry]));
+
+    it("n'est dessinée que sur sa période, même gardée après un ajout temporaire (D-23)", () => {
+        expect(rows(0, 70)[0].bars.map((bar) => bar.operation.id)).toEqual([1]);
+        expect(rows(70, 140)[0].bars.map((bar) => bar.operation.hrEntry)).toEqual([entry]);
+        expect(rows(140, 210)[0].bars).toEqual([]);
+        // Même numéro, même créneau : deux éléments distincts, sans double affectation.
+        const same = resourceRows(people, groupByResource([op(1, 80, 82, [7])], 'people'), personLabel, 70, 140, groupHrEntries([entry]))[0];
+        expect(same.bars.map((bar) => bar.operation.id).sort()).toEqual([-1, 1]);
+        expect(same.conflictIds.size).toBe(0);
     });
 });

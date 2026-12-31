@@ -1,5 +1,5 @@
 {{--
-    Champs d'un type d'opération : nom (50 caractères, une ligne, unique) et
+    Champs d'un élément nommé et coloré : nom (50 caractères, une ligne, unique) et
     couleur (E16 bis, ADR 0016), une des teintes prédéfinies ou une couleur
     personnalisée. Le champ hexadécimal est seul envoyé pour celle-ci ; le
     sélecteur et l'aperçu demandent JavaScript (resources/js/type-color.js).
@@ -7,19 +7,21 @@
     clavier, lecteurs d'écran et envoi sans JavaScript restent ceux du navigateur.
 --}}
 @php
-    $choice = old('color', $operationType?->color);
+    // Une saisie forgée (name[]=…) est refusée par la validation, mais reste dans old().
+    $name = is_array(old('name')) ? '' : old('name', $item?->name);
+    $choice = old('color', $item?->color);
     $isCustom = is_string($choice) && App\Enums\OperationColor::tryFrom($choice) === null;
     $customValue = old('color_custom', $isCustom && $choice !== 'custom' ? $choice : '');
     $colorError = $errors->first('color');
 @endphp
 
-<x-form.field name="name" label="Nom" :value="old('name', $operationType?->name)" maxlength="50" required compteur autocomplete="off"
-    placeholder="Soudure, Pliage, Contrôle…"
-    hint="50 caractères au plus. Nom unique, même parmi les types archivés (casse, accents et espaces de début et de fin ignorés)." />
+<x-form.field name="name" label="Nom" :value="$name" maxlength="50" required compteur autocomplete="off"
+    :placeholder="$placeholder"
+    :hint="$nameHint" />
 
 <fieldset data-color-field @if ($colorError) aria-describedby="color-erreur" @endif>
     <legend class="libelle">Couleur</legend>
-    <p class="aide">Plusieurs types peuvent partager la même couleur. Le texte des barres passe en noir ou en blanc selon la couleur.</p>
+    <p class="aide">{{ $colorHint }} Le texte des barres passe en noir ou en blanc selon la couleur.</p>
     <div class="tuiles-couleur">
         @foreach ($colors as $color)
             <label class="tuile">

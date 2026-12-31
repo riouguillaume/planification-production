@@ -664,6 +664,15 @@
         scrollbar-width: none;
     }
 
+    /*
+     * Référence de largeur de .planning-resources__lead (100cqw). Jamais sur
+     * .planning-scroll : le menu « ⋮ » d'un OF y est en position fixe, et un
+     * conteneur peut en devenir le repère selon le navigateur.
+     */
+    .planning-scroll-resources {
+        container-type: inline-size;
+    }
+
     /* Barre horizontale commune ; sans hauteur quand tout tient en largeur. */
     .planning-hscroll {
         flex: none;
@@ -2035,14 +2044,47 @@
         background-color: var(--color-fond);
     }
 
-    /* Onglets fixes à gauche pendant le défilement horizontal. */
-    .planning-resources__tabs {
+    /*
+     * Onglets et bouton « + Entrée RH » (LK3), fixes pendant le défilement
+     * horizontal : largeur visible du cadre (100cqw, conteneur
+     * .planning-scroll-resources).
+     */
+    .planning-resources__lead {
         position: sticky;
         left: 0;
-        z-index: 2;
         display: flex;
-        width: max-content;
+        align-items: center;
+        gap: 0.75rem;
+        width: 100cqw;
+        padding-right: 0.75rem;
+    }
+
+    .planning-resources__tabs {
+        flex: none;
+        display: flex;
         padding: 0 0.25rem;
+    }
+
+    .planning-resources__add {
+        flex: none;
+        margin-left: auto;
+        padding: 0.125rem 0.625rem;
+        border: 1px solid var(--color-bordure);
+        border-radius: var(--radius-fin);
+        background-color: var(--color-fond);
+        font-size: 0.8125rem;
+        line-height: 1.25rem;
+        font-weight: 600;
+        color: var(--color-encre);
+        cursor: pointer;
+    }
+
+    .planning-resources__add:hover {
+        border-color: var(--color-encre);
+    }
+
+    .planning-resources__add:focus-visible {
+        outline-offset: -2px;
     }
 
     .planning-resources__tab {
@@ -2162,6 +2204,39 @@
     /* Consultation seule (E-5) : info-bulle, aucun geste. */
     .planning-resource-bar {
         cursor: default;
+    }
+
+    /* Case vide d'une personne : un clic y pose une entrée RH (LK3). */
+    .planning-resource-row__track.can-add {
+        cursor: cell;
+    }
+
+    /*
+     * Entrée RH (section 21, LK5) : bouton à la couleur de la catégorie, une
+     * bande hachurée à chaque extrémité la distingue d'une opération sans
+     * passer sous le texte. Hachures en noir et blanc translucides, visibles
+     * sur toute couleur.
+     */
+    .planning-hr-bar {
+        --hachures: repeating-linear-gradient(135deg, rgb(0 0 0 / 0.55) 0 2px, rgb(255 255 255 / 0.75) 2px 4px);
+        padding: 0 0.5rem;
+        background-image: var(--hachures), var(--hachures);
+        background-position: left, right;
+        background-repeat: no-repeat;
+        background-size: min(0.375rem, 25%) 100%;
+        font-family: inherit;
+        font-size: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .planning-hr-bar:hover {
+        filter: brightness(1.08);
+    }
+
+    .planning-hr-bar:focus-visible {
+        z-index: 1;
+        outline-offset: -2px;
     }
 
     /*

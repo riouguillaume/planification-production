@@ -16,14 +16,14 @@ use Illuminate\Support\Facades\DB;
  * Suppression d'un compte par un super administrateur (P9 révisée, ADR 0015).
  *
  * - Compte jamais activé, auteur d'aucune action et dont la personne liée n'a
- *   aucune opération : la ligne est supprimée. Ses entrées du journal sont
+ *   ni opération ni entrée RH (LK7) : la ligne est supprimée. Ses entrées du journal sont
  *   conservées et désignent « Compte n° X ».
  * - Tout autre compte : anonymisation immédiate et définitive. Le compte est
  *   désactivé, la ligne et l'historique restent.
  *
- * Dans les deux cas, la personne liée sans opération est supprimée ; avec des
- * opérations, elle est conservée, inactive et sans nom. Aucune opération
- * n'est modifiée.
+ * Dans les deux cas, la personne liée absente du planning est supprimée ; avec
+ * des opérations ou des entrées RH, elle est conservée, inactive et sans nom. Aucune opération
+ * ni entrée RH n'est modifiée.
  *
  * Les droits et l'interdiction de supprimer son propre compte sont contrôlés
  * par UserPolicy::remove. La règle des deux super administrateurs (C7, M3) et
@@ -66,7 +66,7 @@ class RemoveAccount
 
             $this->closeSessions->terminate($account);
 
-            if ($person !== null && ! $person->operations()->exists()) {
+            if ($person !== null && ! $person->isPlanned()) {
                 $this->deletePerson($person, $actor);
             }
 
@@ -79,7 +79,7 @@ class RemoveAccount
 
     /**
      * « Sans historique » : jamais activé et auteur d'aucune action. Une
-     * personne avec des opérations impose l'anonymisation : sans la ligne de
+     * personne qui figure au planning impose l'anonymisation : sans la ligne de
      * son compte, elle ne serait plus inactive (ADR 0014).
      */
     public static function modeFor(User $account): AccountRemovalMode
@@ -87,7 +87,7 @@ class RemoveAccount
         $hasHistory = $account->isActivated()
             || AuditLog::query()->where('actor_id', $account->getKey())->exists()
             || User::query()->where('deactivated_by', $account->getKey())->exists()
-            || $account->person()->whereHas('operations')->exists();
+            || $account->person?->isPlanned() === true;
 
         return $hasHistory ? AccountRemovalMode::Anonymize : AccountRemovalMode::Delete;
     }

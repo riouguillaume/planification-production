@@ -10,6 +10,8 @@ use App\Exceptions\SettingsItemMissing;
 use App\Http\Requests\Admin\StoreAccountRequest;
 use App\Http\Requests\Settings\MergePersonRequest;
 use App\Models\AuditLog;
+use App\Models\HrCategory;
+use App\Models\HrEntry;
 use App\Models\Operation;
 use App\Models\Person;
 use App\Models\User;
@@ -336,5 +338,43 @@ class DuplicatePersonTest extends TestCase
     private function merge(Person $person, Person $target): TestResponse
     {
         return $this->post(route('settings.people.merge.store', $person), ['target' => $target->id]);
+    }
+
+    /**
+     * HR-9 (LK4, LK7) : la fusion transfère les entrées RH, même si elles en
+     * chevauchent une de la cible ; leur nombre n'est pas journalisé (LK8).
+     */
+    public function test_hr9_merging_moves_hr_entries(): void
+    {
+        $manual = $this->manualPerson();
+        $target = $this->linkedPerson();
+        $moved = HrEntry::factory()->for($manual)->between(100, 104)->create();
+        $kept = HrEntry::factory()->for($target)->between(102, 106)->create();
+
+        $this->get(route('settings.people.merge', $manual))->assertOk()->assertSee('(1 entrée RH)')
+            // Pas de décompte des absences des autres personnes (audit, RH-L2).
+            ->assertSee("personne n° {$target->id} (0 opération)");
+        $this->merge($manual, $target)->assertSessionHas('status', 'Fiches fusionnées. 1 entrée RH réaffectée.');
+
+        $this->assertSame([$target->id, 2], [$moved->fresh()->person_id, $moved->fresh()->version]);
+        $this->assertSame(1, $kept->fresh()->version);
+        $this->assertModelMissing($manual);
+        $this->assertStringNotContainsString('RH', json_encode(AuditLog::query()->latest('id')->first()->metadata, JSON_UNESCAPED_UNICODE));
+
+        // Fenêtre ouverte avant la fusion : périmée. La catégorie reste modifiable sans toucher à la période.
+        $data = ['hr_category_id' => HrCategory::factory()->create()->id, 'start' => 100, 'end' => 104];
+        $this->putJson(route('planning.hr-entries.update', $moved), [...$data, 'version' => 1])->assertConflict();
+        $this->putJson(route('planning.hr-entries.update', $moved), [...$data, 'version' => 2])->assertOk();
+        $this->putJson(route('planning.hr-entries.update', $moved), [...$data, 'end' => 103, 'version' => 3])->assertUnprocessable();
+    }
+
+    /** HR-9 : l'homonyme proposé à la création d'un compte annonce ses entrées. */
+    public function test_hr9_the_offered_homonym_mentions_its_hr_entries(): void
+    {
+        HrEntry::factory()->for($this->manualPerson(1))->create();
+
+        $this->submit()->assertSessionHasErrors('person');
+
+        $this->get(route('admin.accounts.create'))->assertOk()->assertSee('1 opération et 1 entrée RH conservées');
     }
 }

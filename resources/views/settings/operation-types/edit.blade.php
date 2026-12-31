@@ -9,5 +9,5 @@
         <x-alerte type="info" role="status">Ce type est archivé : il reste modifiable et peut être rétabli depuis la liste.</x-alerte>
     @endif
 
-    @include('settings.operation-types.partials.editor', ['operationType' => $operationType])
+    @include('settings.operation-types.form', ['operationType' => $operationType])
 @endsection

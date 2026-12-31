@@ -6,6 +6,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 
 ### Ajouté
 
+- Catégories RH (congés, absence, formation…) dans le paramétrage et entrées RH sans OF sur la ligne des personnes : saisie par « + Entrée RH » ou par un clic sur une case vide, chevauchement refusé, présence dans le PDF (section 21 de la spécification 002, ADR 0018 ; branche `feat/categories-rh`, une migration).
 - Frise : bandeau du mois et de l'année au-dessus des semaines (D-24 ; branche `feat/frise-bandeau-mois`).
 - Frise : défilement automatique quand une opération déplacée ou étirée est tenue contre un bord, puis ajout temporaire de la période voisine (D-23 ; branche `feat/frise-defilement-bords`).
 - Ressource humaine créée automatiquement avec chaque compte administrateur ou utilisateur, et inactive quand le compte est désactivé ou super administrateur ; reprise des comptes existants (ADR 0014).

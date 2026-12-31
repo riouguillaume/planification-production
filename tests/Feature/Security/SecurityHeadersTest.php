@@ -84,6 +84,18 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringNotContainsString('no-store', $this->get(route('planning.index'))->headers->get('Cache-Control'));
     }
 
+    /**
+     * Audit du 2026-12-30 (L3) : absences nominatives (spécification 002, LK9).
+     */
+    public function test_nominative_schedules_are_never_stored(): void
+    {
+        $this->actingAs(User::factory()->withTwoFactor()->create());
+
+        $this->assertNotStored($this->getJson(route('planning.window'))->assertOk());
+        $this->assertNotStored($this->getJson(route('planning.window.refresh'))->assertOk());
+        $this->assertNotStored($this->get(route('planning.people-schedule', ['view' => 'day', 'start' => 19600]))->assertOk());
+    }
+
     private function assertNotStored(TestResponse $response): void
     {
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));

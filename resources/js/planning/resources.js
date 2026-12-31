@@ -81,6 +81,28 @@ export function groupByResource(operations, key) {
 }
 
 /**
+ * Entrées RH par personne (section 21, LK5), sous la forme attendue par
+ * stackRow() : Map(identifiant de la personne → éléments). Identifiant négatif :
+ * une entrée et une opération peuvent porter le même numéro.
+ */
+export function groupHrEntries(entries) {
+    const groups = new Map();
+
+    for (const entry of entries) {
+        const item = { id: -entry.id, start: entry.start, end: entry.end, hrEntry: entry };
+        const list = groups.get(entry.person_id);
+
+        if (list) {
+            list.push(item);
+        } else {
+            groups.set(entry.person_id, [item]);
+        }
+    }
+
+    return groups;
+}
+
+/**
  * Identifiants des opérations qui en chevauchent au moins une autre de la
  * liste (balayage par début croissant).
  * @param {Array<{id:number,start:number,end:number}>} operations
@@ -121,16 +143,18 @@ export function overlappingIds(operations) {
  * @param {Array<object>} resources  personnes ou machines
  * @param {Map<number, Array<object>>} groups  résultat de groupByResource()
  * @param {(resource: object) => string} label
+ * @param {Map<number, Array<object>>} hrGroups  résultat de groupHrEntries() ; empilées avec les
+ *   opérations, sans effet sur la double affectation (LK5)
  * @returns {Array<{ resource, label, bars, trackCount, conflictIds: Set<number> }>}
  */
-export function resourceRows(resources, groups, label, windowStart, windowEnd) {
+export function resourceRows(resources, groups, label, windowStart, windowEnd, hrGroups = new Map()) {
     return resources.map((resource) => {
         const operations = groups.get(resource.id) ?? [];
 
         return {
             resource,
             label: label(resource),
-            ...stackRow(operations, windowStart, windowEnd),
+            ...stackRow([...operations, ...(hrGroups.get(resource.id) ?? [])], windowStart, windowEnd),
             conflictIds: overlappingIds(operations),
         };
     });
@@ -138,7 +162,7 @@ export function resourceRows(resources, groups, label, windowStart, windowEnd) {
 
 /**
  * Lignes des personnes à afficher : une personne inactive (ADR 0014) n'y
- * figure que si elle a une opération sur la période.
+ * figure que si elle a une opération ou une entrée RH sur la période.
  */
 export function visiblePeopleRows(rows) {
     return rows.filter((row) => !isInactive(row.resource) || row.bars.length > 0);
@@ -196,6 +220,19 @@ export function busyResourceIds(operations, key, { id, start, end }) {
     }
 
     return result;
+}
+
+/** Débordement d'une barre hors de la période affichée, en toutes lettres (C-10). */
+export function overflowLabel({ continuesBefore, continuesAfter }) {
+    if (continuesBefore && continuesAfter) {
+        return ' (déborde de la période affichée des deux côtés)';
+    }
+
+    if (continuesBefore) {
+        return ' (commence avant la période affichée)';
+    }
+
+    return continuesAfter ? ' (se poursuit après la période affichée)' : '';
 }
 
 /** Texte accessible du repère (LE4) : « double affectation : Nom Prénom, Presse 1 ». */

@@ -19,10 +19,12 @@ use Illuminate\Validation\ValidationException;
  * la fiche est supprimée. Aucune opération n'est supprimée ; si les deux
  * personnes figurent sur la même, la personne liée y reste une seule fois.
  *
- * La version de chaque opération réaffectée augmente : une fenêtre
+ * Ses entrées RH sont réaffectées de même (LK7).
+ *
+ * La version de chaque opération ou entrée réaffectée augmente : une fenêtre
  * « Opération » ouverte avant la fusion est signalée périmée (G8, LD8).
  *
- * Verrous : personnes, opérations, puis affectations. Le verrou des personnes
+ * Verrous : personnes, opérations, affectations, puis entrées RH. Le verrou des personnes
  * empêche toute nouvelle affectation de la fiche. UpdateOperation verrouille
  * dans l'ordre inverse (opération, puis personne) : les deux transactions
  * sont rejouées en cas d'interblocage. Le compte de la personne liée est lu
@@ -34,11 +36,11 @@ class MergePerson
     public function __construct(private readonly AuditLogger $logger) {}
 
     /**
-     * @return int nombre d'opérations de la fiche supprimée
+     * @return array{operations: int, hr_entries: int} éléments de la fiche supprimée, réaffectés
      */
-    public function __invoke(Person $person, int $targetId, User $actor): int
+    public function __invoke(Person $person, int $targetId, User $actor): array
     {
-        return DB::transaction(function () use ($person, $targetId, $actor): int {
+        return DB::transaction(function () use ($person, $targetId, $actor): array {
             $locked = Person::query()
                 ->whereKey([$person->getKey(), $targetId])
                 ->orderBy('id')
@@ -59,9 +61,12 @@ class MergePerson
             }
 
             $moved = $this->moveOperations($source, $target);
+            // Un chevauchement avec une entrée RH de la cible est conservé (LK4).
+            $movedEntries = $source->hrEntries()->increment('version', 1, ['person_id' => $target->id]);
             $source->delete();
 
-            // Numéros seulement, jamais de nom (QA15).
+            // Numéros seulement, jamais de nom (QA15) ; pas de nombre d'entrées
+            // RH, qui serait rattaché à une personne (LK8).
             $this->logger->record(AuditEvent::PersonMerged, $actor, null, [
                 'id' => $source->id,
                 'label' => $source->auditLabel(),
@@ -69,7 +74,7 @@ class MergePerson
                 'moved_operations' => $moved,
             ]);
 
-            return $moved;
+            return ['operations' => $moved, 'hr_entries' => $movedEntries];
         }, attempts: 3);
     }
 

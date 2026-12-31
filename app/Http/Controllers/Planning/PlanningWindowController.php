@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Planning;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Planning\PlanningWindowRequest;
+use App\Http\Resources\HrCategoryResource;
+use App\Http\Resources\HrEntryResource;
 use App\Http\Resources\MachineResource;
 use App\Http\Resources\ManufacturingOrderResource;
 use App\Http\Resources\OperationResource;
@@ -36,6 +38,8 @@ class PlanningWindowController extends Controller
             'operation_types' => OperationTypeResource::collection($data['operation_types']),
             'manufacturing_orders' => ManufacturingOrderResource::collection($data['manufacturing_orders']),
             'operations' => OperationResource::collection($data['operations']),
+            'hr_entries' => HrEntryResource::collection($data['hr_entries']),
+            'hr_categories' => HrCategoryResource::collection($data['hr_categories']),
             'people' => PersonResource::collection($data['people']),
             'machines' => MachineResource::collection($data['machines']),
         ], options: JsonResponse::DEFAULT_ENCODING_OPTIONS);

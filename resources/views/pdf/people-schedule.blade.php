@@ -7,6 +7,7 @@
     sur chaque page. Un tableau par personne, aux mêmes largeurs de colonnes,
     pour qu'une personne ne soit pas coupée entre deux pages.
 --}}
+@use('App\Models\HrEntry')
 @use('App\Support\HalfDay')
 @use('App\Support\HexColor')
 @use('App\Support\OrderLabel')
@@ -15,7 +16,10 @@
     $nameWidth = $week ? 32 : 46;
     $slotWidth = $week ? 17.5 : 72;
     $weekend = fn (int $slot): bool => HalfDay::toDate($slot)->isWeekend();
-    $types = collect($rows)->pluck('tracks')->flatten(2)->pluck('operation.operationType')->unique('id')->sortBy('name');
+    $items = collect($rows)->pluck('tracks')->flatten(2)->pluck('item');
+    [$hrEntries, $operations] = $items->partition(fn ($item): bool => $item instanceof HrEntry);
+    $types = $operations->pluck('operationType')->unique('id')->sortBy('name');
+    $categories = $hrEntries->pluck('category')->unique('id')->sortBy('name');
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
@@ -50,12 +54,14 @@
 
         .barre { border-left: 2.5pt solid; padding: 0.8mm 0.8mm 0.8mm 1.2mm; color: #111111; word-wrap: break-word; }
         .barre .of { font-weight: bold; }
+        .rh { border: 1pt dashed; border-left-width: 2.5pt; }
         .suite { font-family: "DejaVu Sans"; font-size: 5pt; }
 
         .vide { padding: 8mm 0; text-align: center; font-size: 11pt; }
         .legende { margin-top: 4mm; font-size: 7.5pt; page-break-inside: avoid; }
         .legende span { margin-right: 4mm; }
         .pastille { display: inline-block; width: 2.6mm; height: 2.6mm; margin-right: 1mm; }
+        .pastille-rh { width: 2.2mm; height: 2.2mm; border: 1pt dashed; }
     </style>
 </head>
 <body>
@@ -103,13 +109,15 @@
                         <td colspan="{{ $span }}" style="width: {{ $span * $slotWidth }}mm" class="{{ HalfDay::slot($slot) === HalfDay::MORNING ? 'debut-jour' : '' }} {{ $weekend($slot) ? 'week-end' : '' }}">
                             @if ($bar)
                                 @php
-                                    $order = $bar['operation']->manufacturingOrder;
-                                    $color = $bar['operation']->operationType->color;
-                                    $details = implode("\u{A0}· ", OrderLabel::details($order->customer, $order->description));
+                                    $isHr = $bar['item'] instanceof HrEntry;
+                                    $color = $isHr ? $bar['item']->category->color : $bar['item']->operationType->color;
+                                    $order = $isHr ? null : $bar['item']->manufacturingOrder;
+                                    $details = $isHr ? '' : implode("\u{A0}· ", OrderLabel::details($order->customer, $order->description));
                                 @endphp
-                                <div class="barre" style="border-left-color: {{ $color }}; background-color: {{ HexColor::tint($color) }}">
+                                {{-- Entrée RH (LK6) : bord en pointillé, dompdf ne sait pas hachurer. --}}
+                                <div class="barre {{ $isHr ? 'rh' : '' }}" style="border-color: {{ $color }}; background-color: {{ HexColor::tint($color) }}">
                                     @if ($bar['continues_before'])<span class="suite">◀</span>@endif
-                                    <span class="of">{{ $order->number }}</span>@if ($details !== '')&nbsp;· {{ $details }}@endif
+                                    <span class="of">{{ $isHr ? $bar['item']->category->name : $order->number }}</span>@if ($details !== '')&nbsp;· {{ $details }}@endif
                                     @if ($bar['continues_after'])<span class="suite">▶</span>@endif
                                 </div>
                             @endif
@@ -119,13 +127,16 @@
             @endforeach
         </table>
     @empty
-        <p class="vide">Aucune personne affectée sur cette période.</p>
+        <p class="vide">Aucune affectation ni entrée RH sur cette période.</p>
     @endforelse
 
     @if ($rows !== [])
         <div class="legende">
             @foreach ($types as $type)
                 <span><span class="pastille" style="margin-right: 1mm; background-color: {{ $type->color }}"></span>{{ $type->name }}</span>
+            @endforeach
+            @foreach ($categories as $category)
+                <span><span class="pastille pastille-rh" style="margin-right: 1mm; border-color: {{ $category->color }}; background-color: {{ HexColor::tint($category->color) }}"></span>{{ $category->name }}</span>
             @endforeach
         </div>
     @endif
