@@ -39,6 +39,7 @@
  */
 import { computed, ref } from 'vue';
 import { colorStyle } from './colors.js';
+import { shownPeriod } from './gestures.js';
 import { periodLabel } from './time.js';
 import { assignedPeople, personInitials, personLabel } from './resources.js';
 import DoubleAssignmentMark from './DoubleAssignmentMark.vue';
@@ -64,20 +65,7 @@ const element = ref(null);
 const name = computed(() => props.type?.name ?? 'Type inconnu');
 
 // Période dessinée : celle du geste en cours, tronquée à la fenêtre, ou celle de l'empilement.
-const shown = computed(() => {
-    const { preview, bar, windowStart, windowEnd } = props;
-
-    if (!preview || windowEnd === null) {
-        return bar;
-    }
-
-    return {
-        start: Math.max(preview.start, windowStart),
-        end: Math.min(preview.end, windowEnd),
-        continuesBefore: preview.start < windowStart,
-        continuesAfter: preview.end > windowEnd,
-    };
-});
+const shown = computed(() => shownPeriod(props.bar, props.preview, props.windowStart, props.windowEnd));
 
 const description = computed(() => {
     const { operation, continuesBefore, continuesAfter } = props.bar;

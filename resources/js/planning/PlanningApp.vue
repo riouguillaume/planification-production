@@ -7,8 +7,11 @@
  * - useNotifications.js : région aria-live et notifications (LD14) ;
  * - useOrderActions.js : fenêtres et actions sur les OF (C.2) ;
  * - useRowOrdering.js : ordre manuel des lignes et glisser de ligne (C.3) ;
+ * - useTimelineGestures.js : moteur des gestes, commun aux opérations et aux
+ *   entrées RH ;
  * - useOperationEditing.js (lot D) : palette, gestes sur les barres et
- *   fenêtres d'opération (LD1 à LD13).
+ *   fenêtres d'opération (LD1 à LD13) ;
+ * - useHrEntries.js : palette, gestes et fenêtres des entrées RH (section 21).
  *
  * État gardé ici : fenêtre affichée, filtre des OF terminés, chargement,
  * erreur de chargement, recherche, actualisation. Position de navigation et
@@ -58,11 +61,12 @@ import { useRowOrdering } from './useRowOrdering.js';
 import { useOperationEditing } from './useOperationEditing.js';
 import { useHrEntries } from './useHrEntries.js';
 import { useSyncedScroll } from './useSyncedScroll.js';
+import { useTimelineGestures } from './useTimelineGestures.js';
 import { useWindowExtension } from './useWindowExtension.js';
 import PlanningToolbar from './PlanningToolbar.vue';
 import PlanningSearch from './PlanningSearch.vue';
 import PlanningToast from './PlanningToast.vue';
-import OperationPalette from './OperationPalette.vue';
+import GesturePalette from './GesturePalette.vue';
 import TimeScale from './TimeScale.vue';
 import OrderRow from './OrderRow.vue';
 import OrderSortButton from './OrderSortButton.vue';
@@ -207,7 +211,7 @@ async function load(
         // Relecture demandée pendant un geste étendu (refus d'un enregistrement
         // précédent) : le geste ne correspondrait plus aux colonnes affichées.
         if (basePeriod.value) {
-            editing.cancelGesture();
+            timeline.cancelGesture();
         }
 
         const shown = data.value?.window;
@@ -670,20 +674,21 @@ function importSessionExpired() {
 
 /* ---------- Édition des opérations (lot D) ---------- */
 
+// Un seul geste à la fois, opérations et entrées RH confondues.
+const timeline = useTimelineGestures({ props, data, root, scroller, loading, reload, notifications, extension });
+const { gesture, gesturing, tip, pointerPosition } = timeline;
+
 const editing = useOperationEditing({
     props,
     data,
-    root,
     scroller,
-    loading,
     reload,
     markMutated,
-    extension,
+    timeline,
     notifications,
     orderActions,
 });
-const { editable, paletteTypes, gesture, gesturing, savingIds, tip, pointerPosition, previewFor, dropTargetFor } =
-    editing;
+const { editable, paletteTypes, savingIds, previewFor, dropTargetFor } = editing;
 
 // Lue seulement par GestureTip : un mouvement du pointeur ne redessine pas la frise.
 const readPointer = () => pointerPosition.value;
@@ -718,8 +723,19 @@ const operationDeleteSummary = computed(() => {
 
 /* ---------- Entrées RH (section 21) ---------- */
 
-const { hrEditable, openHrCreate, openHrEntry, requestHrDelete, submitHrEntry, confirmHrDelete, hrDeleteSummary } =
-    useHrEntries({ props, data, markMutated, reload, notifications, orderActions });
+const {
+    hrEditable,
+    hrPalette,
+    hrSaving,
+    hrSavingIds,
+    hrGestures,
+    openHrCreate,
+    openHrEntry,
+    requestHrDelete,
+    submitHrEntry,
+    confirmHrDelete,
+    hrDeleteSummary,
+} = useHrEntries({ props, data, scroller: resourceScroller, timeline, markMutated, reload, notifications, orderActions });
 
 // Case cliquée : cette demi-journée. Bouton : la journée proposée pour une opération, entière.
 function addHrEntry({ personId, start }) {
@@ -777,6 +793,7 @@ const refreshDeferred = computed(
         dragging.value ||
         gesturing.value ||
         editing.saving.value ||
+        hrSaving.value ||
         loading.value ||
         acting.value ||
         ordering.value,
@@ -856,7 +873,15 @@ onMounted(() => {
             export PDF des ressources humaines (section 20).
         -->
         <div v-if="data" class="planning-strip">
-            <OperationPalette v-if="editable" :types="paletteTypes" @start="editing.startCreate" />
+            <GesturePalette
+                v-if="editable"
+                :items="paletteTypes"
+                label="Types d'opération"
+                hint="Glissez un type sur la ligne d'un OF pour créer une opération d'une demi-journée. Au clavier : menu Actions d'une ligne, « Ajouter une opération… »."
+                :title-of="(name) => `Glisser sur la ligne d'un OF pour créer une opération « ${name} » d'une demi-journée`"
+                id-attribute="data-type-id"
+                @start="editing.startCreate"
+            />
             <p v-if="reorderDisabled" :id="reorderHintId" class="planning-strip__hint">
                 {{ reorderHint }}.
             </p>
@@ -994,6 +1019,12 @@ onMounted(() => {
                                 :preview-for="previewFor"
                                 :hr-categories-by-id="hrCategoriesById"
                                 :hr-editable="hrEditable"
+                                :hr-palette="hrPalette"
+                                :hr-preview-for="hrGestures.previewFor"
+                                :hr-drop-target-for="hrGestures.dropTargetFor"
+                                :hr-saving-ids="hrSavingIds"
+                                @hr-drag="hrGestures.startCreate"
+                                @hr-gesture="hrGestures.startBarGesture"
                                 @hr-add="addHrEntry"
                                 @hr-open="openHrEntry"
                             />

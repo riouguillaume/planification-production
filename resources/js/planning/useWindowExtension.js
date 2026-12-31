@@ -44,7 +44,6 @@ export function mergeWindows(current, added) {
         operation_types: mergeById(current.operation_types, added.operation_types),
         people: mergeById(current.people, added.people),
         machines: mergeById(current.machines, added.machines),
-        // Une entrée hors de la période n'est pas dessinée : showOnly() n'a pas à les filtrer.
         hr_entries: mergeById(current.hr_entries, added.hr_entries),
         hr_categories: mergeById(current.hr_categories, added.hr_categories),
     };
@@ -131,9 +130,13 @@ export function useWindowExtension({ props, data, view, showCompleted, scroller,
         return shift;
     }
 
-    /** N'affiche que `period`, avec celles des `operations` qui la recoupent. */
-    function showOnly(period, operations = data.value.operations) {
-        data.value.operations = operations.filter((operation) => overlaps(operation, period));
+    /**
+     * N'affiche que `period`, avec les opérations et les entrées RH qui la
+     * recoupent : gardées, les autres l'emporteraient, périmées, sur une relecture.
+     */
+    function showOnly(period, { operations, hr_entries: entries } = data.value) {
+        data.value.operations = operations.filter((item) => overlaps(item, period));
+        data.value.hr_entries = (entries ?? []).filter((item) => overlaps(item, period));
         data.value.window = { ...data.value.window, ...period };
     }
 
@@ -167,12 +170,13 @@ export function useWindowExtension({ props, data, view, showCompleted, scroller,
             const { start, end } = data.value.window;
             const shown = { start, end };
 
-            return { base: shown, shown, hidden: [], left };
+            return { base: shown, shown, hidden: {}, left };
         }
 
         const period = state.periods.find(({ start, end }) => target >= start && target < end) ?? state.base;
         // Une création en attente reviendrait en double de l'opération enregistrée.
-        const hidden = data.value.operations.filter((operation) => !operation.pending && !overlaps(operation, period));
+        const outside = (items = []) => items.filter((item) => !item.pending && !overlaps(item, period));
+        const hidden = { operations: outside(data.value.operations), hr_entries: outside(data.value.hr_entries) };
         extended.value = null;
         showOnly(period);
 
@@ -210,7 +214,10 @@ export function useWindowExtension({ props, data, view, showCompleted, scroller,
         }
 
         if (settled.shown !== settled.base) {
-            showOnly(settled.base, mergeById(data.value.operations, settled.hidden));
+            showOnly(settled.base, {
+                operations: mergeById(data.value.operations, settled.hidden.operations),
+                hr_entries: mergeById(data.value.hr_entries, settled.hidden.hr_entries),
+            });
             onPeriodChange(settled.base);
             await nextTick();
         }

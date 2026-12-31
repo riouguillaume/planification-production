@@ -4,10 +4,12 @@
  * à gauche (nom, descriptif d'une machine, repère de double affectation,
  * LE4) et piste des barres empilées, sur la même échelle que la frise.
  * Consultation seule pour les opérations (E-5) ; les barres d'entrées RH
- * s'ouvrent, et un clic sur une case vide en propose une nouvelle (LK3 ;
- * au clavier, bouton « + Entrée RH » de ResourceTable).
+ * se déplacent, s'étirent et s'ouvrent, et un clic sur une case vide en propose une nouvelle (LK3 ;
+ * au clavier, bouton « + Entrée RH » de ResourceTable). `hrDropTarget` :
+ * demi-journée visée par le glisser d'une bulle de catégorie.
  */
 import { computed } from 'vue';
+import { colorStyle } from './colors.js';
 import HrEntryBar from './HrEntryBar.vue';
 import ResourceBar from './ResourceBar.vue';
 import DoubleAssignmentMark from './DoubleAssignmentMark.vue';
@@ -25,13 +27,26 @@ const props = defineProps({
     hrCategoriesById: { type: Map, default: () => new Map() },
     // Une entrée RH peut être posée sur cette ligne (personne active).
     canAddHr: { type: Boolean, default: false },
+    hrEditable: { type: Boolean, default: false },
+    hrPreviewFor: { type: Function, default: () => null },
+    hrSavingIds: { type: Set, default: () => new Set() },
+    // { start, type } | null.
+    hrDropTarget: { type: Object, default: null },
 });
 
-const emit = defineEmits(['hr-add', 'hr-open']);
+const emit = defineEmits(['hr-add', 'hr-open', 'hr-gesture']);
+
+// Appui commencé sur une barre : une fois la barre déplacée, le navigateur peut
+// envoyer le clic à la piste, ce qui n'est pas un clic sur une case vide.
+let pressedOnBar = false;
+
+function onTrackPointerDown(event) {
+    pressedOnBar = event.target.closest('.planning-resource-bar') !== null;
+}
 
 // Case vide : le clic atteint la piste elle-même, pas une barre.
 function onTrackClick(event) {
-    if (!props.canAddHr || event.target.closest('.planning-resource-bar')) {
+    if (!props.canAddHr || pressedOnBar || event.target.closest('.planning-resource-bar')) {
         return;
     }
 
@@ -41,6 +56,12 @@ function onTrackClick(event) {
 
     emit('hr-add', props.windowStart + Math.min(columns - 1, Math.max(0, column)));
 }
+
+const dropPosition = computed(() =>
+    props.hrDropTarget
+        ? { ...colorStyle(props.hrDropTarget.type.color), '--start': props.hrDropTarget.start - props.windowStart, '--span': 1 }
+        : null,
+);
 
 const conflict = computed(() => (props.row.conflictIds.size ? doubleAssignmentLabel([props.row.label]) : ''));
 
@@ -60,6 +81,7 @@ const title = computed(() => {
         class="planning-resource-row"
         :class="{ 'has-conflict': conflict !== '' }"
         :style="{ '--tracks': row.trackCount }"
+        :data-hr-person-id="canAddHr ? row.resource.id : null"
     >
         <div class="planning-resource-row__label">
             <div class="planning-resource-row__text" :title="title">
@@ -68,7 +90,12 @@ const title = computed(() => {
             </div>
             <DoubleAssignmentMark v-if="conflict" :label="conflict" />
         </div>
-        <div class="planning-resource-row__track" :class="{ 'can-add': canAddHr }" @click="onTrackClick">
+        <div
+            class="planning-resource-row__track"
+            :class="{ 'can-add': canAddHr }"
+            @pointerdown.capture="onTrackPointerDown"
+            @click="onTrackClick"
+        >
             <div v-if="row.bars.length" role="group" :aria-label="`Planning de ${row.label}`">
                 <template v-for="bar in row.bars" :key="bar.operation.id">
                     <HrEntryBar
@@ -76,6 +103,11 @@ const title = computed(() => {
                         :bar="bar"
                         :category="hrCategoriesById.get(bar.operation.hrEntry.hr_category_id)"
                         :window-start="windowStart"
+                        :window-end="windowEnd"
+                        :editable="hrEditable"
+                        :busy="hrSavingIds.has(bar.operation.hrEntry.id)"
+                        :preview="hrPreviewFor(bar.operation.hrEntry.id)"
+                        @gesture="(kind, entry, event, element) => emit('hr-gesture', kind, entry, row.resource, event, element)"
                         @open="(entry, element) => emit('hr-open', entry, element)"
                     />
                     <ResourceBar
@@ -90,6 +122,7 @@ const title = computed(() => {
                     />
                 </template>
             </div>
+            <div v-if="dropPosition" class="planning-drop-target couleur-type" :style="dropPosition" aria-hidden="true"></div>
         </div>
     </li>
 </template>

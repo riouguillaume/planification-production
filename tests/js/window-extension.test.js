@@ -149,6 +149,19 @@ describe('useWindowExtension', () => {
         expect(bounds()).toEqual([56, 70]);
     });
 
+    it('entrées RH : filtrées comme les opérations, rétablies après un refus', async () => {
+        const entry = (id, start, end) => ({ id, person_id: 1, start, end, version: 1 });
+        data.value.hr_entries = [entry(1, 20, 22), entry(2, 15, 16)];
+        await extension.extend(1, 30);
+        data.value.hr_entries = data.value.hr_entries.map((item) => (item.id === 1 ? entry(1, 30, 32) : item));
+        const settled = extension.settle(30, 100, 5);
+        expect(data.value.hr_entries).toEqual([entry(1, 30, 32)]);
+
+        data.value.hr_entries = [entry(1, 20, 22)];
+        await extension.undo(settled);
+        expect(data.value.hr_entries).toEqual([entry(1, 20, 22), entry(2, 15, 16)]);
+    });
+
     it('sans extension : annulation et refus rétablissent le défilement de départ', async () => {
         scroller.value.scrollLeft = 300;
         await extension.restore(5);

@@ -12,11 +12,11 @@ import {
     updateOperation,
 } from './support/api.js';
 import { scrollToStart } from './support/frame.js';
-import { usesTouch } from './support/gestures.js';
+import { center, columnWidth, columnX, drag, usesTouch } from './support/gestures.js';
 
 /*
  * Entrées RH (spécification 002, section 21) : pose par un clic sur une case
- * vide ou par le bouton, modification et suppression, alignement et empilement
+ * vide, par le bouton ou en glissant une bulle, modification et suppression, alignement et empilement
  * réels, sous la CSP réelle. Profils « bureau » et « tablette ».
  */
 let order = null;
@@ -130,13 +130,21 @@ test('HR-3, HR-5 : poser par le bouton au clavier ; un chevauchement est refusé
     const add = page.getByRole('button', { name: '+ Entrée RH' });
     await expect(add).toBeInViewport({ ratio: 1 });
 
-    // HR-12 : sur la ligne des onglets ; les catégories ne figurent que dans la fenêtre.
+    // HR-12 : bulles puis bouton, sur la ligne des onglets.
     const tabBox = await page.getByRole('tab', { name: 'Machines' }).boundingBox();
     const addBox = await add.boundingBox();
     expect(addBox.x).toBeGreaterThan(tabBox.x + tabBox.width);
     expect(addBox.y).toBeGreaterThanOrEqual(tabBox.y - 1);
     expect(addBox.y + addBox.height).toBeLessThanOrEqual(tabBox.y + tabBox.height + 1);
-    await expect(page.locator('.planning-resources__heading')).not.toContainText(categories[0].name);
+    const chips = page.locator('.planning-resources__heading .planning-palette__item');
+    for (const category of categories) {
+        await expect(chips.filter({ hasText: category.name })).toHaveCount(1);
+    }
+    const paletteBox = await page.getByRole('list', { name: 'Catégories RH' }).boundingBox();
+    expect(paletteBox.x).toBeGreaterThanOrEqual(tabBox.x + tabBox.width);
+    expect(paletteBox.x + paletteBox.width).toBeLessThanOrEqual(addBox.x);
+    expect(paletteBox.y).toBeGreaterThanOrEqual(tabBox.y - 1);
+    expect(paletteBox.y + paletteBox.height).toBeLessThanOrEqual(tabBox.y + tabBox.height + 1);
 
     const fill = async () => {
         await add.focus();
@@ -167,4 +175,58 @@ test('HR-3, HR-5 : poser par le bouton au clavier ; un chevauchement est refusé
     await expect(add).toBeInViewport({ ratio: 1 });
     await page.getByRole('tab', { name: 'Machines' }).click();
     await expect(add).toHaveCount(0);
+    await expect(chips).toHaveCount(0);
+});
+
+test('HR-13, HR-14 : glisser une bulle sur une personne, étirer puis déplacer la barre', async ({ page }, testInfo) => {
+    const { window: win } = await readWindow(page);
+    const columns = win.end - win.start;
+    await page.reload();
+    await scrollToStart(page);
+    const row = rowOf(page);
+    await row.scrollIntoViewIfNeeded();
+    const track = await row.locator('.planning-resource-row__track').boundingBox();
+    const y = track.y + track.height / 2;
+    const width = columnWidth(track, columns);
+    const chip = page.locator('.planning-resources__heading .planning-palette__item', { hasText: categories[0].name });
+    const bar = row.locator('.planning-hr-bar');
+    const dialogs = page.getByRole('dialog');
+    const entry = async () => {
+        const found = (await readWindow(page)).hr_entries.find((item) => item.person_id === person.id);
+
+        return found ? [found.hr_category_id, found.start - win.start, found.end - win.start] : null;
+    };
+    const saved = async () => {
+        await expect(bar).toHaveCount(1);
+        await expect(bar).not.toHaveClass(/is-busy/);
+    };
+
+    // Déposée hors d'une ligne : rien.
+    await drag(page, testInfo, center(await chip.boundingBox()), center(await page.locator('.planning-toolbar').boundingBox()));
+    await expect(bar).toHaveCount(0);
+
+    await drag(page, testInfo, center(await chip.boundingBox()), { x: columnX(track, 6, columns), y }, 12);
+    await saved();
+    expect(await entry()).toEqual([categories[0].id, 6, 7]);
+
+    // Bord droit : trois demi-journées de plus.
+    let box = await bar.boundingBox();
+    await drag(page, testInfo, { x: box.x + box.width - 2, y: center(box).y }, { x: box.x + box.width - 2 + 3 * width, y: center(box).y });
+    await saved();
+    expect(await entry()).toEqual([categories[0].id, 6, 10]);
+
+    // Corps : deux demi-journées plus loin, durée conservée.
+    box = await bar.boundingBox();
+    await drag(page, testInfo, center(box), { x: center(box).x + 2 * width, y: center(box).y });
+    await saved();
+    expect(await entry()).toEqual([categories[0].id, 8, 12]);
+    await expect(dialogs).toHaveCount(0);
+
+    // Seconde bulle sur la même période : refusée, la première reste seule.
+    const other = page.locator('.planning-resources__heading .planning-palette__item', { hasText: categories[1].name });
+    await other.scrollIntoViewIfNeeded();
+    await drag(page, testInfo, center(await other.boundingBox()), { x: columnX(track, 9, columns), y }, 12);
+    await expect(page.locator('.planning-toasts')).toContainText('les entrées RH ne peuvent pas se chevaucher');
+    await saved();
+    expect(await entry()).toEqual([categories[0].id, 8, 12]);
 });

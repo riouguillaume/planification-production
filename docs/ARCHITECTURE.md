@@ -159,12 +159,13 @@ Ajouts des lots D et E (dans `main` depuis le 2026-12-22) :
 | `ColumnResizer.vue`, `ResourceResizer.vue` | Poignées de la largeur de la colonne des OF (D-21) et de la hauteur du tableau des ressources (D-22) |
 | `useResizeHandle.js`, `frameSizes.js` | Geste et clavier communs aux deux poignées ; bornes et valeur relue |
 | `userPreferences.js` | Préférences d'affichage gardées dans le navigateur (`localStorage`, une clé par préférence et par utilisateur) : tri, vue, largeur de colonne et hauteur du tableau des ressources |
-| `useOperationEditing.js`, `useOperationData.js`, `useOperationGestures.js`, `useOperationDialogs.js` | Édition des opérations : assemblage, données locales, gestes (Pointer Events), fenêtres |
+| `useTimelineGestures.js`, `useLocalItems.js` | Communs aux opérations et aux entrées RH : moteur des gestes (Pointer Events), qui reçoit un adaptateur par sorte d'élément (ADR 0018, révision) ; liste locale et enregistrements en cours |
+| `useOperationEditing.js`, `useOperationData.js`, `useOperationGestures.js`, `useOperationDialogs.js` | Édition des opérations : assemblage, données locales, adaptateur des gestes, fenêtres |
 | `edgeScroll.js`, `useWindowExtension.js`, `useEdgeFollowing.js` | Défilement aux bords pendant un geste, relié au geste en cours ; ajout temporaire des périodes voisines, puis retour à une seule période (D-23) |
-| `OperationPalette.vue`, `GestureTip.vue`, `PlanningToast.vue` | Palette des types, info-bulle d'un geste, notifications |
+| `GesturePalette.vue`, `GestureTip.vue`, `PlanningToast.vue` | Palette de pastilles à glisser (types d'opération, catégories RH), info-bulle d'un geste, notifications |
 | `OperationDialog.vue`, `AddOperationDialog.vue`, `AssignmentList.vue` | Fenêtre « Opération », ajout au clavier, affectation (étiquettes et combobox) |
-| `ResourceTable.vue`, `ResourceRow.vue`, `ResourceBar.vue`, `DoubleAssignmentMark.vue` | Tableau des ressources en consultation, repère de double affectation |
-| `useHrEntries.js`, `HrEntryBar.vue`, `HrEntryDialog.vue` | Entrées RH (section 21) : fenêtres et données locales, barre d'une entrée, saisie |
+| `ResourceTable.vue`, `ResourceRow.vue`, `ResourceBar.vue`, `DoubleAssignmentMark.vue` | Tableau des ressources (opérations en consultation, entrées RH modifiables), repère de double affectation |
+| `useHrEntries.js`, `useHrEntryGestures.js`, `HrEntryBar.vue`, `HrEntryDialog.vue` | Entrées RH (section 21) : fenêtres et données locales, adaptateur des gestes, barre d'une entrée, saisie |
 | `PeriodFields.vue` | Saisie d'une période, commune aux fenêtres « Opération » et « Entrée RH » |
 
 Côté serveur : `App\Actions\Planning\{Create,Update,Delete}Operation`, `OperationController`, exceptions `OperationMissing`, `OperationStale` et `SettingsResourceAssigned`. Contrats : `specifications/002-lots-d-e-conception.md`.

@@ -8,6 +8,7 @@ import {
     isClick,
     nextPeriod,
     samePeriod,
+    verticalScrollStep,
 } from '../../resources/js/planning/gestures.js';
 
 // Piste de 700 px pour 70 demi-journées : 10 px par demi-journée.
@@ -96,5 +97,17 @@ describe('gestures.js — nouvelles périodes (LD2 à LD4)', () => {
         expect(() => nextPeriod('rotate', { start: 1, end: 2 }, 1, WINDOW)).toThrow();
         expect(samePeriod({ start: 1, end: 2 }, { start: 1, end: 2 })).toBe(true);
         expect(samePeriod({ start: 1, end: 2 }, { start: 1, end: 3 })).toBe(false);
+    });
+});
+
+describe('verticalScrollStep (glisser d’une pastille)', () => {
+    it('cadre haut : 40 px à chaque bord, 12 px par image', () => {
+        expect([101, 139, 141, 459, 461, 499].map((y) => verticalScrollStep(y, 100, 500))).toEqual([-12, -12, 0, 0, 12, 12]);
+        expect([99, 501].map((y) => verticalScrollStep(y, 100, 500))).toEqual([0, 0]);
+    });
+
+    it('cadre bas : la moitié centrale ne défile pas, et les bords plus lentement', () => {
+        expect([110, 121, 159, 170].map((y) => verticalScrollStep(y, 100, 180))).toEqual([-3, 0, 0, 3]);
+        expect(verticalScrollStep(50, 100, 100)).toBe(0);
     });
 });
