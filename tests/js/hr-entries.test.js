@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /*
  * Entrées RH (spécification 002, section 21) : barres du tableau des
- * ressources (HR-7), fenêtre de saisie et suppression (HR-3, HR-4, HR-6). La
+ * ressources (HR-7), fenêtre de saisie et suppression (HR-3, HR-4, HR-6),
+ * bulles des catégories et gestes (HR-12 à HR-15). La
  * mise en page réelle est vérifiée par Playwright (tests/e2e/hr-entries.spec.js).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -121,6 +122,7 @@ beforeEach(() => {
 afterEach(() => {
     app?.unmount();
     root?.remove();
+    delete document.elementFromPoint;
 });
 
 describe('barres (HR-7)', () => {
@@ -248,6 +250,202 @@ describe('création (HR-3, HR-4)', () => {
 
         expect(dialog().textContent).toContain('Aucune catégorie RH active');
         expect(button('Ajouter').disabled).toBe(true);
+    });
+});
+
+describe('bulles des catégories et gestes (HR-12 à HR-15)', () => {
+    const OVERLAP = 'Cette personne a déjà une entrée RH : les entrées RH ne peuvent pas se chevaucher.';
+    const chips = () => [...root.querySelectorAll('[data-hr-category-id]')];
+    const chip = (name) => chips().find((item) => item.textContent.trim() === name);
+    const toasts = () => root.querySelector('.planning-toasts').textContent;
+    const x = (column) => 100 + column * 20 + 5;
+    const shown = (bar) => ['--start', '--span'].map((name) => bar.style.getPropertyValue(name));
+
+    /** Piste d'une personne, mesurée (20 px par demi-journée) et placée sous le pointeur. */
+    function trackOf(label) {
+        const track = row(label).querySelector('.planning-resource-row__track');
+        track.getBoundingClientRect = () => ({ left: 100, right: 100 + COLUMNS * 20, top: 0, bottom: 40, width: COLUMNS * 20, height: 40 });
+        document.elementFromPoint = () => track;
+
+        return track;
+    }
+
+    function pointer(type, target, clientX, clientY = 10) {
+        const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button: 0 });
+        Object.defineProperties(event, { pointerId: { value: 1 }, pointerType: { value: 'mouse' } });
+        target.dispatchEvent(event);
+    }
+
+    async function drag(element, from, to) {
+        pointer('pointerdown', element, from);
+        pointer('pointermove', window, to);
+        await nextTick();
+        pointer('pointerup', window, to);
+        await nextTick();
+    }
+
+    it("affiche les catégories actives, triées, dans l'onglet des personnes seulement", async () => {
+        const data = windowData();
+        data.hr_categories.reverse();
+        api.fetchWindow.mockResolvedValue(data);
+        await mount();
+
+        expect(chips().map((item) => item.textContent.trim())).toEqual(['Absence', 'Formation']);
+        expect(chip('Formation').style.getPropertyValue('--couleur-type')).toBe('#000000');
+        const palette = chip('Absence').closest('ul');
+        expect(palette.closest('.planning-resources__lead').contains(addButton())).toBe(true);
+        expect(palette.classList.contains('planning-resources__palette')).toBe(true);
+        expect(document.getElementById(palette.getAttribute('aria-describedby')).textContent).toContain('+ Entrée RH');
+
+        root.querySelector('[data-resource-tab="machines"]').click();
+        await nextTick();
+        expect(chips()).toHaveLength(0);
+        app.unmount();
+        root.remove();
+
+        await mount({ hrEntriesUrl: '' });
+        expect(chips()).toHaveLength(0);
+    });
+
+    it('déposer une bulle crée une entrée d’une demi-journée, visible pendant l’enregistrement', async () => {
+        let answer;
+        api.createHrEntry.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        await mount();
+        trackOf('Martin Paul');
+        pointer('pointerdown', chip('Formation'), 5);
+        pointer('pointermove', window, x(3));
+        await nextTick();
+        expect(row('Martin Paul').querySelector('.planning-drop-target').style.getPropertyValue('--start')).toBe('3');
+        expect(root.querySelector('.planning-gesture-tip').textContent).toContain('Formation');
+        pointer('pointerup', window, x(3));
+        await nextTick();
+
+        expect(api.createHrEntry).toHaveBeenCalledWith(URL, { personId: 7, categoryId: 2, start: START + 3, end: START + 4 });
+        expect(api.createOperation).not.toHaveBeenCalled();
+        const pending = row('Martin Paul').querySelector('.planning-hr-bar');
+        expect(pending.classList.contains('is-busy')).toBe(true);
+        expect(shown(pending)).toEqual(['3', '1']);
+
+        answer({ id: 8, person_id: 7, hr_category_id: 2, start: START + 3, end: START + 4, version: 1 });
+        await flush();
+        expect(row('Martin Paul').querySelectorAll('.planning-hr-bar')).toHaveLength(1);
+        expect(entryBar(8).classList.contains('is-busy')).toBe(false);
+        expect(dialog()).toBeNull();
+    });
+
+    it('un dépôt hors d’une personne active ou Échap ne crée rien', async () => {
+        await mount();
+        trackOf('Petit Ana');
+        await drag(chip('Absence'), 5, x(20));
+        // Les pastilles des opérations ne se déposent pas sur une personne, ni l'inverse.
+        trackOf('Martin Paul');
+        await drag(root.querySelector('[data-type-id]'), 5, x(20));
+        const orderTrack = root.querySelector('.planning-row__track');
+        orderTrack.getBoundingClientRect = () => ({ left: 100, width: COLUMNS * 20 });
+        document.elementFromPoint = () => orderTrack;
+        await drag(chip('Absence'), 5, x(20));
+
+        trackOf('Martin Paul');
+        pointer('pointerdown', chip('Absence'), 5);
+        pointer('pointermove', window, x(20));
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        pointer('pointerup', window, x(20));
+        await flush();
+
+        expect(api.createHrEntry).not.toHaveBeenCalled();
+        expect(api.createOperation).not.toHaveBeenCalled();
+    });
+
+    it('un chevauchement refusé retire la barre provisoire, avec le message du serveur', async () => {
+        api.createHrEntry.mockRejectedValue(apiError('validation', 'Refus', { errors: { start: OVERLAP } }));
+        await mount();
+        trackOf('Durand Léa');
+        await drag(chip('Absence'), 5, x(3));
+        await flush();
+
+        expect(row('Durand Léa').querySelectorAll('.planning-hr-bar')).toHaveLength(1);
+        expect(toasts()).toContain(OVERLAP);
+    });
+
+    it('déplacer puis étirer une entrée enregistre sa période, sans ouvrir de fenêtre', async () => {
+        api.updateHrEntry.mockImplementation(async (url, entry, { start, end }) => ({ ...entry, start, end, version: entry.version + 1 }));
+        await mount();
+        const track = trackOf('Durand Léa');
+        await drag(entryBar(100), x(3), x(6));
+        // Le navigateur peut envoyer le clic qui suit à la barre ou à la piste.
+        entryBar(100).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+        track.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: x(20) }));
+        await flush();
+
+        expect(api.updateHrEntry).toHaveBeenLastCalledWith(
+            URL, expect.objectContaining({ id: 100, version: 1 }), { categoryId: 1, start: START + 5, end: START + 9 },
+        );
+        expect(shown(entryBar(100))).toEqual(['5', '4']);
+
+        await drag(entryBar(100).querySelector('.planning-bar__handle--end'), x(8), x(10));
+        await flush();
+        expect(api.updateHrEntry).toHaveBeenLastCalledWith(
+            URL, expect.objectContaining({ version: 2 }), { categoryId: 1, start: START + 5, end: START + 11 },
+        );
+        expect(api.updateOperation).not.toHaveBeenCalled();
+        expect(dialog()).toBeNull();
+    });
+
+    it("l'opération de même numéro ne bouge pas avec l'entrée", async () => {
+        await mount();
+        trackOf('Durand Léa');
+        const operation = root.querySelector('[data-resource-operation-id="100"]');
+        const before = shown(operation);
+        pointer('pointerdown', entryBar(100), x(3));
+        pointer('pointermove', window, x(8));
+        await nextTick();
+
+        expect(shown(entryBar(100))).toEqual(['7', '4']);
+        expect(shown(operation)).toEqual(before);
+        expect(operation.classList.contains('is-previewing')).toBe(false);
+        pointer('pointercancel', window, x(8));
+    });
+
+    it('un déplacement refusé ramène la barre à sa place', async () => {
+        api.updateHrEntry.mockRejectedValue(apiError('validation', 'Refus', { errors: { start: OVERLAP } }));
+        await mount();
+        trackOf('Durand Léa');
+        await drag(entryBar(100), x(3), x(6));
+        await flush();
+
+        expect(shown(entryBar(100))).toEqual(['2', '4']);
+        expect(toasts()).toContain(OVERLAP);
+    });
+
+    it('déplacement d’une entrée modifiée ou supprimée entre-temps : message, puis état enregistré', async () => {
+        const current = { ...ENTRY, start: START + 10, end: START + 12, version: 4 };
+        api.updateHrEntry.mockRejectedValueOnce(apiError('conflict', STALE, { hrEntry: current }));
+        await mount();
+        api.fetchWindow.mockImplementation(async () => ({ ...windowData(), hr_entries: [current] }));
+        trackOf('Durand Léa');
+        await drag(entryBar(100), x(3), x(6));
+        await flush();
+        expect(shown(entryBar(100))).toEqual(['10', '2']);
+        expect(toasts()).toContain(STALE);
+
+        const message = "Cette entrée RH n'existe plus.";
+        api.updateHrEntry.mockRejectedValueOnce(apiError('missing', message));
+        api.fetchWindow.mockImplementation(async () => ({ ...windowData(), hr_entries: [] }));
+        trackOf('Durand Léa');
+        await drag(entryBar(100), x(10), x(13));
+        await flush();
+        expect(api.updateHrEntry.mock.calls[1][1].version).toBe(4);
+        expect(entryBar(100)).toBeNull();
+        expect(toasts()).toContain(message);
+    });
+
+    it('un appui sans déplacement ouvre la modification', async () => {
+        await mount();
+        trackOf('Durand Léa');
+        await drag(entryBar(100), x(3), x(3) + 2);
+
+        expect(dialog().querySelector('h2').textContent).toBe('Entrée RH');
+        expect(api.updateHrEntry).not.toHaveBeenCalled();
     });
 });
 

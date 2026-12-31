@@ -1,15 +1,13 @@
 /*
  * Données locales des opérations, communes aux gestes
  * (useOperationGestures.js) et aux fenêtres (useOperationDialogs.js) :
- * lecture et mise à jour de la fenêtre affichée, opérations en cours
- * d'enregistrement, libellés et réactions communes.
- *
- * Toute modification locale passe par markMutated() : une réponse de
- * fenêtre partie avant elle est périmée et n'est pas appliquée (PlanningApp,
- * load()).
+ * lecture et mise à jour de la fenêtre affichée (useLocalItems.js), opérations
+ * en cours d'enregistrement, libellés et réactions communes.
  */
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { sessionExpiredUrl } from './api.js';
+import { paletteItems } from './gestures.js';
+import { useLocalItems } from './useLocalItems.js';
 
 /**
  * @param {object} options
@@ -22,53 +20,13 @@ export function useOperationData({ props, data, markMutated }) {
     const editable = computed(() => Boolean(props.operationsUrl));
 
     // Palette (LD1) : types actifs seulement, triés par nom.
-    const paletteTypes = computed(() =>
-        (data.value?.operation_types ?? [])
-            .filter((type) => !type.archived)
-            .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })),
-    );
+    const paletteTypes = computed(() => paletteItems(data.value?.operation_types));
 
     const typeName = (id) => (data.value?.operation_types ?? []).find((type) => type.id === id)?.name ?? 'Type inconnu';
     const findOperation = (id) => (data.value?.operations ?? []).find((operation) => operation.id === id) ?? null;
     const findOrder = (id) => (data.value?.manufacturing_orders ?? []).find((order) => order.id === id) ?? null;
 
-    function setOperations(operations) {
-        markMutated();
-        data.value.operations = operations;
-    }
-
-    function replaceOperation(id, operation) {
-        if (data.value) {
-            setOperations(data.value.operations.map((item) => (item.id === id ? operation : item)));
-        }
-    }
-
-    /*
-     * Remplace l'opération `id`, ou l'ajoute si elle a disparu entre-temps
-     * (fenêtre rechargée pendant l'enregistrement d'une création).
-     */
-    function upsertOperation(id, operation) {
-        if (!data.value) {
-            return;
-        }
-
-        // Sans doublon si la fenêtre rechargée contient déjà l'opération enregistrée.
-        const rest = data.value.operations.filter((item) => item.id === id || item.id !== operation.id);
-        const found = rest.some((item) => item.id === id);
-        setOperations(found ? rest.map((item) => (item.id === id ? operation : item)) : [...rest, operation]);
-    }
-
-    function addOperation(operation) {
-        if (data.value) {
-            setOperations([...data.value.operations, operation]);
-        }
-    }
-
-    function removeOperation(id) {
-        if (data.value) {
-            setOperations(data.value.operations.filter((item) => item.id !== id));
-        }
-    }
+    const items = useLocalItems(data, 'operations', markMutated);
 
     // Nombre d'opérations de l'OF, rappelé par la confirmation de suppression de l'OF.
     function adjustCount(orderId, change) {
@@ -81,22 +39,6 @@ export function useOperationData({ props, data, markMutated }) {
                 ? { ...order, operations_count: Math.max(0, (order.operations_count ?? 0) + change) }
                 : order,
         );
-    }
-
-    // Opérations en cours d'enregistrement (aucun geste sur elles entre-temps).
-    const savingIds = ref(new Set());
-    const saving = computed(() => savingIds.value.size > 0);
-
-    function setSaving(id, value) {
-        const next = new Set(savingIds.value);
-
-        if (value) {
-            next.add(id);
-        } else {
-            next.delete(id);
-        }
-
-        savingIds.value = next;
     }
 
     function describe(operation, order) {
@@ -117,14 +59,15 @@ export function useOperationData({ props, data, markMutated }) {
         typeName,
         findOperation,
         findOrder,
-        replaceOperation,
-        upsertOperation,
-        addOperation,
-        removeOperation,
+        items,
+        replaceOperation: items.replace,
+        upsertOperation: items.upsert,
+        addOperation: items.add,
+        removeOperation: items.remove,
         adjustCount,
-        savingIds,
-        saving,
-        setSaving,
+        savingIds: items.savingIds,
+        saving: items.saving,
+        setSaving: items.setSaving,
         describe,
         firstError,
         redirectToLogin,

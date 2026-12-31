@@ -55,6 +55,30 @@ export function createPeriod(index) {
     return { start: index, end: index + MIN_SPAN };
 }
 
+/** Pastilles d'une palette (LD1, LK3) : éléments actifs seulement, triés par nom. */
+export function paletteItems(items = []) {
+    return items
+        .filter((item) => !item.archived)
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
+}
+
+/**
+ * Partie dessinée d'une barre : celle du geste en cours (`preview`), tronquée
+ * à la période affichée [windowStart, windowEnd[, sinon celle de l'empilement.
+ */
+export function shownPeriod(bar, preview, windowStart, windowEnd) {
+    if (!preview || windowEnd === null) {
+        return bar;
+    }
+
+    return {
+        start: Math.max(preview.start, windowStart),
+        end: Math.min(preview.end, windowEnd),
+        continuesBefore: preview.start < windowStart,
+        continuesAfter: preview.end > windowEnd,
+    };
+}
+
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
 /**
@@ -98,6 +122,34 @@ export function nextPeriod(kind, operation, delta, window) {
     }
 
     throw new Error(`Geste inconnu : ${kind}`);
+}
+
+/** Bord sensible (px) et pas de défilement (px par image) d'un cadre assez haut. */
+const EDGE = 40;
+const SCROLL_STEP = 12;
+
+/**
+ * Défilement vertical pendant le glisser d'une pastille, entre `top` (sous
+ * l'en-tête fixe) et `bottom` : pas signé en px par image, 0 hors des bords.
+ *
+ * Dans un cadre bas (tableau des ressources), le bord se limite à un quart de
+ * la hauteur et le pas ralentit : sinon toute ligne visible serait dans un bord
+ * et la liste défilerait sous le pointeur au moment du dépôt.
+ */
+export function verticalScrollStep(y, top, bottom) {
+    const zone = Math.min(EDGE, (bottom - top) / 4);
+
+    if (!(zone > 0)) {
+        return 0;
+    }
+
+    const step = Math.max(1, Math.round(SCROLL_STEP * (zone / EDGE) ** 2));
+
+    if (y > top && y < top + zone) {
+        return -step;
+    }
+
+    return y < bottom && y > bottom - zone ? step : 0;
 }
 
 /** Même période ? */

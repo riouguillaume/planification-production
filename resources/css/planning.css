@@ -1564,7 +1564,8 @@
      * de la période affichée ; touch-action: none sur la barre et les
      * poignées (LD12).
      */
-    .planning-bar.is-editable {
+    .planning-bar.is-editable,
+    .planning-hr-bar.is-editable {
         cursor: grab;
         touch-action: none;
         user-select: none;
@@ -1575,7 +1576,8 @@
         z-index: 1;
     }
 
-    .planning-bar.is-busy {
+    .planning-bar.is-busy,
+    .planning-hr-bar.is-busy {
         cursor: progress;
         opacity: 0.7;
     }
@@ -1600,7 +1602,9 @@
     }
 
     .planning-bar.is-editable:hover .planning-bar__handle,
-    .planning-bar.is-previewing .planning-bar__handle {
+    .planning-bar.is-previewing .planning-bar__handle,
+    .planning-hr-bar.is-editable:hover .planning-bar__handle,
+    .planning-hr-bar.is-previewing .planning-bar__handle {
         background-color: rgb(0 0 0 / 0.25);
     }
 
@@ -2045,7 +2049,7 @@
     }
 
     /*
-     * Onglets et bouton « + Entrée RH » (LK3), fixes pendant le défilement
+     * Onglets, bulles des catégories RH et bouton « + Entrée RH » (LK3), fixes pendant le défilement
      * horizontal : largeur visible du cadre (100cqw, conteneur
      * .planning-scroll-resources).
      */
@@ -2063,6 +2067,11 @@
         flex: none;
         display: flex;
         padding: 0 0.25rem;
+    }
+
+    /* Les bulles prennent la place restante, puis défilent : le bouton reste visible. */
+    .planning-resources__palette {
+        flex: 0 1 auto;
     }
 
     .planning-resources__add {

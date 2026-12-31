@@ -15,6 +15,7 @@
  */
 import { computed } from 'vue';
 import { colorStyle } from './colors.js';
+import { shownPeriod } from './gestures.js';
 import { orderLabel } from './orderLabel.js';
 import { overflowLabel } from './resources.js';
 import { periodLabel } from './time.js';
@@ -34,20 +35,7 @@ const props = defineProps({
 const typeName = computed(() => props.type?.name ?? 'Type inconnu');
 const name = computed(() => orderLabel(props.order));
 
-const shown = computed(() => {
-    const { preview, bar, windowStart, windowEnd } = props;
-
-    if (!preview) {
-        return bar;
-    }
-
-    return {
-        start: Math.max(preview.start, windowStart),
-        end: Math.min(preview.end, windowEnd),
-        continuesBefore: preview.start < windowStart,
-        continuesAfter: preview.end > windowEnd,
-    };
-});
+const shown = computed(() => shownPeriod(props.bar, props.preview, props.windowStart, props.windowEnd));
 
 const description = computed(() => {
     const { operation } = props.bar;

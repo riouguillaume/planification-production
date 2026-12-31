@@ -36,4 +36,13 @@ La solution 3.
 - Tout ce qui demandait « cette personne a-t-elle des opérations ? » doit aussi compter ses entrées RH : suppression, fusion, suppression de compte, export PDF.
 - Deux éléments de tables différentes peuvent avoir le même identifiant : le navigateur les distingue avant de les empiler.
 - La fusion de deux fiches peut créer un chevauchement, toléré (LK4).
+- Le navigateur utilise un seul moteur de gestes pour les deux tables (révision du 2026-12-31).
 - Aucune règle ne relie une absence aux opérations : affecter une personne absente reste possible, sans avertissement.
+
+## Révision du 2026-12-31 : glisser-déposer dès la première version
+
+- **Demande** : changement de design validé par le client. Les bulles des catégories reviennent à côté des onglets et se glissent sur la ligne d'une personne, « en réutilisant exactement le même mécanisme » que la palette des types d'opérations. Le glisser-déposer, prévu en seconde version, passe donc en première.
+- **Contrainte** : ce mécanisme était écrit pour les seules opérations (`useOperationGestures.js`).
+- **Écarté** : le copier pour les entrées RH (environ 600 lignes en double, à corriger deux fois).
+- **Retenu** : le séparer en un moteur commun, `useTimelineGestures.js`, et un adaptateur par sorte d'élément, `useOperationGestures.js` et `useHrEntryGestures.js`. L'adaptateur dit où déposer, comment lire, créer et enregistrer, et quels messages afficher ; le moteur garde pointeur, défilement, aperçu, mise à jour optimiste et retour en cas de refus.
+- **Conséquences** : une évolution du moteur vaut pour les deux, donc les tests des deux sont à relancer ensemble. Ni le schéma, ni les routes, ni les règles du serveur ne changent : le chevauchement reste jugé sous verrou.

@@ -2,15 +2,17 @@
  * Entrées RH (spécification 002, section 21) : fenêtres de création, de
  * modification ('hr-entry') et de suppression ('hr-entry-delete'), et mise à
  * jour de la fenêtre affichée. Elles partagent `dialog` avec les OF et les
- * opérations (useOrderActions.js).
+ * opérations (useOrderActions.js). Les gestes sont dans useHrEntryGestures.js.
  *
- * Les règles restent vérifiées par le serveur. Toute modification locale passe
- * par markMutated() : une lecture partie avant elle est périmée.
+ * Les règles restent vérifiées par le serveur.
  */
 import { computed } from 'vue';
 import { createHrEntry, deleteHrEntry, sessionExpiredUrl, updateHrEntry } from './api.js';
+import { paletteItems } from './gestures.js';
 import { personLabel } from './resources.js';
 import { periodLabel } from './time.js';
+import { useHrEntryGestures } from './useHrEntryGestures.js';
+import { useLocalItems } from './useLocalItems.js';
 
 const FIELDS = ['person_id', 'hr_category_id', 'start', 'end'];
 
@@ -18,34 +20,34 @@ const FIELDS = ['person_id', 'hr_category_id', 'start', 'end'];
  * @param {object} options
  * @param {{ hrEntriesUrl: string, loginUrl: string }} options.props
  * @param {import('vue').Ref} options.data   fenêtre affichée
+ * @param {import('vue').Ref<HTMLElement|null>} options.scroller  zone du tableau des ressources
+ * @param {ReturnType<import('./useTimelineGestures.js').useTimelineGestures>} options.timeline
  * @param {() => void} options.markMutated
  * @param {() => void} options.reload
  * @param {ReturnType<import('./useNotifications.js').useNotifications>} options.notifications
  * @param {ReturnType<import('./useOrderActions.js').useOrderActions>} options.orderActions
  */
-export function useHrEntries({ props, data, markMutated, reload, notifications, orderActions }) {
+export function useHrEntries({ props, data, scroller, timeline, markMutated, reload, notifications, orderActions }) {
     const { success, failure } = notifications;
     const { dialog, openDialog, closeDialog } = orderActions;
 
     // Sans data-hr-entries-url, les entrées sont affichées sans être modifiables.
     const hrEditable = computed(() => Boolean(props.hrEntriesUrl));
 
+    // Bulles de la ligne des onglets (LK3) : catégories actives, triées par nom.
+    const hrPalette = computed(() => paletteItems(data.value?.hr_categories));
+    const items = useLocalItems(data, 'hr_entries', markMutated);
+    const removeLocal = items.remove;
+    /** Remplace l'entrée, ou l'ajoute. */
+    const saveLocal = (entry) => items.upsert(entry.id, entry);
+
+    const categoryName = (entry) =>
+        (data.value?.hr_categories ?? []).find((item) => item.id === entry.hr_category_id)?.name ?? 'Catégorie inconnue';
+
     function describe(entry) {
-        const category = (data.value?.hr_categories ?? []).find((item) => item.id === entry.hr_category_id);
         const person = (data.value?.people ?? []).find((item) => item.id === entry.person_id);
 
-        return `${category?.name ?? 'Catégorie inconnue'} de ${person ? personLabel(person) : 'personne inconnue'}`;
-    }
-
-    function removeLocal(id) {
-        markMutated();
-        data.value.hr_entries = (data.value.hr_entries ?? []).filter((item) => item.id !== id);
-    }
-
-    /** Remplace l'entrée, ou l'ajoute. */
-    function saveLocal(entry) {
-        removeLocal(entry.id);
-        data.value.hr_entries = [...data.value.hr_entries, entry];
+        return `${categoryName(entry)} de ${person ? personLabel(person) : 'personne inconnue'}`;
     }
 
     /** Création (LK3) : `defaults` = { personId (ou null), start, end }. */
@@ -192,5 +194,29 @@ export function useHrEntries({ props, data, markMutated, reload, notifications, 
             : '';
     });
 
-    return { hrEditable, openHrCreate, openHrEntry, requestHrDelete, submitHrEntry, confirmHrDelete, hrDeleteSummary };
+    const gestures = useHrEntryGestures({
+        props,
+        data,
+        scroller,
+        timeline,
+        editable: hrEditable,
+        items,
+        categoryName,
+        describe,
+        openEntry: openHrEntry,
+    });
+
+    return {
+        hrEditable,
+        hrPalette,
+        hrSaving: items.saving,
+        hrSavingIds: items.savingIds,
+        hrGestures: gestures,
+        openHrCreate,
+        openHrEntry,
+        requestHrDelete,
+        submitHrEntry,
+        confirmHrDelete,
+        hrDeleteSummary,
+    };
 }

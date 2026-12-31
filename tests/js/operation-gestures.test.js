@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /*
- * useOperationGestures (revue du lot D, I2) : un mouvement du pointeur qui
+ * useTimelineGestures et useOperationGestures (revue du lot D, I2) : un mouvement du pointeur qui
  * ne change pas de demi-journée ne réaffecte ni la période prévue, ni la
  * cible d'un dépôt, ni l'info-bulle ; seule la position du pointeur change
  * (lue par GestureTip seul).
@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, ref } from 'vue';
 import { useOperationData } from '../../resources/js/planning/useOperationData.js';
 import { useOperationGestures } from '../../resources/js/planning/useOperationGestures.js';
+import { useTimelineGestures } from '../../resources/js/planning/useTimelineGestures.js';
 
 vi.mock('../../resources/js/planning/api.js', () => ({
     createOperation: vi.fn(),
@@ -40,19 +41,27 @@ function setup() {
             });
             const notifications = { announce: vi.fn(), failure: vi.fn(), clearNotice: vi.fn() };
             const operations = useOperationData({ props: { operationsUrl: '/ops' }, data, markMutated: () => {} });
-            result = useOperationGestures({
-                props: { operationsUrl: '/ops' },
+            const timeline = useTimelineGestures({
+                props: { loginUrl: '/login' },
                 data,
                 root: ref(host),
                 scroller: ref(null),
                 loading: ref(false),
                 reload: vi.fn(),
                 notifications,
-                orderActions: { handleCommonError: () => false },
-                operations,
                 extension: { extend: vi.fn(), restore: vi.fn(), settle: vi.fn(), undo: vi.fn() },
-                openOperation: vi.fn(),
             });
+            result = {
+                ...timeline,
+                ...useOperationGestures({
+                    props: { operationsUrl: '/ops' },
+                    scroller: ref(null),
+                    timeline,
+                    orderActions: { handleCommonError: () => false },
+                    operations,
+                    openOperation: vi.fn(),
+                }),
+            };
 
             return () => null;
         },

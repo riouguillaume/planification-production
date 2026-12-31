@@ -16,11 +16,13 @@
  * catégories, quel que soit l'onglet affiché.
  *
  * Consultation seule pour les opérations (E-5). Les entrées RH (section 21,
- * LK3) s'ajoutent par « + Entrée RH », à droite des onglets, ou par un clic sur une case vide d'une
- * personne active, et s'ouvrent depuis leur barre. Clavier (modèle ARIA des onglets) : une seule tabulation,
+ * LK3) s'ajoutent en glissant la bulle d'une catégorie, à côté des onglets, par
+ * « + Entrée RH » ou par un clic sur une case vide d'une personne active ; leur
+ * barre se déplace, s'étire et s'ouvre. Clavier (modèle ARIA des onglets) : une seule tabulation,
  * flèches gauche et droite, Origine et Fin changent d'onglet.
  */
 import { computed, nextTick, ref, useId } from 'vue';
+import GesturePalette from './GesturePalette.vue';
 import LineIcon from './LineIcon.vue';
 import ResourceRow from './ResourceRow.vue';
 import { isInactive } from './resources.js';
@@ -36,10 +38,16 @@ const props = defineProps({
     previewFor: { type: Function, default: () => null },
     hrCategoriesById: { type: Map, default: () => new Map() },
     hrEditable: { type: Boolean, default: false },
+    // Bulles des catégories RH actives.
+    hrPalette: { type: Array, default: () => [] },
+    // Gestes des entrées RH (useHrEntryGestures.js) et entrées en cours d'enregistrement.
+    hrPreviewFor: { type: Function, default: () => null },
+    hrDropTargetFor: { type: Function, default: () => null },
+    hrSavingIds: { type: Set, default: () => new Set() },
 });
 
 // hr-add : { personId, start }, nuls depuis le bouton.
-const emit = defineEmits(['hr-add', 'hr-open']);
+const emit = defineEmits(['hr-add', 'hr-open', 'hr-drag', 'hr-gesture']);
 
 const TABS = [
     { key: 'people', icon: 'people', title: 'Ressources humaines', empty: 'Aucune personne dans le paramétrage.' },
@@ -118,14 +126,24 @@ function onKeydown(event) {
                         {{ tab.title }}
                     </button>
                 </div>
-                <button
-                    v-if="hrEditable && activeKey === 'people'"
-                    type="button"
-                    class="planning-resources__add"
-                    @click="emit('hr-add', { personId: null, start: null })"
-                >
-                    + Entrée RH
-                </button>
+                <template v-if="hrEditable && activeKey === 'people'">
+                    <GesturePalette
+                        class="planning-resources__palette"
+                        :items="hrPalette"
+                        label="Catégories RH"
+                        hint="Glissez une catégorie sur la ligne d'une personne pour créer une entrée RH d'une demi-journée. Au clavier : bouton « + Entrée RH »."
+                        :title-of="(name) => `Glisser sur la ligne d'une personne pour créer une entrée RH « ${name} » d'une demi-journée`"
+                        id-attribute="data-hr-category-id"
+                        @start="(category, event) => emit('hr-drag', category, event)"
+                    />
+                    <button
+                        type="button"
+                        class="planning-resources__add"
+                        @click="emit('hr-add', { personId: null, start: null })"
+                    >
+                        + Entrée RH
+                    </button>
+                </template>
             </div>
         </div>
 
@@ -149,6 +167,11 @@ function onKeydown(event) {
                     :preview-for="previewFor"
                     :hr-categories-by-id="hrCategoriesById"
                     :can-add-hr="hrEditable && activeKey === 'people' && !isInactive(row.resource)"
+                    :hr-editable="hrEditable"
+                    :hr-preview-for="hrPreviewFor"
+                    :hr-saving-ids="hrSavingIds"
+                    :hr-drop-target="hrDropTargetFor(row.resource.id)"
+                    @hr-gesture="(...gesture) => emit('hr-gesture', ...gesture)"
                     @hr-add="(start) => emit('hr-add', { personId: row.resource.id, start })"
                     @hr-open="(entry, element) => emit('hr-open', entry, element)"
                 />

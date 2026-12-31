@@ -1,7 +1,7 @@
 /*
  * Geste sur une barre tenu contre un bord de la frise (D-23) : relie le
  * défilement automatique (edgeScroll.js) et l'ajout des périodes voisines
- * (useWindowExtension.js) au geste en cours (useOperationGestures.js).
+ * (useWindowExtension.js) au geste en cours (useTimelineGestures.js).
  *
  * Le geste reçoit `visible` ({ left, right }) : la partie visible de la
  * timeline, en abscisses du navigateur. À gauche, elle commence après la

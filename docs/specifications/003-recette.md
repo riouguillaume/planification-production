@@ -173,13 +173,17 @@ Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peu
 | # | Action | Résultat attendu | Critères | OK / KO |
 |---|---|---|---|---|
 | B6-1 | « Paramétrage », « Catégories RH » : créer « Absence » et « Formation », de couleurs différentes | Rappel sur les libellés neutres ; catégories dans la liste | HR-1, HR-11 | |
-| B6-2 | Ouvrir la frise, onglet « Ressources humaines », puis « Machines » | « + Entrée RH » sur la ligne des onglets, sans les catégories ; absent dans « Machines » | HR-12 | |
+| B6-2 | Ouvrir la frise, onglet « Ressources humaines », puis « Machines » | Bulles des catégories, puis « + Entrée RH », sur la ligne des onglets ; absents dans « Machines » | HR-12 | |
 | B6-3 | Cliquer sur une case vide d'une personne, choisir « Absence », « Ajouter » | Personne et demi-journée préremplies ; barre hachurée à la couleur de la catégorie | HR-3 | |
 | B6-4 | « + Entrée RH » : même personne, même jour | Refus sous la date de début, saisie conservée | HR-5 | |
 | B6-5 | Affecter la personne à une opération du même jour, puis cocher « OF terminés » | Barres l'une sous l'autre, sans « ! » ; l'entrée RH reste affichée | HR-7 | |
 | B6-6 | Cliquer sur l'entrée : changer la fin, enregistrer ; la rouvrir, « Supprimer… » | Barre allongée, puis supprimée après confirmation ; personne non modifiable | HR-3 | |
 | B6-7 | Vue « Semaine », « Exporter PDF », avec une entrée RH | Entrée en pointillé, catégorie dans la légende | HR-8 | |
 | B6-8 | Administration > Journal | « Entrée RH créée » : période seulement, ni personne ni catégorie | HR-10 | |
+| B6-9 | Glisser la bulle « Absence » sur une case vide d'une personne ; recommencer et appuyer sur Échap | Entrée d'une demi-journée à l'endroit du dépôt, encore là après rechargement ; Échap ne crée rien | HR-13 | |
+| B6-10 | Tirer le bord droit de l'entrée, puis glisser son corps ; cliquer dessus | Allongée, puis déplacée à durée égale, sans fenêtre ; le clic ouvre la fenêtre | HR-14 | |
+| B6-11 | Déposer une bulle, puis déplacer une entrée, sur une période déjà prise par une autre entrée de la personne | Refus avec un message ; rien de créé, l'entrée déplacée revient à sa place | HR-15 | |
+| B6-12 | **Tablette réelle** : refaire B6-9 et B6-10 au doigt | Mêmes résultats | HR-13, HR-14 | |
 
 ## C. « Sécurité du compte »
 
