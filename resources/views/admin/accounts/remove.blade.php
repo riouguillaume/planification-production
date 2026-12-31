@@ -27,7 +27,7 @@
                         <p class="mt-2">Planning : {{ $operations === 1 ? 'son opération est conservée' : "ses {$operations} opérations sont conservées" }}, mais son nom n'y apparaîtra plus, y compris pour les opérations à venir.</p>
                     @endif
                     @if ($hrEntries)
-                        <p class="mt-2">Entrées RH : {{ $hrEntries === 1 ? 'son entrée est conservée' : "ses {$hrEntries} entrées sont conservées" }}, sans son nom.</p>
+                        <p class="mt-2">Entrées RH : {{ $hrEntries === 1 ? 'son entrée (congé, absence…) est supprimée' : "ses {$hrEntries} entrées (congés, absences…) sont supprimées" }} définitivement, y compris à venir.</p>
                     @endif
                 @elseif ($operations === 0)
                     <p class="mt-2">Planning : sa fiche de ressource humaine, sans opération ni entrée RH, sera supprimée.</p>

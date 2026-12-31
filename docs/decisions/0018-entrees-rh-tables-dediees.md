@@ -38,6 +38,7 @@ La solution 3.
 - La fusion de deux fiches peut créer un chevauchement, toléré (LK4).
 - Le navigateur utilise un seul moteur de gestes pour les deux tables (révision du 2026-12-31).
 - Aucune règle ne relie une absence aux opérations : affecter une personne absente reste possible, sans avertissement.
+- Conservation (2026-12-31, LK7 et LK12) : les entrées sont supprimées à l'anonymisation du compte ; `app:purge-hr-entries` purge les anciennes. Aucune migration : la purge s'appuie sur l'index `(start_half_day, end_half_day)`.
 
 ## Révision du 2026-12-31 : glisser-déposer dès la première version
 

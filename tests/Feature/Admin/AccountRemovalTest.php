@@ -15,6 +15,7 @@ use App\Models\HrEntry;
 use App\Models\Operation;
 use App\Models\Person;
 use App\Models\User;
+use App\Support\HalfDay;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -569,10 +570,38 @@ class AccountRemovalTest extends TestCase
     }
 
     /**
-     * HR-9 (LK7) : une personne qui n'a que des entrées RH impose
-     * l'anonymisation ; ses entrées sont conservées, sans son nom.
+     * HR-9 (LK7, RH-M2) : anonymiser un compte supprime les entrées RH de sa
+     * personne, passées et à venir ; ses opérations et les entrées des autres
+     * restent, et le journal n'en dit rien.
      */
-    public function test_hr9_hr_entries_are_kept_when_the_account_is_removed(): void
+    public function test_hr9_anonymizing_an_account_deletes_its_hr_entries(): void
+    {
+        $account = $this->accountWithRole(Role::User);
+        $person = $this->personOf($account, 1);
+        $today = HalfDay::today();
+        HrEntry::factory()->for($person)->between($today - 60, $today - 58)->create();
+        HrEntry::factory()->for($person)->between($today + 60, $today + 64)->create();
+        $other = HrEntry::factory()->create();
+
+        $this->get(route('admin.accounts.remove', $account))->assertOk()
+            ->assertSee('Entrées RH : ses 2 entrées (congés, absences…) sont supprimées définitivement')
+            ->assertSee('son opération est conservée');
+
+        $this->remove($account, AccountRemovalMode::Anonymize)->assertSessionHasNoErrors();
+
+        $this->assertTrue($account->fresh()->isAnonymized());
+        $this->assertSame(0, $person->hrEntries()->count());
+        $this->assertSame(1, $person->operations()->count());
+        $this->assertModelExists($other);
+        $this->assertSame(['id' => $account->id], AuditLog::query()->where('event', AuditEvent::UserAnonymized)->sole()->metadata);
+        $this->assertDatabaseMissing('audit_logs', ['event' => AuditEvent::HrEntryDeleted->value]);
+    }
+
+    /**
+     * HR-9 (LK7) : une personne qui n'a que des entrées RH impose toujours
+     * l'anonymisation ; sa fiche reste, inactive et sans nom.
+     */
+    public function test_hr9_a_person_with_only_hr_entries_is_anonymized_and_loses_them(): void
     {
         $account = User::factory()->notActivated()->state(['role' => Role::User])->create();
         $person = $this->personOf($account);
@@ -581,12 +610,12 @@ class AccountRemovalTest extends TestCase
         $entry = HrEntry::factory()->for($person)->create();
         $this->assertSame(AccountRemovalMode::Anonymize, RemoveAccount::modeFor($account->fresh()));
         $this->get(route('admin.accounts.remove', $account))->assertOk()
-            ->assertSee('Entrées RH : son entrée est conservée, sans son nom.');
+            ->assertSee('Entrées RH : son entrée (congé, absence…) est supprimée définitivement');
 
         $this->remove($account, AccountRemovalMode::Anonymize)->assertSessionHasNoErrors();
 
-        $this->assertModelExists($entry);
-        $this->assertNotSame($person->last_name, $person->fresh()->last_name);
+        $this->assertModelMissing($entry);
+        $this->assertSame("Anonymisé Personne n° {$person->id}", $person->fresh()->fullName());
         $this->assertFalse($person->fresh()->isActive());
     }
 }

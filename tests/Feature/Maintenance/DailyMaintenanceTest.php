@@ -6,7 +6,11 @@ use App\Actions\Accounts\AnonymizeAccount;
 use App\Actions\Accounts\AnonymizeDeactivatedAccounts;
 use App\Enums\AuditEvent;
 use App\Models\AuditLog;
+use App\Models\HrEntry;
+use App\Models\Person;
 use App\Models\User;
+use App\Support\HalfDay;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
@@ -74,6 +78,39 @@ class DailyMaintenanceTest extends TestCase
         $this->assertNull($recentlyDeactivated->fresh()->anonymized_at);
         $this->assertSame('Durand', $active->fresh()->last_name);
         $this->assertNull($active->fresh()->anonymized_at);
+    }
+
+    /**
+     * HR-9 (RH-M2) : l'anonymisation automatique supprime aussi les entrées RH,
+     * pas une simple désactivation.
+     */
+    public function test_hr9_automatic_anonymization_deletes_hr_entries(): void
+    {
+        $expired = User::factory()->create(['deactivated_at' => now()->subMonths(12)->subDay()]);
+        $recent = User::factory()->create(['deactivated_at' => now()->subMonths(12)->addDay()]);
+        $deleted = HrEntry::factory()->for(Person::factory()->linkedTo($expired))->create();
+        $kept = HrEntry::factory()->for(Person::factory()->linkedTo($recent))->create();
+
+        $this->artisan('app:daily-maintenance')->assertSuccessful();
+
+        $this->assertTrue($expired->fresh()->isAnonymized());
+        $this->assertModelMissing($deleted);
+        $this->assertModelExists($kept);
+    }
+
+    /**
+     * RH-M1 : la purge des entrées RH n'est pas activée tant que la durée de
+     * conservation n'est pas validée.
+     */
+    public function test_hr_entries_purge_is_not_part_of_the_daily_maintenance(): void
+    {
+        $end = HalfDay::fromDate(now()->subYears(10));
+        $old = HrEntry::factory()->between($end - 2, $end)->create();
+
+        $this->artisan('app:daily-maintenance')->assertSuccessful();
+
+        $this->assertModelExists($old);
+        $this->assertSame([], app(Schedule::class)->events());
     }
 
     public function test_anonymization_is_idempotent(): void

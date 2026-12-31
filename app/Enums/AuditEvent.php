@@ -116,6 +116,9 @@ enum AuditEvent: string
     case HrEntryCreated = 'hr_entry.created';
     case HrEntryUpdated = 'hr_entry.updated';
     case HrEntryDeleted = 'hr_entry.deleted';
+    // Purge des entrées anciennes (LK12) : une seule entrée par exécution, sans
+    // auteur ; metadata : purged_entries (nombre total) et retention_months.
+    case HrEntriesPurged = 'hr_entry.purged';
 
     public function label(): string
     {
@@ -172,6 +175,7 @@ enum AuditEvent: string
             self::HrEntryCreated => 'Entrée RH créée',
             self::HrEntryUpdated => 'Entrée RH modifiée',
             self::HrEntryDeleted => 'Entrée RH supprimée',
+            self::HrEntriesPurged => 'Entrées RH anciennes purgées',
         };
     }
 }

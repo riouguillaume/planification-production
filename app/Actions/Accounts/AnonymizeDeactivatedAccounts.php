@@ -35,7 +35,7 @@ class AnonymizeDeactivatedAccounts
             ->whereNull('anonymized_at')
             ->chunkById(100, function ($users) use (&$count, $deadline): void {
                 foreach ($users as $user) {
-                    if (DB::transaction(fn () => $this->anonymize($user->getKey(), $deadline))) {
+                    if (DB::transaction(fn () => $this->anonymize($user->getKey(), $deadline), attempts: 3)) {
                         $count++;
                     }
                 }

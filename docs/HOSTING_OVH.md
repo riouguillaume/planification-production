@@ -294,7 +294,8 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 Onglet « Cron » : commande `planification/cron/daily.php`, langage **PHP 8.4**, fréquence avancée `0 3 * * *`, e-mail de rapport renseigné.
 
 - **Ne pas utiliser `schedule:run`** : aucune tâche n'est déclarée dans le planificateur Laravel, il ne ferait rien, et OVH limite les tâches à une exécution par heure à une minute non garantie (ADR 0006).
-- `cron/daily.php` purge le journal d'audit (12 mois), anonymise les comptes désactivés et supprime les jetons expirés.
+- `cron/daily.php` purge le journal d'audit (12 mois), anonymise les comptes désactivés (et supprime leurs entrées RH) et supprime les jetons expirés.
+- **Purge des entrées RH, non activée** (LK12) : `app:purge-hr-entries` ne tourne pas tant que la durée n'est pas validée. Pour l'activer : régler `HR_ENTRIES_RETENTION_MONTHS` dans le `.env` du serveur (18 par défaut), sauvegarder la base, contrôler la durée affichée et la liste avec `php artisan app:purge-hr-entries --dry-run` (une durée trop courte mais valide, 1 au lieu de 18, est appliquée sans confirmation), puis ajouter `['app:purge-hr-entries', []]` à `DailyMaintenanceCommand::tasks()` et adapter le test qui vérifie son absence. Suppression définitive : seule une sauvegarde permet de revenir en arrière.
 - Limites OVH : 60 minutes, 5 Mo de sortie, désactivation automatique **après 10 échecs**, et rapport envoyé seulement à ce moment. Contrôler le journal « CRON » le lendemain, puis chaque mois.
 
 ### Étape 8 : HTTPS
