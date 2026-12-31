@@ -30,6 +30,8 @@ La solution 3. L'application choisit le mode ; l'utilisateur ne peut pas en impo
 
 **Personne liée** (ADR 0014) : sans opération, elle est supprimée. Avec des opérations, elle est conservée, inactive et sans nom ; aucune opération n'est modifiée. Elle impose l'anonymisation : son état « inactive » est déduit du compte, et sans la ligne du compte elle redeviendrait proposée.
 
+**Entrées RH** (révision du 2026-12-31, décision de l'utilisateur, RH-M2) : supprimées à l'anonymisation, immédiate ou à 12 mois. Datées, elles permettaient de reconnaître la personne sans son nom. Une personne qui n'a que des entrées RH impose toujours l'anonymisation du compte ; sa fiche reste, inactive et sans nom.
+
 **Anonymisation** : même effacement qu'à 12 mois (`AnonymizeAccount`). Le mot de passe et la double authentification sont effacés aussi, dans les deux cas. Le compte est en plus désactivé, ses sessions fermées et ses liens en cours supprimés.
 
 ## Garde-fous

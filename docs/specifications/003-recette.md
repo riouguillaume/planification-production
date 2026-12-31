@@ -184,6 +184,8 @@ Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peu
 | B6-10 | Tirer le bord droit de l'entrée, puis glisser son corps ; cliquer dessus | Allongée, puis déplacée à durée égale, sans fenêtre ; le clic ouvre la fenêtre | HR-14 | |
 | B6-11 | Déposer une bulle, puis déplacer une entrée, sur une période déjà prise par une autre entrée de la personne | Refus avec un message ; rien de créé, l'entrée déplacée revient à sa place | HR-15 | |
 | B6-12 | **Tablette réelle** : refaire B6-9 et B6-10 au doigt | Mêmes résultats | HR-13, HR-14 | |
+| B6-13 | Compte de test avec une opération et une entrée RH : « Supprimer » le compte, lire la page, confirmer | La page annonce l'opération conservée et l'entrée supprimée ; ensuite, opération sous « Anonymisé Personne n° … », plus d'entrée RH | HR-9 | |
+| B6-14 | Sur le serveur : `php artisan app:purge-hr-entries --dry-run` | Date limite et liste des entrées (numéro, période), sans nom ; rien n'est supprimé | HR-16 | |
 
 ## C. « Sécurité du compte »
 

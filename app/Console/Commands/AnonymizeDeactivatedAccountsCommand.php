@@ -8,7 +8,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('app:anonymize-deactivated-accounts')]
-#[Description('Anonymise les comptes désactivés depuis plus de 12 mois (nom, prénom, e-mail)')]
+#[Description('Anonymise les comptes désactivés depuis plus de 12 mois (nom, prénom, e-mail) et supprime leurs entrées RH')]
 class AnonymizeDeactivatedAccountsCommand extends Command
 {
     public function handle(AnonymizeDeactivatedAccounts $anonymize): int

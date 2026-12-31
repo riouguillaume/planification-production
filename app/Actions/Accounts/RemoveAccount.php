@@ -22,8 +22,9 @@ use Illuminate\Support\Facades\DB;
  *   désactivé, la ligne et l'historique restent.
  *
  * Dans les deux cas, la personne liée absente du planning est supprimée ; avec
- * des opérations ou des entrées RH, elle est conservée, inactive et sans nom. Aucune opération
- * ni entrée RH n'est modifiée.
+ * des opérations ou des entrées RH, elle est conservée, inactive et sans nom.
+ * Aucune opération n'est modifiée ; ses entrées RH sont supprimées par
+ * AnonymizeAccount (HR-9).
  *
  * Les droits et l'interdiction de supprimer son propre compte sont contrôlés
  * par UserPolicy::remove. La règle des deux super administrateurs (C7, M3) et

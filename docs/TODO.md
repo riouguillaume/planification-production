@@ -6,7 +6,8 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 
 - [ ] **Recette : catégories et entrées RH** (section 21 de `002-planification.md`, `003-recette.md` B6), sur `feat/categories-rh` ; à trancher en même temps : nom presque invisible sur une entrée d'une demi-journée en vue « Mois », et prolongation d'une entrée d'une personne inactive, aujourd'hui acceptée
 - [ ] Entrées RH, mineur : deux entrées identiques réunies par une fusion s'empilent dans un ordre différent à l'écran et dans le PDF
-- [ ] **Avant la mise en service des entrées RH** : fixer la durée de conservation (RH-M1), décider du sort des entrées à l'anonymisation d'un compte (RH-M2), compléter le registre des traitements, informer les salariés (`SECURITY.md`)
+- [x] Entrées RH supprimées à l'anonymisation d'un compte (RH-M2, HR-9) et commande de purge (RH-M1, HR-16), sur `feat/rh-rgpd` ; à fusionner et déployer sur accord
+- [ ] **Entrées RH** : valider la durée de conservation (18 mois proposés), puis activer la purge (`HOSTING_OVH.md`, étape 7) ; compléter le registre des traitements, informer les salariés (`SECURITY.md`)
 - [x] Entrées RH : bulles des catégories à côté des onglets et glisser-déposer, passés en première version (LK3, LK11, 2026-12-31) ; recette B6-2 et B6-9 à B6-12
 - [ ] **Recette utilisateur du lot 1 de l'import** (champs client et délai, développé le 2026-12-22), dont un essai sur tablette réelle
 - [ ] **Recette utilisateur du lot 2 de l'import** (aperçu d'un export réel)

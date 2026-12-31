@@ -27,7 +27,7 @@ Stack et justification : `TECH_STACK.md` et ADR 0003.
 | `app/Policies` | `UserPolicy`, `AuditLogPolicy` (ADR 0007), `ManufacturingOrderPolicy` (import, 003-Q1) | |
 | `app/Http/Middleware` | `SecurityHeaders` (global), `EnsureAccountIsActive`, `EnforceTwoFactor` (groupe web, refus par défaut) | |
 | `app/Http/Responses` | Réponses Fortify propres au projet (connexion, mot de passe oublié et nouveau mot de passe à réponse unique) | |
-| `app/Console/Commands` | `app:create-super-admin`, `app:reset-two-factor`, `app:anonymize-deactivated-accounts`, `app:daily-maintenance` | |
+| `app/Console/Commands` | `app:create-super-admin`, `app:reset-two-factor`, `app:anonymize-deactivated-accounts`, `app:daily-maintenance`, `app:purge-hr-entries` (non planifiée, LK12) | |
 | `cron/daily.php` | Point d'entrée de la tâche planifiée OVH (ADR 0006) | Hors de `public/` |
 | `lang/fr`, `lang/fr.json` | Traductions françaises écrites pour le projet | |
 | `bootstrap/app.php` | Déclaration des routes, middlewares et gestion des exceptions | Point central de configuration depuis Laravel 11 |

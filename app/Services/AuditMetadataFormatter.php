@@ -65,6 +65,8 @@ class AuditMetadataFormatter
         'assignments' => 'Affectations',
         'comment' => 'Commentaire',
         'category' => 'Catégorie',
+        'purged_entries' => 'Entrées RH supprimées',
+        'retention_months' => 'Conservation (mois)',
         // Entrées antérieures au 2026-12-22 seulement : plus écrites depuis.
         'people_added' => 'Personnes ajoutées',
         'people_removed' => 'Personnes retirées',

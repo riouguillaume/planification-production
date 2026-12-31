@@ -6,8 +6,9 @@ use App\Models\User;
 
 /**
  * Efface le nom, le prénom, l'adresse e-mail, le mot de passe et la double
- * authentification d'un compte désactivé, et le nom de sa personne liée. Commun à l'anonymisation à 12 mois (Q3) et à
- * l'anonymisation immédiate (ADR 0015).
+ * authentification d'un compte désactivé, le nom de sa personne liée et ses
+ * entrées RH. Commun à l'anonymisation à 12 mois (Q3) et à l'anonymisation
+ * immédiate (ADR 0015).
  *
  * L'identifiant est conservé, ce qui garde la cohérence du journal d'audit et
  * de users.deactivated_by. L'adresse de remplacement reste unique et utilise
@@ -47,5 +48,10 @@ class AnonymizeAccount
             'last_name' => self::LAST_NAME,
             'first_name' => $person->auditLabel(),
         ]);
+
+        // Une absence datée permettrait de reconnaître la personne sans son nom
+        // (HR-9, RH-M2). Elle est verrouillée ci-dessus : aucune entrée ne peut
+        // être créée en même temps. Ni période ni nombre au journal (LK8).
+        $person?->hrEntries()->delete();
     }
 }

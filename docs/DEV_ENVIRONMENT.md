@@ -66,6 +66,8 @@ Désactiver Xdebug pour ces commandes accélère nettement Composer et les tests
 | Créer un super administrateur (saisie interactive, mot de passe masqué) | `php artisan app:create-super-admin` |
 | Réinitialiser le TOTP d'un compte en dernier recours (nouveau mot de passe imposé) | `php artisan app:reset-two-factor <email>` |
 | Maintenance quotidienne (purge du journal, anonymisation, jetons expirés) | `php cron/daily.php` ou `php artisan app:daily-maintenance` |
+| Lister les entrées RH plus anciennes que la durée de conservation, sans rien supprimer | `php artisan app:purge-hr-entries --dry-run` |
+| Les supprimer définitivement (LK12 ; non planifiée) | `php artisan app:purge-hr-entries` |
 
 En local, les e-mails (`MAIL_MAILER=log`) sont écrits dans `storage/logs/laravel.log`.
 
