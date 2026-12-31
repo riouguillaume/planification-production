@@ -12,8 +12,7 @@
  * ou une entrée RH sur la période, avec la mention « inactive ». Les lignes (regroupement,
  * empilement, double affectation) sont calculées par PlanningApp avec resources.js, sur les opérations chargées
  * qui passent le filtre des OF terminés ; la recherche n'a pas d'effet ici.
- * Les repères de double affectation de la frise couvrent les deux
- * catégories, quel que soit l'onglet affiché.
+ * La frise des OF ne signale pas les doubles affectations (LE4, révisée).
  *
  * Consultation seule pour les opérations (E-5). Les entrées RH (section 21,
  * LK3) s'ajoutent en glissant la bulle d'une catégorie, à côté des onglets, par
@@ -46,8 +45,8 @@ const props = defineProps({
     hrSavingIds: { type: Set, default: () => new Set() },
 });
 
-// hr-add : { personId, start }, nuls depuis le bouton.
-const emit = defineEmits(['hr-add', 'hr-open', 'hr-drag', 'hr-gesture']);
+// hr-add : { personId, start }, nuls depuis le bouton. conflicts-open : (personId, badge).
+const emit = defineEmits(['conflicts-open', 'hr-add', 'hr-open', 'hr-drag', 'hr-gesture']);
 
 const TABS = [
     { key: 'people', icon: 'people', title: 'Ressources humaines', empty: 'Aucune personne dans le paramétrage.' },
@@ -165,12 +164,14 @@ function onKeydown(event) {
                     :window-start="windowStart"
                     :window-end="windowEnd"
                     :preview-for="previewFor"
+                    :conflict-badge="activeKey === 'people'"
                     :hr-categories-by-id="hrCategoriesById"
                     :can-add-hr="hrEditable && activeKey === 'people' && !isInactive(row.resource)"
                     :hr-editable="hrEditable"
                     :hr-preview-for="hrPreviewFor"
                     :hr-saving-ids="hrSavingIds"
                     :hr-drop-target="hrDropTargetFor(row.resource.id)"
+                    @conflicts-open="(element) => emit('conflicts-open', row.resource.id, element)"
                     @hr-gesture="(...gesture) => emit('hr-gesture', ...gesture)"
                     @hr-add="(start) => emit('hr-add', { personId: row.resource.id, start })"
                     @hr-open="(entry, element) => emit('hr-open', entry, element)"

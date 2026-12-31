@@ -25,6 +25,7 @@ vi.mock('../../resources/js/planning/api.js', () => ({
 }));
 
 const api = await import('../../resources/js/planning/api.js');
+const { periodLabel } = await import('../../resources/js/planning/time.js');
 const { default: PlanningApp } = await import('../../resources/js/planning/PlanningApp.vue');
 
 HTMLDialogElement.prototype.showModal ??= function showModal() {
@@ -238,7 +239,6 @@ describe('personnes sur les barres de la frise (LI1 à LI3)', () => {
         expect(bar(102).title).not.toContain('Personne');
         expect(bar(100).querySelector('.sr-only').textContent).toMatch(/, 2 personnes affectées, avec un commentaire$/);
         expect(bar(100).querySelector('[data-comment-mark]')).not.toBeNull();
-        expect(bar(100).querySelector('[data-double-assignment]')).not.toBeNull();
     });
 });
 
@@ -405,7 +405,9 @@ describe('Tableau des ressources (E-4, LE3)', () => {
     it('consultation seule (E-5) : aucun élément focalisable, aucun geste, aucune fenêtre', async () => {
         await mount();
         await showTab('people');
-        expect(section('people').querySelectorAll('button, input, select, a[href], [tabindex]')).toHaveLength(0);
+        // Seul le badge « Double affectation » (E-6 bis) est actionnable.
+        const actionable = [...section('people').querySelectorAll('button, input, select, a[href], [tabindex]')];
+        expect(actionable.map((item) => item.className)).toEqual(['planning-overlap-badge']);
 
         const resource = resourceBar('Durand Léa', 101);
         pointer('pointerdown', resource, 50);
@@ -469,20 +471,139 @@ describe('Tableau des ressources (E-4, LE3)', () => {
 });
 
 describe('Double affectation (E-6, LE4)', () => {
-    it('repère sur l’en-tête de la ligne et sur les barres concernées du tableau', async () => {
+    const badge = (label) => resourceRow(label).querySelector('.planning-overlap-badge');
+
+    async function openConflicts(label) {
+        await showTab('people');
+        badge(label).click();
+        await flush();
+    }
+
+    // jsdom ne met rien en page : cadre de la fenêtre fixé à [100, 500[ x [100, 400[.
+    function press(target, from, to = from, detail = 1) {
+        dialog().getBoundingClientRect = () => ({ left: 100, right: 500, top: 100, bottom: 400 });
+        target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: from[0], clientY: from[1] }));
+        target.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: to[0], clientY: to[1], detail }));
+    }
+
+    it('personne : badge bouton sous le nom, plus de « ! » ni de mention dans les info-bulles (E-6)', async () => {
         await mount();
         await showTab('people');
-        const header = resourceRow('Durand Léa').querySelector('.planning-resource-row__label');
-        const mark = header.querySelector('[data-double-assignment]');
-        expect(mark).not.toBeNull();
-        expect(mark.getAttribute('title')).toBe('double affectation : Durand Léa');
-        expect(mark.textContent).toContain('double affectation : Durand Léa');
+        const button = badge('Durand Léa');
+        expect(button.tagName).toBe('BUTTON');
+        expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+        expect(button.hasAttribute('title')).toBe(false);
+        expect(button.textContent).toBe('Double affectation : Durand Léa, voir le détail');
+        expect(button.querySelector('svg')).not.toBeNull();
+        expect(section('people').querySelector('.planning-conflict')).toBeNull();
 
         for (const id of [100, 101]) {
             const resource = resourceBar('Durand Léa', id);
-            expect(resource.querySelector('[data-double-assignment]')).not.toBeNull();
-            expect(resource.getAttribute('title')).toContain('double affectation : Durand Léa');
+            expect(resource.getAttribute('title')).not.toContain('double affectation');
+            expect(resource.querySelector('.sr-only').textContent).toContain('double affectation : Durand Léa');
         }
+    });
+
+    it('le badge ouvre la liste des conflits : OF, périodes, chevauchement et durée (E-6 bis)', async () => {
+        await mount();
+        await openConflicts('Durand Léa');
+        expect(dialog().querySelector('h2').textContent).toBe('Double affectation : Durand Léa');
+        expect(dialog().textContent).toContain('1 chevauchement sur la période affichée.');
+
+        const items = [...dialog().querySelectorAll('.planning-conflicts__item')];
+        expect(items).toHaveLength(1);
+        // 100 [0, 10[ et 101 [4, 8[ : commun de 4 à 8, soit deux jours.
+        const overlap = items[0].querySelector('.planning-conflicts__overlap').textContent;
+        expect(overlap).toContain('Chevauchement : 2 jours');
+        expect(overlap).toContain(periodLabel(START + 4, START + 8));
+
+        const orders = [...items[0].querySelectorAll('.planning-conflicts__orders > li')].map((item) => item.textContent);
+        expect(orders).toHaveLength(2);
+        expect(orders[0]).toContain(resourceBar('Durand Léa', 100).querySelector('.planning-bar__name').textContent);
+        expect(orders[0]).toContain(periodLabel(START, START + 10));
+        expect(orders[1]).toContain(resourceBar('Durand Léa', 101).querySelector('.planning-bar__name').textContent);
+        expect(orders[1]).toContain(periodLabel(START + 4, START + 8));
+    });
+
+    it('la fenêtre se ferme par « Fermer », Échap ou un appui à l’extérieur, et rend le focus au badge', async () => {
+        await mount();
+        const ways = [
+            () => [...dialog().querySelectorAll('button')].find((item) => item.textContent === 'Fermer').click(),
+            () => key(dialog(), 'Escape'),
+            () => press(dialog(), [20, 20]),
+        ];
+
+        for (const close of ways) {
+            await openConflicts('Durand Léa');
+            expect(dialog()).not.toBeNull();
+            close();
+            await flush();
+            expect(dialog()).toBeNull();
+            expect(document.activeElement).toBe(badge('Durand Léa'));
+        }
+    });
+
+    it('trois opérations : une carte par chevauchement ; une actualisation sans conflit le dit', async () => {
+        const data = windowData();
+        data.operations.find(({ id }) => id === 103).people = [3];
+        data.operations.find(({ id }) => id === 103).start = START + 9;
+        api.fetchWindow.mockResolvedValue(data);
+        await mount();
+
+        // Actualisation déjà partie quand la fenêtre s'ouvre.
+        let answer;
+        api.fetchWindow.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+        [...root.querySelectorAll('button')].find((item) => /actualiser/i.test(item.getAttribute('aria-label') ?? item.title)).click();
+        await openConflicts('Durand Léa');
+        expect(dialog().querySelectorAll('.planning-conflicts__item')).toHaveLength(2);
+        expect(dialog().textContent).toContain('2 chevauchements sur la période affichée.');
+
+        const resolved = windowData();
+        resolved.operations.find(({ id }) => id === 101).people = [];
+        answer(resolved);
+        await flush();
+        expect(badge('Durand Léa')).toBeNull();
+        expect(dialog().textContent).toContain('Plus aucune double affectation sur la période affichée.');
+        expect(dialog().querySelector('.planning-conflicts__item')).toBeNull();
+
+        key(dialog(), 'Escape');
+        await flush();
+        expect(dialog()).toBeNull();
+        expect(root.contains(document.activeElement)).toBe(true);
+    });
+
+    it('focus initial sur le résumé ; Maj+Tab reste dans la fenêtre ; un double-clic ne la referme pas', async () => {
+        await mount();
+        await openConflicts('Durand Léa');
+        expect(document.activeElement.className).toBe('planning-conflicts__summary');
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+        expect(document.activeElement.textContent).toBe('Fermer');
+
+        press(dialog(), [20, 20], [20, 20], 2);
+        await flush();
+        expect(dialog()).not.toBeNull();
+    });
+
+    it('un appui dans la fenêtre, même relâché dehors, ne la ferme pas', async () => {
+        await mount();
+        await openConflicts('Durand Léa');
+        press(dialog().querySelector('.planning-conflicts__item'), [200, 200]);
+        // Marge intérieure : la cible est la fenêtre elle-même.
+        press(dialog(), [110, 110]);
+        press(dialog(), [200, 200], [20, 20]);
+        await flush();
+        expect(dialog()).not.toBeNull();
+    });
+
+    it('un appui à l’extérieur ne ferme pas une fenêtre de saisie', async () => {
+        await mount();
+        pointer('pointerdown', bar(101), 250);
+        pointer('pointerup', window, 250);
+        await flush();
+        expect(dialog()).not.toBeNull();
+        press(dialog(), [20, 20]);
+        await flush();
+        expect(dialog()).not.toBeNull();
     });
 
     it('deux opérations contiguës ne déclenchent pas le repère', async () => {
@@ -494,21 +615,23 @@ describe('Double affectation (E-6, LE4)', () => {
         expect(resourceRow('Presse 1').querySelector('[data-double-assignment]')).toBeNull();
     });
 
-    it('repère sur les barres concernées de la frise, avec texte accessible', async () => {
+    it('la frise des OF ne signale aucune double affectation, de personne ni de machine', async () => {
+        const data = windowData();
+        data.operations.find(({ id }) => id === 101).machines = [2];
+        api.fetchWindow.mockResolvedValue(data);
         await mount();
+
         for (const id of [100, 101]) {
-            expect(bar(id).querySelector('[data-double-assignment]')).not.toBeNull();
-            expect(bar(id).getAttribute('title')).toContain('double affectation : Durand Léa');
-            expect(bar(id).querySelector('.sr-only').textContent).toContain('double affectation : Durand Léa');
+            expect(bar(id).querySelector('[data-double-assignment], .planning-conflict')).toBeNull();
+            expect(bar(id).getAttribute('title')).not.toContain('double affectation');
+            expect(bar(id).querySelector('.sr-only').textContent).not.toContain('double affectation');
         }
 
-        // Onglet « Machines » affiché : la frise signale quand même les personnes.
+        // Détectées et signalées dans le tableau.
         await showTab('machines');
-        expect(bar(100).querySelector('[data-double-assignment]')).not.toBeNull();
-        expect(section('machines')).not.toBeNull();
-
-        expect(bar(103).querySelector('[data-double-assignment]')).toBeNull();
-        expect(bar(110).querySelector('[data-double-assignment]')).toBeNull();
+        expect(resourceRow('Presse 1').querySelector('.planning-conflict')).not.toBeNull();
+        await showTab('people');
+        expect(badge('Durand Léa')).not.toBeNull();
     });
 
     it('calcul sur les seules opérations affichées : pas de repère entre un OF terminé et un OF en cours', async () => {
@@ -599,7 +722,9 @@ describe('Fenêtre « Opération » : affectations (E-1, LE1)', () => {
         expect(resourceBars('Martin Paul')).toEqual([101, 103]);
         expect(resourceRow('Durand Léa').querySelector('[data-double-assignment]')).toBeNull();
         await showTab('machines');
-        expect(resourceRow('Presse 1').querySelector('[data-double-assignment]')).not.toBeNull();
+        // Machine : repère « ! » inchangé, pas de badge.
+        expect(resourceRow('Presse 1').querySelectorAll('.planning-conflict')).toHaveLength(3);
+        expect(section('machines').querySelector('.planning-overlap-badge')).toBeNull();
     });
 
     it('au clavier : flèches, Entrée, Échap ferme la liste puis la fenêtre', async () => {

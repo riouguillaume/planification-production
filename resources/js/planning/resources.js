@@ -137,6 +137,31 @@ export function overlappingIds(operations) {
 }
 
 /**
+ * Paires d'opérations qui se chevauchent, avec leur période commune (fenêtre
+ * « Double affectation », LE4) : même règle que overlappingIds(), fins
+ * exclusives. Triées par début, puis fin du chevauchement.
+ * @param {Array<{id:number,start:number,end:number}>} operations
+ * @returns {Array<{ operations: [object, object], start: number, end: number }>}
+ */
+export function overlapPairs(operations) {
+    const sorted = [...operations].sort((a, b) => a.start - b.start || a.end - b.end || a.id - b.id);
+    const pairs = [];
+
+    sorted.forEach((first, index) => {
+        for (const second of sorted.slice(index + 1)) {
+            // Triées par début : aucune des suivantes ne chevauche.
+            if (second.start >= first.end) {
+                break;
+            }
+
+            pairs.push({ operations: [first, second], start: second.start, end: Math.min(first.end, second.end) });
+        }
+    });
+
+    return pairs.sort((a, b) => a.start - b.start || a.end - b.end);
+}
+
+/**
  * Lignes d'une section du tableau : une par ressource, dans l'ordre reçu
  * du serveur (nom puis prénom, ou nom de machine).
  *
@@ -166,32 +191,6 @@ export function resourceRows(resources, groups, label, windowStart, windowEnd, h
  */
 export function visiblePeopleRows(rows) {
     return rows.filter((row) => !isInactive(row.resource) || row.bars.length > 0);
-}
-
-/**
- * Ressources en double affectation de chaque opération (repère de la
- * frise, LE4) : Map(identifiant d'opération → libellés des ressources).
- * Seules les opérations concernées figurent dans le résultat.
- *
- * @param {Array<{ label: string, conflictIds: Set<number> }>} rows  lignes des deux sections
- * @returns {Map<number, string[]>}
- */
-export function conflictsByOperation(rows) {
-    const result = new Map();
-
-    for (const row of rows) {
-        for (const id of row.conflictIds) {
-            const labels = result.get(id);
-
-            if (labels) {
-                labels.push(row.label);
-            } else {
-                result.set(id, [row.label]);
-            }
-        }
-    }
-
-    return result;
 }
 
 /**
@@ -235,7 +234,7 @@ export function overflowLabel({ continuesBefore, continuesAfter }) {
     return continuesAfter ? ' (se poursuit après la période affichée)' : '';
 }
 
-/** Texte accessible du repère (LE4) : « double affectation : Nom Prénom, Presse 1 ». */
-export function doubleAssignmentLabel(labels) {
-    return labels?.length ? `double affectation : ${labels.join(', ')}` : '';
+/** Texte accessible du repère (LE4) : « double affectation : Nom Prénom ». */
+export function doubleAssignmentLabel(label) {
+    return `double affectation : ${label}`;
 }

@@ -138,7 +138,20 @@ describe('barres (HR-7)', () => {
         expect(bar.style.getPropertyValue('--couleur-type-texte')).toBe('#000000');
         expect([bar.style.getPropertyValue('--start'), bar.style.getPropertyValue('--span')]).toEqual(['2', '4']);
         expect(line.style.getPropertyValue('--tracks')).toBe('2');
-        expect(root.querySelectorAll('.planning-conflict')).toHaveLength(0);
+        expect(root.querySelectorAll('[data-double-assignment]')).toHaveLength(0);
+    });
+
+    it('ne figure pas dans la fenêtre des conflits de la personne', async () => {
+        // 100 [0, 10[ et 101 [4, 8[ ; entrée RH [2, 6[, qui recoupe les deux.
+        const data = windowData();
+        data.operations.find(({ id }) => id === 101).people = [3];
+        api.fetchWindow.mockResolvedValue(data);
+        await mount();
+
+        row('Durand Léa').querySelector('[data-double-assignment]').click();
+        await flush();
+        expect(dialog().querySelectorAll('.planning-conflicts__item')).toHaveLength(1);
+        expect(dialog().textContent).not.toContain('Absence');
     });
 
     it('reste visible quand seuls les OF terminés le sont, et montre une personne inactive qui a une entrée', async () => {

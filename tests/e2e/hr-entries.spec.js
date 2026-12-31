@@ -114,7 +114,7 @@ test('HR-3, HR-7 : poser par un clic, empiler avec une opération, modifier puis
     const operationBox = await row.locator(`[data-resource-operation-id="${operation.id}"]`).boundingBox();
     const stacked = await bar.boundingBox();
     expect(stacked.y + stacked.height <= operationBox.y + 0.5 || operationBox.y + operationBox.height <= stacked.y + 0.5).toBe(true);
-    await expect(row.locator('.planning-conflict')).toHaveCount(0);
+    await expect(row.locator('[data-double-assignment]')).toHaveCount(0);
 
     await bar.click();
     await edition.getByRole('button', { name: 'Supprimer…' }).click();

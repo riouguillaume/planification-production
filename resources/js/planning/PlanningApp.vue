@@ -51,7 +51,7 @@ import { fetchWindow, sessionExpiredUrl } from './api.js';
 import { createRefreshScheduler, refreshTimeLabel } from './refresh.js';
 import { matchesSearch, searchTerms } from './search.js';
 import { groupByOrder, stackRow } from './stacking.js';
-import { conflictsByOperation, groupByResource, groupHrEntries, machineLabel, personLabel, resourceRows, visiblePeopleRows } from './resources.js';
+import { groupByResource, groupHrEntries, machineLabel, overlapPairs, personLabel, resourceRows, visiblePeopleRows } from './resources.js';
 import { periodLabel, slotOf, windowColumns, windowLabel } from './time.js';
 import { TOAST_DURATION, useNotifications } from './useNotifications.js';
 import { nextFocus, usePlanningView } from './usePlanningView.js';
@@ -72,6 +72,7 @@ import OrderRow from './OrderRow.vue';
 import OrderSortButton from './OrderSortButton.vue';
 import OrderDialog from './OrderDialog.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
+import ConflictsDialog from './ConflictsDialog.vue';
 import OperationDialog from './OperationDialog.vue';
 import AddOperationDialog from './AddOperationDialog.vue';
 import HrEntryDialog from './HrEntryDialog.vue';
@@ -526,8 +527,29 @@ const resources = computed(() => {
 // Tableau masqué tant qu'aucune personne ni machine n'est paramétrée.
 const hasResources = computed(() => resources.value.people.length > 0 || resources.value.machines.length > 0);
 
-// Repère de double affectation des barres de la frise : Map(id → libellés).
-const conflicts = computed(() => conflictsByOperation([...resources.value.people, ...resources.value.machines]));
+// Fenêtre « Double affectation » d'une personne : suit les données affichées.
+function openConflicts(personId, badge) {
+    if (gesturing.value) {
+        return;
+    }
+
+    openDialog('conflicts');
+    Object.assign(dialog.value, { personId, returnTo: badge });
+}
+
+const conflictsDialog = computed(() => {
+    if (dialog.value?.kind !== 'conflicts') {
+        return null;
+    }
+
+    const { personId } = dialog.value;
+    const person = (data.value?.people ?? []).find(({ id }) => id === personId);
+
+    return {
+        name: person ? personLabel(person) : 'personne supprimée',
+        pairs: overlapPairs(groupByResource(filteredOperations.value, 'people').get(personId) ?? []),
+    };
+});
 
 function changeSort() {
     announce(
@@ -974,7 +996,6 @@ onMounted(() => {
                                         :preview-for="previewFor"
                                         :saving-ids="savingIds"
                                         :drop-target="dropTargetFor(row.order.id)"
-                                        :conflicts="conflicts"
                                         :people-by-id="peopleById"
                                         @move-up="moveUp"
                                         @move-down="moveDown"
@@ -1023,6 +1044,7 @@ onMounted(() => {
                                 :hr-preview-for="hrGestures.previewFor"
                                 :hr-drop-target-for="hrGestures.dropTargetFor"
                                 :hr-saving-ids="hrSavingIds"
+                                @conflicts-open="openConflicts"
                                 @hr-drag="hrGestures.startCreate"
                                 @hr-gesture="hrGestures.startBarGesture"
                                 @hr-add="addHrEntry"
@@ -1106,6 +1128,15 @@ onMounted(() => {
             :errors="dialog.errors"
             :message="dialog.message"
             @submit="editing.submitAddOperation"
+            @close="closeDialog"
+        />
+
+        <ConflictsDialog
+            v-if="conflictsDialog"
+            :name="conflictsDialog.name"
+            :pairs="conflictsDialog.pairs"
+            :types-by-id="typesById"
+            :orders-by-id="ordersById"
             @close="closeDialog"
         />
 

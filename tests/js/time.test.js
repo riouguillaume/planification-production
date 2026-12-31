@@ -11,6 +11,7 @@ import {
     isWeekend,
     isoWeekOf,
     mondayOf,
+    durationLabel,
     periodLabel,
     shortWindowLabel,
     slotOf,
@@ -220,5 +221,17 @@ describe('civilDateLabel (délai d’un OF, 003)', () => {
         expect(civilDateLabel(null)).toBe('');
         expect(civilDateLabel('')).toBe('');
         expect(civilDateLabel('05/01/2027')).toBe('');
+    });
+});
+
+describe('durationLabel', () => {
+    it.each([
+        [1, '1 demi-journée'],
+        [2, '1 jour'],
+        [3, '1,5 jour'],
+        [4, '2 jours'],
+        [5, '2,5 jours'],
+    ])('%i demi-journée(s) : %s', (halfDays, text) => {
+        expect(durationLabel(halfDays)).toBe(text);
     });
 });

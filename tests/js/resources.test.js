@@ -5,11 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import {
     assignedPeople,
-    conflictsByOperation,
     doubleAssignmentLabel,
     groupByResource,
     groupHrEntries,
     machineLabel,
+    overlapPairs,
     overlappingIds,
     personInitials,
     personLabel,
@@ -57,11 +57,8 @@ describe('libellés', () => {
         expect(machineLabel({ id: 1, name: 'Presse 1', description: 'Hydraulique' })).toBe('Presse 1');
     });
 
-    it('texte accessible du repère, vide sans ressource', () => {
-        expect(doubleAssignmentLabel(['Durand Léa'])).toBe('double affectation : Durand Léa');
-        expect(doubleAssignmentLabel(['Durand Léa', 'Presse 1'])).toBe('double affectation : Durand Léa, Presse 1');
-        expect(doubleAssignmentLabel([])).toBe('');
-        expect(doubleAssignmentLabel(undefined)).toBe('');
+    it('texte accessible du repère', () => {
+        expect(doubleAssignmentLabel('Durand Léa')).toBe('double affectation : Durand Léa');
     });
 });
 
@@ -141,27 +138,6 @@ describe('resourceRows (LE3)', () => {
     });
 });
 
-describe('conflictsByOperation (repère de la frise, LE4)', () => {
-    it('associe à chaque opération concernée les ressources en double affectation', () => {
-        const operations = [op(1, 0, 4, [3], [2]), op(2, 2, 6, [3]), op(3, 3, 5, [], [2]), op(4, 4, 6, [7])];
-        const people = [
-            { id: 3, last_name: 'Durand', first_name: 'Léa' },
-            { id: 7, last_name: 'Martin', first_name: 'Paul' },
-        ];
-        const machines = [{ id: 2, name: 'Presse 1', description: null }];
-        const rows = [
-            ...resourceRows(people, groupByResource(operations, 'people'), personLabel, 0, 70),
-            ...resourceRows(machines, groupByResource(operations, 'machines'), machineLabel, 0, 70),
-        ];
-
-        const conflicts = conflictsByOperation(rows);
-        expect(conflicts.get(1)).toEqual(['Durand Léa', 'Presse 1']);
-        expect(conflicts.get(2)).toEqual(['Durand Léa']);
-        expect(conflicts.get(3)).toEqual(['Presse 1']);
-        expect(conflicts.has(4)).toBe(false);
-    });
-});
-
 describe('entrées RH (section 21)', () => {
     const people = [{ id: 7, last_name: 'Martin', first_name: 'Paul', active: false }];
     const entry = { id: 1, person_id: 7, hr_category_id: 1, start: 80, end: 82, version: 1 };
@@ -176,5 +152,34 @@ describe('entrées RH (section 21)', () => {
         const same = resourceRows(people, groupByResource([op(1, 80, 82, [7])], 'people'), personLabel, 70, 140, groupHrEntries([entry]))[0];
         expect(same.bars.map((bar) => bar.operation.id).sort()).toEqual([-1, 1]);
         expect(same.conflictIds.size).toBe(0);
+    });
+});
+
+describe('overlapPairs (fenêtre « Double affectation », LE4)', () => {
+    const op = (id, start, end) => ({ id, start, end });
+    const pairs = (...operations) =>
+        overlapPairs(operations).map(({ operations: [a, b], start, end }) => [a.id, b.id, start, end]);
+
+    it('donne la période commune ; contiguës ou seule : aucune paire', () => {
+        expect(pairs(op(2, 4, 10), op(1, 0, 6))).toEqual([[1, 2, 4, 6]]);
+        expect(pairs(op(1, 0, 10), op(2, 4, 8))).toEqual([[1, 2, 4, 8]]);
+        expect(pairs(op(1, 0, 4), op(2, 4, 8))).toEqual([]);
+        expect(pairs(op(1, 0, 4))).toEqual([]);
+    });
+
+    it('trois opérations : chaque paire qui se chevauche, triée par début', () => {
+        expect(pairs(op(1, 0, 20), op(2, 2, 5), op(3, 4, 8), op(4, 15, 25))).toEqual([
+            [1, 2, 2, 5],
+            [2, 3, 4, 5],
+            [1, 3, 4, 8],
+            [1, 4, 15, 20],
+        ]);
+    });
+
+    it('désigne les mêmes opérations que overlappingIds, sans modifier la liste reçue', () => {
+        const operations = [op(5, 30, 31), op(1, 0, 6), op(2, 4, 10), op(3, 10, 12), op(4, 11, 12)];
+        const ids = overlapPairs(operations).flatMap((pair) => pair.operations.map(({ id }) => id));
+        expect([...new Set(ids)].sort()).toEqual([...overlappingIds(operations)].sort());
+        expect(operations[0].id).toBe(5);
     });
 });

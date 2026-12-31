@@ -325,8 +325,8 @@ test('E-6 : repère de double affectation pour un chevauchement, pas pour deux o
     const first = await operation(page, win, type, 20, 24, { people: [busy.id] });
     const second = await operation(page, win, type, 23, 26, { people: [busy.id] });
     // Contiguës : la seconde commence quand la première finit.
-    const third = await operation(page, win, type, 30, 32, { people: [free.id] });
-    const fourth = await operation(page, win, type, 32, 34, { people: [free.id] });
+    await operation(page, win, type, 30, 32, { people: [free.id] });
+    await operation(page, win, type, 32, 34, { people: [free.id] });
     expect(second.people).toEqual([busy.id]);
 
     await page.reload();
@@ -336,27 +336,60 @@ test('E-6 : repère de double affectation pour un chevauchement, pas pour deux o
     const freeRow = resourceRow(page, `${name}D Alice`);
 
     // En-tête de la ligne de la ressource.
-    await expect(busyRow.locator('.planning-resource-row__label [data-double-assignment]')).toHaveAttribute('title', label);
-    await expect(busyRow.locator('.planning-resource-row__label')).toContainText(label);
+    await expect(busyRow.locator('.planning-resource-row__label')).toContainText(`Double affectation : ${name}C Alice, voir le détail`);
     await expect(freeRow.locator('[data-double-assignment]')).toHaveCount(0);
 
-    // Barres concernées du tableau.
-    for (const op of [first, second]) {
-        await expect(busyRow.locator(`[data-resource-operation-id="${op.id}"] [data-double-assignment]`)).toBeVisible();
+    // Plus de « ! » dans l'onglet des personnes.
+    await expect(busyRow.locator('.planning-conflict')).toHaveCount(0);
+
+    // Badge : couleurs, police, arrondi et contraste AA réellement calculés.
+    const badge = await busyRow.locator('.planning-overlap-badge').evaluate((element) => {
+        const { color, backgroundColor, fontSize, borderRadius } = getComputedStyle(element);
+        const luminance = (rgb) => rgb.match(/\d+/g).slice(0, 3)
+            .map((value) => value / 255)
+            .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
+            .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+        const contrast = (luminance(backgroundColor) + 0.05) / (luminance(color) + 0.05);
+
+        return { color, backgroundColor, fontSize, radius: parseFloat(borderRadius), height: element.offsetHeight, contrast };
+    });
+    expect(badge).toMatchObject({ color: 'rgb(194, 65, 12)', backgroundColor: 'rgb(255, 242, 232)', fontSize: '11px' });
+    expect(badge.radius).toBeGreaterThanOrEqual(badge.height / 2);
+    expect(badge.contrast).toBeGreaterThanOrEqual(4.5);
+
+    // Détail : à la souris ou au doigt, puis au clavier (E-6 bis).
+    const button = busyRow.getByRole('button', { name: /^Double affectation/ });
+    const details = page.getByRole('dialog', { name: `Double affectation : ${name}C Alice` });
+    await button.scrollIntoViewIfNeeded();
+    await tap(page, testInfo, center(await button.boundingBox()));
+    await expect(details).toBeVisible();
+    await expect(details.locator('.planning-conflicts__overlap')).toContainText('Chevauchement : 1 demi-journée');
+    await expect(details.locator('.planning-conflicts__orders > li')).toHaveCount(2);
+    await expect(details.locator('.planning-conflicts__orders > li').first()).toContainText(order.number);
+    await tap(page, testInfo, { x: 5, y: 5 });
+    await expect(details).toBeHidden();
+    await expect(button).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(details).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(details).toBeHidden();
+    await expect(button).toBeFocused();
+
+    // Double-clic : le second clic, sur le fond, ne referme pas la fenêtre.
+    if (testInfo.project.name === 'bureau') {
+        const { x, y } = center(await button.boundingBox());
+        await page.mouse.dblclick(x, y);
+        await expect(details).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(details).toBeHidden();
     }
 
-    // Barres concernées de la frise.
+    // Frise des OF : aucun repère, ni mention dans l'info-bulle.
     const ofRow = page.locator(`[data-order-id="${order.id}"]`);
-
-    for (const op of [first, second]) {
-        const bar = ofRow.locator(`.planning-bar[data-operation-id="${op.id}"]`);
-        await expect(bar.locator('[data-double-assignment]')).toHaveCount(1);
-        await expect(bar).toHaveAttribute('title', new RegExp(label));
-    }
-
-    for (const op of [third, fourth]) {
-        await expect(ofRow.locator(`.planning-bar[data-operation-id="${op.id}"] [data-double-assignment]`)).toHaveCount(0);
-    }
+    await expect(ofRow.locator('.planning-bar')).not.toHaveCount(0);
+    await expect(ofRow.locator('[data-double-assignment], .planning-conflict')).toHaveCount(0);
+    await expect(ofRow.locator(`.planning-bar[data-operation-id="${first.id}"]`)).not.toHaveAttribute('title', /double affectation/i);
 
     // Étiquette de la ressource dans la fenêtre « Opération ».
     await ofRow.scrollIntoViewIfNeeded();

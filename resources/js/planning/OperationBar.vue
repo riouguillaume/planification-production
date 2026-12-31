@@ -19,9 +19,7 @@
  * `preview` : période affichée pendant un geste (LD13), à la place de la
  * période enregistrée.
  *
- * `conflict` (lot E, LE4) : texte du repère de double affectation
- * (« double affectation : Nom Prénom »), ajouté à l'info-bulle et au texte
- * accessible ; pastille ocre au début de la barre (DoubleAssignmentMark).
+ * Une double affectation n'est pas signalée ici (LE4, révisée le 2026-12-31).
  *
  * Commentaire (LG2) : coin replié en haut à droite, sans prendre de place
  * au nom (visible même sur une demi-journée) ; texte complet dans
@@ -42,7 +40,6 @@ import { colorStyle } from './colors.js';
 import { shownPeriod } from './gestures.js';
 import { periodLabel } from './time.js';
 import { assignedPeople, personInitials, personLabel } from './resources.js';
-import DoubleAssignmentMark from './DoubleAssignmentMark.vue';
 
 const props = defineProps({
     bar: { type: Object, required: true },
@@ -53,7 +50,6 @@ const props = defineProps({
     editable: { type: Boolean, default: false },
     busy: { type: Boolean, default: false },
     preview: { type: Object, default: null },
-    conflict: { type: String, default: '' },
     // Personnes du paramétrage, Map(id → personne), dans l'ordre du serveur.
     peopleById: { type: Map, default: () => new Map() },
 });
@@ -79,7 +75,7 @@ const description = computed(() => {
         text += ' (se poursuit après la période affichée)';
     }
 
-    return props.conflict ? `${text}, ${props.conflict}` : text;
+    return text;
 });
 
 const comment = computed(() => props.bar.operation.comment ?? '');
@@ -161,7 +157,6 @@ function onKeydown(event) {
                 'is-busy': busy,
                 'is-previewing': preview !== null,
                 'is-out-of-view': shown.end <= shown.start,
-                'has-conflict': conflict !== '',
                 'has-comment': comment !== '',
             },
         ]"
@@ -182,7 +177,6 @@ function onKeydown(event) {
             @pointerdown.stop="onPointerDown('resize-start', $event)"
         ></span>
         <span v-if="shown.continuesBefore" class="planning-bar__marker" aria-hidden="true">◀</span>
-        <DoubleAssignmentMark v-if="conflict" :label="conflict" :announce="false" />
         <span class="planning-bar__name" aria-hidden="true">{{ name }}</span>
         <span v-if="peopleMark" class="planning-bar__people" data-people-mark aria-hidden="true">{{ peopleMark }}</span>
         <span class="sr-only">{{ description }}<template v-if="peopleMark">, {{ peopleCount }}</template><template v-if="comment">, avec un commentaire</template></span>
