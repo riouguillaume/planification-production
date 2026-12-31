@@ -62,7 +62,7 @@ Rester sur l'offre Perso ou passer à l'offre Pro pour obtenir le SSH : à tranc
 
 ## Déploiement en production
 
-**Statut : procédure rédigée le 2026-12-22, jamais exécutée sur OVH.** Essayés sur le poste, dans une copie jetable : la préparation (étape 1), le script de migration (étape 4, sur une base SQLite vide) et le refus de `MAIL_SCHEME=tls`. Tout le reste vient de la documentation OVHcloud ou du code et reste à constater sur place.
+**Statut : procédure rédigée le 2026-12-22. L'application est en production depuis le 2026-12-23 (`PROJECT_STATUS.md`), mais la méthode réellement suivie n'est pas consignée : cette procédure n'est donc pas confirmée.** Essayés sur le poste, dans une copie jetable : la préparation (étape 1), le script de migration (étape 4, sur une base SQLite vide) et le refus de `MAIL_SCHEME=tls`. Tout le reste vient de la documentation OVHcloud ou du code et reste à constater sur place.
 
 Aucun déploiement sans accord explicite de l'utilisateur (`DEPLOYMENT.md`). **Aucun secret dans ce fichier** : `<…>` signale une valeur à remplir sur le serveur uniquement.
 

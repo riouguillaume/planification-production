@@ -4,6 +4,10 @@
 
 Procédure des recettes de l'import, de la frise et de « Sécurité du compte » : `specifications/003-recette.md`.
 
+- [ ] **Recette : catégories et entrées RH** (section 21 de `002-planification.md`, `003-recette.md` B6), sur `feat/categories-rh` ; à trancher en même temps : nom presque invisible sur une entrée d'une demi-journée en vue « Mois », et prolongation d'une entrée d'une personne inactive, aujourd'hui acceptée
+- [ ] Entrées RH, mineur : deux entrées identiques réunies par une fusion s'empilent dans un ordre différent à l'écran et dans le PDF
+- [ ] **Avant la mise en service des entrées RH** : fixer la durée de conservation (RH-M1), décider du sort des entrées à l'anonymisation d'un compte (RH-M2), compléter le registre des traitements, informer les salariés (`SECURITY.md`)
+- [ ] Entrées RH, seconde version : glisser-déposer ; point de départ à définir, les catégories n'étant plus affichées à côté des onglets (LK3)
 - [ ] **Recette utilisateur du lot 1 de l'import** (champs client et délai, développé le 2026-12-22), dont un essai sur tablette réelle
 - [ ] **Recette utilisateur du lot 2 de l'import** (aperçu d'un export réel)
 - [ ] **Recette utilisateur du lot 3 de l'import** (import confirmé, puis réimport du même fichier : tout « inchangé »)
@@ -18,7 +22,7 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 - [ ] **Recette : export PDF des ressources humaines** (section 20 de `002-planification.md`, choix [défaut] à valider), sur `feat/import-altior` ; mesurer la durée et la mémoire sur OVH après déploiement
 - [x] Dépendances signalées par `composer audit` le 2026-12-29 (7 avis, 5 paquets, dont `egulias/email-validator` en gravité élevée) : mises à jour (`14ba637`), à déployer
 - [ ] Décider d'étendre les fenêtres de confirmation de l'application aux types, personnes, machines et à « Sécurité du compte » (encore celles du navigateur)
-- [ ] **Déploiement de la migration des couleurs** (`2026_12_24_100000`) : sauvegarder la base avant ; retour arrière avec perte (ADR 0016) ; demander aux utilisateurs de recharger la frise
+- [x] **Déploiement de la migration des couleurs** (`2026_12_24_100000`), exécutée en production (vérifié par l'utilisateur le 2026-12-31). Consignes d'origine : sauvegarder la base avant ; retour arrière avec perte (ADR 0016) ; demander aux utilisateurs de recharger la frise
 - [ ] **Recette : largeur de la colonne des OF** (D-21)
 - [ ] **Recette : hauteur du tableau des ressources** (D-22)
 - [ ] **Recette : ressource humaine liée au compte** (critères RH-1 à RH-12, dont le doublon à refaire, section 19 de `002-planification.md`) ; lot fusionné (`f4dca94`) et déployé en production
@@ -43,7 +47,9 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 
 Mode d'emploi : `HOSTING_OVH.md`, « Déploiement en production ». **Application déployée sur OVH**, lots ressources humaines et suppression de compte compris (indiqué par l'utilisateur le 2026-12-24). Les cases ci-dessous restent à cocher par l'utilisateur : leur résultat n'est pas consigné.
 
-- [ ] Consigner le commit déployé, la date et les résultats de l'étape 9
+- [x] Consigner les commits déployés et leurs dates (2026-12-31, `PROJECT_STATUS.md`, « Mise en production »)
+- [ ] Consigner la méthode de déploiement suivie et les résultats de l'étape 9
+- [ ] Poser un tag par mise en production (`GIT_WORKFLOW.md`) : aucun n'existe
 
 - [x] Rédiger le mode d'emploi du déploiement (2026-12-22)
 - [x] OVH : sous-domaine, base MySQL 8.4, PHP 8.4 et certificat en place (indiqué par l'utilisateur le 2026-12-22)
