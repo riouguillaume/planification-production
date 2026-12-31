@@ -287,7 +287,7 @@ async function remove(tag, index) {
                 :class="{ 'is-missing': tag.missing }"
                 :data-tag-id="tag.id"
             >
-                <DoubleAssignmentMark v-if="conflictIds.has(tag.id)" :label="doubleAssignmentLabel([tag.label])" />
+                <DoubleAssignmentMark v-if="conflictIds.has(tag.id)" :label="doubleAssignmentLabel(tag.label)" />
                 <span class="planning-assign__tag-label" :title="tag.label">{{ tag.label }}</span>
                 <button
                     type="button"

@@ -164,7 +164,7 @@ Ajouts des lots D et E (dans `main` depuis le 2026-12-22) :
 | `edgeScroll.js`, `useWindowExtension.js`, `useEdgeFollowing.js` | Défilement aux bords pendant un geste, relié au geste en cours ; ajout temporaire des périodes voisines, puis retour à une seule période (D-23) |
 | `GesturePalette.vue`, `GestureTip.vue`, `PlanningToast.vue` | Palette de pastilles à glisser (types d'opération, catégories RH), info-bulle d'un geste, notifications |
 | `OperationDialog.vue`, `AddOperationDialog.vue`, `AssignmentList.vue` | Fenêtre « Opération », ajout au clavier, affectation (étiquettes et combobox) |
-| `ResourceTable.vue`, `ResourceRow.vue`, `ResourceBar.vue`, `DoubleAssignmentMark.vue` | Tableau des ressources (opérations en consultation, entrées RH modifiables), repère de double affectation |
+| `ResourceTable.vue`, `ResourceRow.vue`, `ResourceBar.vue`, `DoubleAssignmentMark.vue`, `DoubleAssignmentBadge.vue` | Tableau des ressources (opérations en consultation, entrées RH modifiables) ; double affectation : repère « ! », ou badge pour une personne, qui ouvre `ConflictsDialog.vue` |
 | `useHrEntries.js`, `useHrEntryGestures.js`, `HrEntryBar.vue`, `HrEntryDialog.vue` | Entrées RH (section 21) : fenêtres et données locales, adaptateur des gestes, barre d'une entrée, saisie |
 | `PeriodFields.vue` | Saisie d'une période, commune aux fenêtres « Opération » et « Entrée RH » |
 

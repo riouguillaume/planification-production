@@ -6,6 +6,9 @@
  * élément actif) et piégé par Tab / Maj+Tab, Échap pour fermer (sauf
  * pendant un enregistrement). Le retour du focus à l'élément d'origine est
  * fait par le parent, qui sait si cet élément existe encore.
+ *
+ * `dismissible` : un appui à l'extérieur ferme aussi ; réservé aux fenêtres
+ * sans saisie.
  */
 import { nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 
@@ -13,6 +16,7 @@ const props = defineProps({
     title: { type: String, required: true },
     busy: { type: Boolean, default: false },
     wide: { type: Boolean, default: false },
+    dismissible: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['close']);
@@ -58,13 +62,45 @@ function onKeydown(event) {
     const first = items[0];
     const last = items[items.length - 1];
 
-    if (event.shiftKey && document.activeElement === first) {
+    // Rien d'actif avant le focus : premier élément, ou texte (tabindex="-1") placé avant lui.
+    const active = document.activeElement;
+    const atStart = active === first || !(first.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    if (event.shiftKey && atStart) {
         event.preventDefault();
         last.focus();
     } else if (!event.shiftKey && document.activeElement === last) {
         event.preventDefault();
         first.focus();
     }
+}
+
+// Le fond (::backdrop) appartient au <dialog> : seule la position distingue
+// l'extérieur de la marge intérieure.
+function isOutside({ target, clientX, clientY }) {
+    if (target !== dialog.value) {
+        return false;
+    }
+
+    const { left, right, top, bottom } = dialog.value.getBoundingClientRect();
+
+    return clientX < left || clientX > right || clientY < top || clientY > bottom;
+}
+
+// Appui commencé dehors : sélectionner du texte et relâcher dehors ne ferme pas.
+let pressedOutside = false;
+
+function onPointerDown(event) {
+    pressedOutside = isOutside(event);
+}
+
+function onClick(event) {
+    // detail > 1 : second clic d'un double-clic, dont le premier a ouvert la fenêtre.
+    if (props.dismissible && pressedOutside && event.detail < 2 && isOutside(event)) {
+        requestClose();
+    }
+
+    pressedOutside = false;
 }
 
 function onCancel(event) {
@@ -115,6 +151,8 @@ onBeforeUnmount(() => {
         :aria-labelledby="titleId"
         :aria-busy="busy ? 'true' : 'false'"
         @keydown="onKeydown"
+        @pointerdown="onPointerDown"
+        @click="onClick"
         @cancel="onCancel"
         @close="onNativeClose"
     >

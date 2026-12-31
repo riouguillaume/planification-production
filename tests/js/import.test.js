@@ -129,6 +129,17 @@ describe('Import Altior : aperçu (003, lot 2)', () => {
         await choose(workbook());
     }
 
+    it('Maj+Tab depuis le titre de l’aperçu ne saute pas à « Confirmer l’import »', async () => {
+        await previewed();
+        const title = document.activeElement;
+        expect(title.textContent).toContain('Aperçu de export.xlsx');
+        const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true });
+        title.dispatchEvent(event);
+        // Laissé au navigateur, qui revient au champ de fichier.
+        expect(event.defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(title);
+    });
+
     it('confirme avec le même fichier et l’empreinte, puis ferme, annonce et recharge', async () => {
         await previewed();
         api.importOrders.mockResolvedValue({ created: 2, updated: 1, unchanged: 1, ignored: 0 });

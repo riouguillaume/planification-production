@@ -50,6 +50,9 @@
     --color-erreur: #b91c1c;
     --color-succes: #15803d;
     --color-alerte: #a16207;
+    /* Badge « Double affectation » (LE4) : 4,7 pour 1. */
+    --color-chevauchement: #c2410c;
+    --color-chevauchement-fond: #fff2e8;
     --color-info: #1d4ed8;
 
     /*

@@ -1,8 +1,9 @@
 <script setup>
 /*
  * Ligne d'une ressource dans le tableau des ressources (LE3) : colonne fixe
- * à gauche (nom, descriptif d'une machine, repère de double affectation,
- * LE4) et piste des barres empilées, sur la même échelle que la frise.
+ * à gauche (nom, descriptif d'une machine, double affectation, LE4 : badge
+ * qui ouvre le détail pour une personne, `conflictBadge` ; repère « ! » pour
+ * une machine) et piste des barres empilées, sur la même échelle que la frise.
  * Consultation seule pour les opérations (E-5) ; les barres d'entrées RH
  * se déplacent, s'étirent et s'ouvrent, et un clic sur une case vide en propose une nouvelle (LK3 ;
  * au clavier, bouton « + Entrée RH » de ResourceTable). `hrDropTarget` :
@@ -12,6 +13,7 @@ import { computed } from 'vue';
 import { colorStyle } from './colors.js';
 import HrEntryBar from './HrEntryBar.vue';
 import ResourceBar from './ResourceBar.vue';
+import DoubleAssignmentBadge from './DoubleAssignmentBadge.vue';
 import DoubleAssignmentMark from './DoubleAssignmentMark.vue';
 import { doubleAssignmentLabel } from './resources.js';
 
@@ -24,6 +26,8 @@ const props = defineProps({
     windowEnd: { type: Number, required: true },
     // Période affichée d'une barre pendant un geste sur la frise : (id) => { start, end } | null.
     previewFor: { type: Function, default: () => null },
+    // Ligne d'une personne : badge cliquable au lieu du repère « ! ».
+    conflictBadge: { type: Boolean, default: false },
     hrCategoriesById: { type: Map, default: () => new Map() },
     // Une entrée RH peut être posée sur cette ligne (personne active).
     canAddHr: { type: Boolean, default: false },
@@ -34,7 +38,7 @@ const props = defineProps({
     hrDropTarget: { type: Object, default: null },
 });
 
-const emit = defineEmits(['hr-add', 'hr-open', 'hr-gesture']);
+const emit = defineEmits(['conflicts-open', 'hr-add', 'hr-open', 'hr-gesture']);
 
 // Appui commencé sur une barre : une fois la barre déplacée, le navigateur peut
 // envoyer le clic à la piste, ce qui n'est pas un clic sur une case vide.
@@ -63,7 +67,7 @@ const dropPosition = computed(() =>
         : null,
 );
 
-const conflict = computed(() => (props.row.conflictIds.size ? doubleAssignmentLabel([props.row.label]) : ''));
+const conflict = computed(() => (props.row.conflictIds.size ? doubleAssignmentLabel(props.row.label) : ''));
 
 const title = computed(() => {
     const parts = [props.row.label];
@@ -87,8 +91,9 @@ const title = computed(() => {
             <div class="planning-resource-row__text" :title="title">
                 <span class="planning-resource-row__name">{{ row.label }}</span>
                 <span v-if="detail" class="planning-resource-row__detail">{{ detail }}</span>
+                <DoubleAssignmentBadge v-if="conflict && conflictBadge" :name="row.label" @open="(element) => emit('conflicts-open', element)" />
             </div>
-            <DoubleAssignmentMark v-if="conflict" :label="conflict" />
+            <DoubleAssignmentMark v-if="conflict && !conflictBadge" :label="conflict" />
         </div>
         <div
             class="planning-resource-row__track"
@@ -119,6 +124,7 @@ const title = computed(() => {
                         :window-end="windowEnd"
                         :preview="previewFor(bar.operation.id)"
                         :conflict="row.conflictIds.has(bar.operation.id) ? conflict : ''"
+                        :mark="!conflictBadge"
                     />
                 </template>
             </div>

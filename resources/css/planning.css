@@ -1365,6 +1365,30 @@
         overflow-wrap: anywhere;
     }
 
+    /* Détail d'une double affectation (ConflictsDialog). */
+    .planning-conflicts__summary:focus {
+        outline: none;
+    }
+
+    .planning-conflicts__item {
+        margin-top: 1rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--color-bordure);
+        border-radius: var(--radius-champ);
+        overflow-wrap: anywhere;
+    }
+
+    .planning-conflicts__overlap {
+        padding: 0.375rem 0.75rem;
+        border-radius: var(--radius-champ);
+        background-color: var(--color-chevauchement-fond);
+        color: var(--color-chevauchement);
+    }
+
+    .planning-conflicts__orders > li {
+        margin-top: 0.75rem;
+    }
+
     .planning-dialog__actions {
         display: flex;
         flex-wrap: wrap;
@@ -2213,6 +2237,53 @@
     /* Consultation seule (E-5) : info-bulle, aucun geste. */
     .planning-resource-bar {
         cursor: default;
+    }
+
+    /* Double affectation d'une personne (LE4) : bouton qui ouvre le détail. */
+    .planning-overlap-badge {
+        position: relative;
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        max-width: 100%;
+        padding: 0 0.5rem;
+        border-radius: 9999px;
+        background-color: var(--color-chevauchement-fond);
+        color: var(--color-chevauchement);
+        font-size: 0.6875rem;
+        font-weight: 600;
+        line-height: 1rem;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .planning-overlap-badge:hover {
+        text-decoration: underline;
+    }
+
+    /* Zone d'appui de 24px, 32px au doigt, sans agrandir le badge. */
+    .planning-overlap-badge::after {
+        content: '';
+        position: absolute;
+        inset: -0.25rem;
+    }
+
+    @media (pointer: coarse) {
+        .planning-overlap-badge::after {
+            inset: -0.5rem;
+        }
+    }
+
+    .planning-overlap-badge .line-icon {
+        flex: none;
+        width: 0.75rem;
+        height: 0.75rem;
+    }
+
+    .planning-overlap-badge__text {
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     /* Case vide d'une personne : un clic y pose une entrée RH (LK3). */

@@ -102,6 +102,17 @@ export function periodLabel(start, end) {
     return `du ${halfDayLabel(start)} au ${halfDayLabel(end - 1)}`;
 }
 
+/** Durée en demi-journées, en toutes lettres : « 1 demi-journée », « 1,5 jour », « 2 jours ». */
+export function durationLabel(halfDays) {
+    if (halfDays === 1) {
+        return '1 demi-journée';
+    }
+
+    const days = halfDays / 2;
+
+    return `${String(days).replace('.', ',')} ${days < 2 ? 'jour' : 'jours'}`;
+}
+
 /**
  * Colonnes (demi-journées) de la fenêtre [start, end[, avec ce qu'il faut
  * pour l'échelle et le fond : week-end, matin, jour courant (today = index

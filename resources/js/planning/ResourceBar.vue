@@ -11,6 +11,10 @@
  * à la place de la période enregistrée ; l'empilement et le repère de double
  * affectation sont recalculés à l'enregistrement.
  *
+ * `mark` : repère « ! » et mention dans l'info-bulle (machines). Pour une
+ * personne, le badge de la ligne et sa fenêtre les remplacent ; seul le texte
+ * accessible garde la mention.
+ *
  * Position par variables CSS posées en :style objet (CSSOM, CSP, ADR 0008).
  */
 import { computed } from 'vue';
@@ -30,6 +34,7 @@ const props = defineProps({
     preview: { type: Object, default: null },
     // Texte du repère de double affectation, ou chaîne vide.
     conflict: { type: String, default: '' },
+    mark: { type: Boolean, default: true },
 });
 
 const typeName = computed(() => props.type?.name ?? 'Type inconnu');
@@ -39,10 +44,11 @@ const shown = computed(() => shownPeriod(props.bar, props.preview, props.windowS
 
 const description = computed(() => {
     const { operation } = props.bar;
-    const text = `${name.value}, ${typeName.value}, ${periodLabel(operation.start, operation.end)}${overflowLabel(props.bar)}`;
 
-    return props.conflict ? `${text}, ${props.conflict}` : text;
+    return `${name.value}, ${typeName.value}, ${periodLabel(operation.start, operation.end)}${overflowLabel(props.bar)}`;
 });
+
+const accessibleText = computed(() => (props.conflict ? `${description.value}, ${props.conflict}` : description.value));
 
 const position = computed(() => ({
     ...colorStyle(props.type?.color),
@@ -65,13 +71,13 @@ const position = computed(() => ({
             },
         ]"
         :style="position"
-        :title="description"
+        :title="mark ? accessibleText : description"
         :data-resource-operation-id="bar.operation.id"
     >
         <span v-if="shown.continuesBefore" class="planning-bar__marker" aria-hidden="true">◀</span>
-        <DoubleAssignmentMark v-if="conflict" :label="conflict" :announce="false" />
+        <DoubleAssignmentMark v-if="conflict && mark" :label="conflict" :announce="false" />
         <span class="planning-bar__name" aria-hidden="true">{{ name }}</span>
-        <span class="sr-only">{{ description }}</span>
+        <span class="sr-only">{{ accessibleText }}</span>
         <span v-if="shown.continuesAfter" class="planning-bar__marker" aria-hidden="true">▶</span>
     </div>
 </template>

@@ -48,7 +48,6 @@ test('B-1 à B-4 : initiales, barre courte, repères et client', async ({ page }
     const mark = bar(long).locator('[data-people-mark]');
     await expect(mark).toBeVisible();
     await expect(mark).toHaveText('LD +1');
-    await expect(bar(long).locator('[data-double-assignment]')).toBeVisible();
     const name = bar(long).locator('.planning-bar__name');
     expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     const [markBox, commentBox, barBox] = [
@@ -68,10 +67,10 @@ test('B-1 à B-4 : initiales, barre courte, repères et client', async ({ page }
     });
     expect(colors).toEqual({ color: colors.bar, borderTopColor: colors.bar, backgroundColor: 'rgba(0, 0, 0, 0)', bar: colors.bar });
 
-    // Barre courte : initiales masquées, détail au survol, repère de conflit conservé.
+    // Barre courte : initiales masquées, détail au survol. Aucun repère de double affectation (LE4).
     await expect(bar(short).locator('[data-people-mark]')).toBeHidden();
     await expect(bar(short)).toHaveAttribute('title', new RegExp(`\\nPersonne : Durand ${suffix} Léa$`));
-    await expect(bar(short).locator('[data-double-assignment]')).toBeVisible();
+    await expect(row.locator('[data-double-assignment]')).toHaveCount(0);
 
     // Client sous la description, tronqué, dans une ligne de hauteur normale.
     const label = await row.locator('.planning-row__text').evaluate((element) => {
