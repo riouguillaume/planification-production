@@ -2,12 +2,13 @@
 /*
  * Ligne d'une ressource dans le tableau des ressources (LE3) : colonne fixe
  * à gauche (nom, descriptif d'une machine, double affectation, LE4 : badge
- * qui ouvre le détail pour une personne, `conflictBadge` ; repère « ! » pour
+ * qui ouvre le détail pour une personne, `conflictBadge`, et périodes
+ * communes soulignées ; repère « ! » pour
  * une machine) et piste des barres empilées, sur la même échelle que la frise.
  * Consultation seule pour les opérations (E-5) ; les barres d'entrées RH
  * se déplacent, s'étirent et s'ouvrent, et un clic sur une case vide en propose une nouvelle (LK3 ;
  * au clavier, bouton « + Entrée RH » de ResourceTable). `hrDropTarget` :
- * demi-journée visée par le glisser d'une bulle de catégorie.
+ * demi-journée visée par le glisser d'une catégorie.
  */
 import { computed } from 'vue';
 import { colorStyle } from './colors.js';
@@ -125,6 +126,7 @@ const title = computed(() => {
                         :preview="previewFor(bar.operation.id)"
                         :conflict="row.conflictIds.has(bar.operation.id) ? conflict : ''"
                         :mark="!conflictBadge"
+                        :overlaps="conflictBadge ? row.overlaps.get(bar.operation.id) : undefined"
                     />
                 </template>
             </div>

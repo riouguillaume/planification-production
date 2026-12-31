@@ -114,7 +114,7 @@
                                     $order = $isHr ? null : $bar['item']->manufacturingOrder;
                                     $details = $isHr ? '' : implode("\u{A0}· ", OrderLabel::details($order->customer, $order->description));
                                 @endphp
-                                {{-- Entrée RH (LK6) : bord en pointillé, dompdf ne sait pas hachurer. --}}
+                                {{-- Entrée RH (LK6) : bord en pointillé. --}}
                                 <div class="barre {{ $isHr ? 'rh' : '' }}" style="border-color: {{ $color }}; background-color: {{ HexColor::tint($color) }}">
                                     @if ($bar['continues_before'])<span class="suite">◀</span>@endif
                                     <span class="of">{{ $isHr ? $bar['item']->category->name : $order->number }}</span>@if ($details !== '')&nbsp;· {{ $details }}@endif

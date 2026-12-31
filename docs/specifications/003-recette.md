@@ -157,7 +157,7 @@ Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peu
 | B4-16 | Même type, « Personnalisée » : utiliser le sélecteur, puis saisir un code ; essayer `#ABC` ; remettre la couleur d'origine | Sélecteur, code et aperçu synchronisés ; `#ABC` refusé avec un message ; la liste affiche le code | A-5 | |
 | B4-17 | « Paramétrage », créer un type : saisir un nom, choisir plusieurs couleurs, réduire la fenêtre | Compteur, poutrelle et barre suivent la saisie ; l'aperçu passe sous le formulaire quand la place manque | Refonte 2026-12-24 | |
 | B4-18 | « Administration », « Comptes », ouvrir un compte d'essai : changer le rôle, désactiver puis réactiver, « Supprimer… » avec un mauvais mot de passe, puis annuler | Fenêtres de l'application ; mauvais mot de passe refusé avec un message sous le champ ; rien n'est supprimé | Refonte 2026-12-24 | |
-| B4-19 | Affecter une personne à deux OF qui se chevauchent ; onglet « Ressources humaines » : cliquer sur « Double affectation », sous son nom ; fermer par Échap, puis rouvrir et appuyer à côté | Fenêtre : les deux OF, leurs périodes, la période commune et sa durée ; aucun « ! » dans cet onglet ni sur la frise des OF ; repère inchangé dans « Machines » | E-6, E-6 bis | |
+| B4-19 | Affecter une personne à deux OF qui se chevauchent ; onglet « Ressources humaines » : cliquer sur « Double affectation », sous son nom ; fermer par Échap, puis rouvrir et appuyer à côté | Fenêtre : les deux OF, leurs périodes, la période commune et sa durée ; trait orange fin sur la seule période commune des deux barres ; aucun « ! » dans cet onglet ni sur la frise des OF ; repère inchangé dans « Machines » | E-6, E-6 bis | |
 
 ### B5. Commentaire d'une opération
 
@@ -174,8 +174,8 @@ Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peu
 | # | Action | Résultat attendu | Critères | OK / KO |
 |---|---|---|---|---|
 | B6-1 | « Paramétrage », « Catégories RH » : créer « Absence » et « Formation », de couleurs différentes | Rappel sur les libellés neutres ; catégories dans la liste | HR-1, HR-11 | |
-| B6-2 | Ouvrir la frise, onglet « Ressources humaines », puis « Machines » | Bulles des catégories, puis « + Entrée RH », sur la ligne des onglets ; absents dans « Machines » | HR-12 | |
-| B6-3 | Cliquer sur une case vide d'une personne, choisir « Absence », « Ajouter » | Personne et demi-journée préremplies ; barre hachurée à la couleur de la catégorie | HR-3 | |
+| B6-2 | Ouvrir la frise, onglet « Ressources humaines », puis « Machines » | Boutons blancs des catégories, à icône colorée, puis « + Entrée RH », à droite sur la ligne des onglets ; barres d'OF sur fond clair, bord gauche coloré ; absents dans « Machines » | HR-12, HR-17 | |
+| B6-3 | Cliquer sur une case vide d'une personne, choisir « Absence », « Ajouter » | Personne et demi-journée préremplies ; barre à la couleur de la catégorie, avec une icône de calendrier ; poignées au survol, ou au doigt après un appui | HR-3 | |
 | B6-4 | « + Entrée RH » : même personne, même jour | Refus sous la date de début, saisie conservée | HR-5 | |
 | B6-5 | Affecter la personne à une opération du même jour, puis cocher « OF terminés » | Barres l'une sous l'autre, sans « ! » ; l'entrée RH reste affichée | HR-7 | |
 | B6-6 | Cliquer sur l'entrée : changer la fin, enregistrer ; la rouvrir, « Supprimer… » | Barre allongée, puis supprimée après confirmation ; personne non modifiable | HR-3 | |

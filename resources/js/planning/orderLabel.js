@@ -23,6 +23,11 @@ export function orderDetails(customer, description) {
     return [repeated ? null : customer, description].filter((text) => comparable(text) !== '');
 }
 
+/** Suite du libellé après le numéro, séparateur compris : « · client · intitulé ». */
+export function orderLabelDetails(order) {
+    return order ? orderDetails(order.customer, order.description).map((text) => ` · ${text}`).join('') : '';
+}
+
 export function orderLabel(order) {
-    return order ? [order.number, ...orderDetails(order.customer, order.description)].join(' · ') : '';
+    return order ? `${order.number}${orderLabelDetails(order)}` : '';
 }

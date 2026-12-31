@@ -34,7 +34,7 @@ export function useHrEntries({ props, data, scroller, timeline, markMutated, rel
     // Sans data-hr-entries-url, les entrées sont affichées sans être modifiables.
     const hrEditable = computed(() => Boolean(props.hrEntriesUrl));
 
-    // Bulles de la ligne des onglets (LK3) : catégories actives, triées par nom.
+    // Boutons de la ligne des onglets (LK3) : catégories actives, triées par nom.
     const hrPalette = computed(() => paletteItems(data.value?.hr_categories));
     const items = useLocalItems(data, 'hr_entries', markMutated);
     const removeLocal = items.remove;

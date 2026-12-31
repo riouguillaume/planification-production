@@ -12,6 +12,7 @@
  */
 import { useId } from 'vue';
 import { colorStyle } from './colors.js';
+import LineIcon from './LineIcon.vue';
 
 // Deux racines : la classe du parent va sur la liste.
 defineOptions({ inheritAttrs: false });
@@ -24,6 +25,8 @@ defineProps({
     titleOf: { type: Function, required: true },
     // Attribut qui porte l'identifiant d'une pastille.
     idAttribute: { type: String, required: true },
+    // Icône à la couleur de l'élément, sur fond blanc ; vide : pastille de couleur pleine.
+    icon: { type: String, default: '' },
 });
 
 const emit = defineEmits(['start']);
@@ -40,12 +43,14 @@ function onPointerDown(item, event) {
         <li
             v-for="item in items"
             :key="item.id"
-            class="planning-palette__item couleur-type"
+            class="planning-palette__item"
+            :class="icon ? 'planning-palette__item--icon' : 'couleur-type'"
             :style="colorStyle(item.color)"
             :title="titleOf(item.name)"
             v-bind="{ [idAttribute]: item.id }"
             @pointerdown="onPointerDown(item, $event)"
         >
+            <LineIcon v-if="icon" :name="icon" />
             {{ item.name }}
         </li>
     </ul>

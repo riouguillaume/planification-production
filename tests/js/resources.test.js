@@ -10,6 +10,7 @@ import {
     groupHrEntries,
     machineLabel,
     overlapPairs,
+    overlapPeriods,
     overlappingIds,
     personInitials,
     personLabel,
@@ -135,6 +136,22 @@ describe('resourceRows (LE3)', () => {
         const operations = [op(1, -10, 2, [3]), op(2, -8, 1, [3]), op(3, 2, 4, [3])];
         const [row] = resourceRows(people.slice(0, 1), groupByResource(operations, 'people'), personLabel, 0, 70);
         expect([...row.conflictIds].sort()).toEqual([1, 2]);
+    });
+});
+
+describe('overlapPeriods (soulignement, LE4)', () => {
+    it('réunit les périodes communes qui se touchent, sépare les autres', () => {
+        const periods = overlapPeriods([op(1, 0, 10), op(2, 1, 4), op(3, 4, 6), op(4, 8, 12), op(5, 12, 14)]);
+        expect(periods.get(1)).toEqual([{ start: 1, end: 6 }, { start: 8, end: 10 }]);
+        expect(periods.get(2)).toEqual([{ start: 1, end: 4 }]);
+        expect(periods.get(4)).toEqual([{ start: 8, end: 10 }]);
+        expect(periods.has(5)).toBe(false);
+    });
+
+    it('garde la plus longue de deux périodes imbriquées', () => {
+        const periods = overlapPeriods([op(1, 0, 10), op(2, 1, 8), op(3, 2, 4)]);
+        expect(periods.get(1)).toEqual([{ start: 1, end: 8 }]);
+        expect(periods.get(3)).toEqual([{ start: 2, end: 4 }]);
     });
 });
 

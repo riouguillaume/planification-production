@@ -471,6 +471,37 @@ describe('Tableau des ressources (E-4, LE3)', () => {
 });
 
 describe('Double affectation (E-6, LE4)', () => {
+    // [début, longueur] de chaque soulignement, depuis le début affiché de la barre.
+    const underlines = (label, id) =>
+        [...resourceBar(label, id).querySelectorAll('[data-overlap]')].map(({ style }) => [
+            style.getPropertyValue('--from'),
+            style.getPropertyValue('--length'),
+        ]);
+
+    it('souligne la seule période commune, limitée à la période affichée', async () => {
+        const data = windowData();
+        Object.assign(data.operations.find(({ id }) => id === 100), { start: START - 4, end: START + 6 });
+        Object.assign(data.operations.find(({ id }) => id === 101), { start: START - 2, end: START + 3 });
+        api.fetchWindow.mockResolvedValue(data);
+        await mount();
+        await showTab('people');
+        expect(underlines('Durand Léa', 100)).toEqual([['0', '3']]);
+        expect(underlines('Durand Léa', 101)).toEqual([['0', '3']]);
+        expect(root.querySelectorAll('.planning-bar [data-overlap]')).toHaveLength(0);
+    });
+
+    it('aucun soulignement sans conflit, ni pour une machine en conflit', async () => {
+        const data = windowData();
+        data.operations.find(({ id }) => id === 101).machines = [2];
+        api.fetchWindow.mockResolvedValue(data);
+        await mount();
+        await showTab('people');
+        expect(resourceRow('Petit Ana').querySelector('[data-overlap]')).toBeNull();
+        await showTab('machines');
+        expect(resourceRow('Presse 1').querySelector('.planning-conflict')).not.toBeNull();
+        expect(resourceRow('Presse 1').querySelector('[data-overlap]')).toBeNull();
+    });
+
     const badge = (label) => resourceRow(label).querySelector('.planning-overlap-badge');
 
     async function openConflicts(label) {

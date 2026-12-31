@@ -15,12 +15,16 @@
  * personne, le badge de la ligne et sa fenêtre les remplacent ; seul le texte
  * accessible garde la mention.
  *
+ * `overlaps` : périodes en double affectation d'une personne, soulignées dans
+ * la barre ; masquées pendant un geste sur cette opération, et recalculées à
+ * l'enregistrement pour les autres.
+ *
  * Position par variables CSS posées en :style objet (CSSOM, CSP, ADR 0008).
  */
 import { computed } from 'vue';
 import { colorStyle } from './colors.js';
 import { shownPeriod } from './gestures.js';
-import { orderLabel } from './orderLabel.js';
+import { orderLabel, orderLabelDetails } from './orderLabel.js';
 import { overflowLabel } from './resources.js';
 import { periodLabel } from './time.js';
 import DoubleAssignmentMark from './DoubleAssignmentMark.vue';
@@ -35,6 +39,8 @@ const props = defineProps({
     // Texte du repère de double affectation, ou chaîne vide.
     conflict: { type: String, default: '' },
     mark: { type: Boolean, default: true },
+    // [{ start, end }]
+    overlaps: { type: Array, default: () => [] },
 });
 
 const typeName = computed(() => props.type?.name ?? 'Type inconnu');
@@ -46,6 +52,18 @@ const description = computed(() => {
     const { operation } = props.bar;
 
     return `${name.value}, ${typeName.value}, ${periodLabel(operation.start, operation.end)}${overflowLabel(props.bar)}`;
+});
+
+// Position dans la barre, limitée à la période affichée.
+const underlines = computed(() => {
+    const { start, end } = shown.value;
+
+    return props.preview
+        ? []
+        : props.overlaps
+              .map((overlap) => ({ from: Math.max(overlap.start, start), to: Math.min(overlap.end, end) }))
+              .filter(({ from, to }) => to > from)
+              .map(({ from, to }) => ({ '--from': from - start, '--length': to - from }));
 });
 
 const accessibleText = computed(() => (props.conflict ? `${description.value}, ${props.conflict}` : description.value));
@@ -76,8 +94,16 @@ const position = computed(() => ({
     >
         <span v-if="shown.continuesBefore" class="planning-bar__marker" aria-hidden="true">◀</span>
         <DoubleAssignmentMark v-if="conflict && mark" :label="conflict" :announce="false" />
-        <span class="planning-bar__name" aria-hidden="true">{{ name }}</span>
+        <span class="planning-bar__name" aria-hidden="true"><span class="planning-bar__reference">{{ order?.number }}</span>{{ orderLabelDetails(order) }}</span>
         <span class="sr-only">{{ accessibleText }}</span>
         <span v-if="shown.continuesAfter" class="planning-bar__marker" aria-hidden="true">▶</span>
+        <span
+            v-for="underline in underlines"
+            :key="underline['--from']"
+            class="planning-bar__overlap"
+            :style="underline"
+            data-overlap
+            aria-hidden="true"
+        ></span>
     </div>
 </template>

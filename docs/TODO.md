@@ -20,7 +20,7 @@ Procédure des recettes de l'import, de la frise et de « Sécurité du compte �
 - [ ] **Recette : bandeau des mois, barres des ressources, filtre « OF terminés »** (D-24, LE3, E2 bis ; `003-recette.md` B4-11 à B4-14), sur `feat/import-altior`, puis déploiement groupé sur accord
 - [ ] **Recette : couleurs des types d'opérations** (E16 bis, ADR 0016 ; `003-recette.md` B4-15 et B4-16), sur `feat/import-altior`
 - [ ] **Recette : refonte du formulaire d'un type et de la page d'un compte** (`003-recette.md` B4-17 et B4-18), sur `feat/import-altior`
-- [ ] **Recette : double affectation** (E-6, E-6 bis, `003-recette.md` B4-19), sur `feat/conflits-affectation`
+- [ ] **Recette : double affectation** (E-6, E-6 bis, `003-recette.md` B4-19) ; **affinage visuel du planning RH** (HR-17, B6-2, B6-3), sur `feat/design-planning-v2`
 - [ ] **Recette : export PDF des ressources humaines** (section 20 de `002-planification.md`, choix [défaut] à valider), sur `feat/import-altior` ; mesurer la durée et la mémoire sur OVH après déploiement
 - [x] Dépendances signalées par `composer audit` le 2026-12-29 (7 avis, 5 paquets, dont `egulias/email-validator` en gravité élevée) : mises à jour (`14ba637`), à déployer
 - [ ] Décider d'étendre les fenêtres de confirmation de l'application aux types, personnes, machines et à « Sécurité du compte » (encore celles du navigateur)
