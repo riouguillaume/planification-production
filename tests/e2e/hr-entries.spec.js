@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
 import {
     createHrCategory,
+    createMachine,
     createOperation,
     createOrder,
     createPerson,
     deleteHrCategory,
     deleteHrEntriesOf,
+    deleteMachine,
     deleteOrder,
     deletePerson,
     readWindow,
@@ -21,6 +23,7 @@ import { center, columnWidth, columnX, drag, usesTouch } from './support/gesture
  */
 let order = null;
 let person = null;
+let machine = null;
 let categories = [];
 
 test.beforeEach(async ({ page }) => {
@@ -35,6 +38,10 @@ test.afterEach(async ({ page }) => {
         await deleteOrder(page, order);
     }
 
+    if (machine) {
+        await deleteMachine(page, machine);
+    }
+
     await deleteHrEntriesOf(page, person);
     await deletePerson(page, person);
 
@@ -43,6 +50,7 @@ test.afterEach(async ({ page }) => {
     }
 
     order = null;
+    machine = null;
 });
 
 const rowOf = (page) =>
@@ -125,12 +133,110 @@ test('HR-3, HR-7 : poser par un clic, empiler avec une opération, modifier puis
     expect(violations).toEqual([]);
 });
 
+test('HR-17, E-6 : hauteurs, fond pastel, période commune soulignée et poignées', async ({ page }, testInfo) => {
+    const { window: win, operation_types: types } = await readWindow(page);
+    const columns = win.end - win.start;
+    const type = types.find(({ archived }) => !archived);
+    order = await createOrder(page);
+    machine = await createMachine(page, `${person.last_name}-TOUR`);
+    const place = async (start, end) => {
+        const operation = await createOperation(page, order.id, type.id, start);
+
+        return updateOperation(page, operation, start, end, { people: [person.id], machines: [machine.id] });
+    };
+    const first = await place(win.start + 2, win.start + 8);
+    await page.reload();
+    await scrollToStart(page);
+    const row = rowOf(page);
+    const bar = (id) => row.locator(`[data-resource-operation-id="${id}"]`);
+    const style = (locator, name) => locator.evaluate((element, key) => getComputedStyle(element)[key], name);
+
+    // Une barre : 28 px, ligne de 40 px et son filet, comme avant.
+    expect((await bar(first.id).boundingBox()).height).toBeCloseTo(28, 0);
+    expect((await row.boundingBox()).height).toBeCloseTo(41, 0);
+    expect(await style(bar(first.id), 'borderLeftWidth')).toBe('4px');
+    // Bord de la couleur du type, fond à 20 % de cette couleur sur blanc.
+    const channels = [1, 3, 5].map((index) => parseInt(type.color.slice(index, index + 2), 16));
+    const full = `rgb(${channels.join(', ')})`;
+    expect(await style(bar(first.id), 'borderLeftColor')).toBe(full);
+    const pastel = (await style(bar(first.id), 'backgroundColor')).match(/[\d.]+/g).slice(0, 3).map(Number);
+    channels.forEach((channel, index) => expect(pastel[index]).toBeCloseTo((0.2 * channel + 0.8 * 255) / 255, 1));
+    expect(await style(bar(first.id).locator('.planning-bar__reference'), 'fontWeight')).toBe('600');
+    expect(await style(bar(first.id), 'fontWeight')).toBe('400');
+
+    // Deux barres : ligne inchangée (56 px et son filet), 4 px entre elles.
+    const second = await place(win.start + 5, win.start + 12);
+    await page.reload();
+    await scrollToStart(page);
+    await expect(bar(second.id)).toBeVisible();
+    expect((await row.boundingBox()).height).toBeCloseTo(57, 0);
+    const [upper, lower] = [await bar(first.id).boundingBox(), await bar(second.id).boundingBox()];
+    expect(lower.y - upper.y - upper.height).toBeCloseTo(4, 0);
+
+    // Soulignement : demi-journées 5 à 8 seulement, sur les deux barres.
+    const track = await row.locator('.planning-resource-row__track').boundingBox();
+    for (const id of [first.id, second.id]) {
+        const line = await bar(id).locator('[data-overlap]').boundingBox();
+        expect(line.height).toBeCloseTo(2, 0);
+        expect(Math.abs(line.x - track.x - (5 * track.width) / columns)).toBeLessThan(1);
+        expect(Math.abs(line.width - (3 * track.width) / columns)).toBeLessThan(1);
+    }
+
+    // Trois barres : ligne toujours inchangée (80 px et son filet).
+    const third = await place(win.start + 6, win.start + 9);
+    await page.reload();
+    await scrollToStart(page);
+    await expect(bar(third.id)).toBeVisible();
+    expect((await row.boundingBox()).height).toBeCloseTo(81, 0);
+
+    // Frise et onglet « Machines » : couleur pleine, contour de 1 px, 21 px.
+    await page.getByRole('tab', { name: 'Machines' }).click();
+    for (const plain of [
+        page.locator(`.planning-bar[data-operation-id="${first.id}"]`),
+        page.locator(`[data-resource-section="machines"] [data-resource-operation-id="${first.id}"]`),
+    ]) {
+        await expect(plain).toHaveCSS('background-color', full);
+        await expect(plain).toHaveCSS('border-left-width', '1px');
+        await expect(plain).toHaveCSS('height', '21px');
+        await expect(plain.locator('[data-overlap]')).toHaveCount(0);
+    }
+    await page.getByRole('tab', { name: 'Ressources humaines' }).click();
+
+    // Entrée RH : poignées visibles au survol, ou au doigt une fois sélectionnée.
+    const cellAt = await cell(row.locator('.planning-resource-row__track'), 14, columns);
+    await row.locator('.planning-resource-row__track').click({ position: cellAt });
+    const creation = page.getByRole('dialog', { name: 'Ajouter une entrée RH' });
+    await creation.getByLabel('Catégorie').selectOption({ label: categories[1].name });
+    await creation.getByRole('button', { name: 'Ajouter' }).click();
+    await expect(creation).toBeHidden();
+    const entry = row.locator('.planning-hr-bar');
+    const handle = entry.locator('.planning-bar__handle--end');
+    expect(await style(entry, 'backgroundImage')).toBe('none');
+    await page.getByRole('tab', { name: 'Ressources humaines' }).focus();
+    await page.mouse.move(5, 5);
+    await expect(handle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+
+    if (usesTouch(testInfo)) {
+        await entry.tap();
+        const edition = page.getByRole('dialog', { name: 'Entrée RH', exact: true });
+        await expect(edition).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(edition).toBeHidden();
+        await expect(entry).toBeFocused();
+    } else {
+        await entry.hover();
+    }
+
+    await expect(handle).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await testInfo.attach('planning-rh', { body: await page.screenshot(), contentType: 'image/png' });
+});
+
 test('HR-3, HR-5 : poser par le bouton au clavier ; un chevauchement est refusé', async ({ page }) => {
     await page.reload();
     const add = page.getByRole('button', { name: '+ Entrée RH' });
     await expect(add).toBeInViewport({ ratio: 1 });
 
-    // HR-12 : bulles puis bouton, sur la ligne des onglets.
+    // HR-12 : catégories puis bouton, à droite sur la ligne des onglets.
     const tabBox = await page.getByRole('tab', { name: 'Machines' }).boundingBox();
     const addBox = await add.boundingBox();
     expect(addBox.x).toBeGreaterThan(tabBox.x + tabBox.width);
@@ -143,6 +249,9 @@ test('HR-3, HR-5 : poser par le bouton au clavier ; un chevauchement est refusé
     const paletteBox = await page.getByRole('list', { name: 'Catégories RH' }).boundingBox();
     expect(paletteBox.x).toBeGreaterThanOrEqual(tabBox.x + tabBox.width);
     expect(paletteBox.x + paletteBox.width).toBeLessThanOrEqual(addBox.x);
+    const leadBox = await page.locator('.planning-resources__lead').boundingBox();
+    expect(leadBox.x + leadBox.width - addBox.x - addBox.width).toBeLessThanOrEqual(16);
+    expect(addBox.x - paletteBox.x - paletteBox.width).toBeLessThanOrEqual(16);
     expect(paletteBox.y).toBeGreaterThanOrEqual(tabBox.y - 1);
     expect(paletteBox.y + paletteBox.height).toBeLessThanOrEqual(tabBox.y + tabBox.height + 1);
 

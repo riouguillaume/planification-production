@@ -162,6 +162,34 @@ export function overlapPairs(operations) {
 }
 
 /**
+ * Périodes en double affectation de chaque opération, réunies quand elles se
+ * touchent (soulignement des barres, LE4).
+ * @param {Array<{id:number,start:number,end:number}>} operations
+ * @returns {Map<number, Array<{ start: number, end: number }>>}
+ */
+export function overlapPeriods(operations) {
+    const result = new Map();
+
+    // Paires triées par début : seule la dernière période peut être prolongée.
+    for (const { operations: pair, start, end } of overlapPairs(operations)) {
+        for (const { id } of pair) {
+            const periods = result.get(id) ?? [];
+            const last = periods.at(-1);
+
+            if (last && start <= last.end) {
+                last.end = Math.max(last.end, end);
+            } else {
+                periods.push({ start, end });
+            }
+
+            result.set(id, periods);
+        }
+    }
+
+    return result;
+}
+
+/**
  * Lignes d'une section du tableau : une par ressource, dans l'ordre reçu
  * du serveur (nom puis prénom, ou nom de machine).
  *
@@ -170,7 +198,7 @@ export function overlapPairs(operations) {
  * @param {(resource: object) => string} label
  * @param {Map<number, Array<object>>} hrGroups  résultat de groupHrEntries() ; empilées avec les
  *   opérations, sans effet sur la double affectation (LK5)
- * @returns {Array<{ resource, label, bars, trackCount, conflictIds: Set<number> }>}
+ * @returns {Array<{ resource, label, bars, trackCount, conflictIds: Set<number>, overlaps: Map }>}
  */
 export function resourceRows(resources, groups, label, windowStart, windowEnd, hrGroups = new Map()) {
     return resources.map((resource) => {
@@ -181,6 +209,7 @@ export function resourceRows(resources, groups, label, windowStart, windowEnd, h
             label: label(resource),
             ...stackRow([...operations, ...(hrGroups.get(resource.id) ?? [])], windowStart, windowEnd),
             conflictIds: overlappingIds(operations),
+            overlaps: overlapPeriods(operations),
         };
     });
 }

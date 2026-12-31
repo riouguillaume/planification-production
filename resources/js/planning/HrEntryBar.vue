@@ -1,11 +1,12 @@
 <script setup>
 /*
  * Barre d'une entrée RH dans le tableau des ressources (section 21, LK5) :
- * couleur pleine de la catégorie, bords hachurés, nom de la catégorie seul.
+ * couleur pleine de la catégorie, icône de calendrier, nom de la catégorie seul.
  * Contrairement à une opération (ResourceBar), c'est un bouton : clic ou
  * Entrée ouvre la fenêtre « Entrée RH » (LK3). Si `editable`, elle se déplace
  * par le corps et s'étire par les poignées de bord, comme une opération sur
- * la frise (OperationBar) ; `preview` : période prévue pendant ce geste ;
+ * la frise (OperationBar) ; poignées visibles au survol, ou au doigt sur la
+ * barre sélectionnée (planning.css) ; `preview` : période prévue pendant ce geste ;
  * `busy` : enregistrement en cours, aucun geste.
  *
  * Le clic du pointeur est décidé par le geste (moins de 4 px) ; l'événement
@@ -15,6 +16,7 @@
  */
 import { computed, ref } from 'vue';
 import { colorStyle } from './colors.js';
+import LineIcon from './LineIcon.vue';
 import { shownPeriod } from './gestures.js';
 import { overflowLabel } from './resources.js';
 import { periodLabel } from './time.js';
@@ -89,6 +91,7 @@ function onClick(event) {
             @pointerdown.stop="onPointerDown('resize-start', $event)"
         ></span>
         <span v-if="shown.continuesBefore" class="planning-bar__marker" aria-hidden="true">◀</span>
+        <LineIcon name="calendar" />
         <span class="planning-bar__name">{{ name }}</span>
         <span v-if="shown.continuesAfter" class="planning-bar__marker" aria-hidden="true">▶</span>
         <span

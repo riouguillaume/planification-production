@@ -15,7 +15,7 @@
  * La frise des OF ne signale pas les doubles affectations (LE4, révisée).
  *
  * Consultation seule pour les opérations (E-5). Les entrées RH (section 21,
- * LK3) s'ajoutent en glissant la bulle d'une catégorie, à côté des onglets, par
+ * LK3) s'ajoutent en glissant le bouton d'une catégorie, à droite de la ligne des onglets, par
  * « + Entrée RH » ou par un clic sur une case vide d'une personne active ; leur
  * barre se déplace, s'étire et s'ouvre. Clavier (modèle ARIA des onglets) : une seule tabulation,
  * flèches gauche et droite, Origine et Fin changent d'onglet.
@@ -37,7 +37,7 @@ const props = defineProps({
     previewFor: { type: Function, default: () => null },
     hrCategoriesById: { type: Map, default: () => new Map() },
     hrEditable: { type: Boolean, default: false },
-    // Bulles des catégories RH actives.
+    // Catégories RH actives, à glisser.
     hrPalette: { type: Array, default: () => [] },
     // Gestes des entrées RH (useHrEntryGestures.js) et entrées en cours d'enregistrement.
     hrPreviewFor: { type: Function, default: () => null },
@@ -129,6 +129,7 @@ function onKeydown(event) {
                     <GesturePalette
                         class="planning-resources__palette"
                         :items="hrPalette"
+                        icon="calendar"
                         label="Catégories RH"
                         hint="Glissez une catégorie sur la ligne d'une personne pour créer une entrée RH d'une demi-journée. Au clavier : bouton « + Entrée RH »."
                         :title-of="(name) => `Glisser sur la ligne d'une personne pour créer une entrée RH « ${name} » d'une demi-journée`"
@@ -149,6 +150,7 @@ function onKeydown(event) {
         <div
             :id="`${id}-panel`"
             class="planning-resources__section"
+            :class="{ 'planning-resources__section--people': activeKey === 'people' }"
             role="tabpanel"
             :aria-labelledby="`${id}-tab-${activeKey}`"
             :data-resource-section="activeKey"

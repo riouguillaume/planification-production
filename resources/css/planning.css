@@ -391,6 +391,27 @@
         }
     }
 
+    /* Catégorie RH (LK3) : bouton blanc, icône à la couleur de la catégorie. */
+    .planning-palette__item--icon {
+        gap: 0.375rem;
+        border-color: var(--color-bordure);
+        border-radius: 6px;
+        background-color: var(--color-fond);
+        color: var(--color-encre);
+    }
+
+    .planning-palette__item--icon:hover {
+        border-color: var(--couleur-type);
+        background-color: color-mix(in srgb, var(--couleur-type) 10%, var(--color-fond));
+    }
+
+    .planning-palette__item--icon .line-icon {
+        flex: none;
+        width: 0.875rem;
+        height: 0.875rem;
+        color: var(--couleur-type);
+    }
+
     .planning-strip__hint {
         flex: none;
         margin-left: auto;
@@ -1626,9 +1647,7 @@
     }
 
     .planning-bar.is-editable:hover .planning-bar__handle,
-    .planning-bar.is-previewing .planning-bar__handle,
-    .planning-hr-bar.is-editable:hover .planning-bar__handle,
-    .planning-hr-bar.is-previewing .planning-bar__handle {
+    .planning-bar.is-previewing .planning-bar__handle {
         background-color: rgb(0 0 0 / 0.25);
     }
 
@@ -2073,7 +2092,7 @@
     }
 
     /*
-     * Onglets, bulles des catégories RH et bouton « + Entrée RH » (LK3), fixes pendant le défilement
+     * Onglets à gauche, catégories RH et bouton « + Entrée RH » à droite (LK3), fixes pendant le défilement
      * horizontal : largeur visible du cadre (100cqw, conteneur
      * .planning-scroll-resources).
      */
@@ -2093,14 +2112,14 @@
         padding: 0 0.25rem;
     }
 
-    /* Les bulles prennent la place restante, puis défilent : le bouton reste visible. */
+    /* Les catégories prennent la place restante, puis défilent : le bouton reste visible. */
     .planning-resources__palette {
         flex: 0 1 auto;
+        margin-left: auto;
     }
 
     .planning-resources__add {
         flex: none;
-        margin-left: auto;
         padding: 0.125rem 0.625rem;
         border: 1px solid var(--color-bordure);
         border-radius: var(--radius-fin);
@@ -2292,22 +2311,108 @@
     }
 
     /*
-     * Entrée RH (section 21, LK5) : bouton à la couleur de la catégorie, une
-     * bande hachurée à chaque extrémité la distingue d'une opération sans
-     * passer sous le texte. Hachures en noir et blanc translucides, visibles
-     * sur toute couleur.
+     * Barres de l'onglet « Ressources humaines » (LE3) : 28px seules sur la
+     * ligne, 4px entre deux barres. La ligne garde sa hauteur : empilées,
+     * les barres se partagent la place (24px à deux, 20px au moins).
+     */
+    .planning-resources__section--people .planning-resource-row__track {
+        --bar-height: calc(1.25rem + 0.5rem / var(--tracks, 1));
+        --bar-pitch: calc(var(--bar-height) + 0.25rem);
+        --bars-top: max(0.125rem, (var(--planning-row-min-height) + 0.25rem - var(--tracks, 1) * var(--bar-pitch)) / 2);
+    }
+
+    .planning-resources__section--people .planning-resource-bar {
+        top: calc(var(--bars-top) + var(--track) * var(--bar-pitch));
+        height: var(--bar-height);
+        border-radius: 5px;
+        font-size: 0.8125rem;
+    }
+
+    .planning-resources__section--people .planning-resource-bar.continues-before {
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+    }
+
+    .planning-resources__section--people .planning-resource-bar.continues-after {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+
+    /*
+     * Opération d'une personne : couleur du type à 20 % sur blanc (opaque : ni
+     * grille ni week-end sous le texte), pleine sur le bord gauche. Texte
+     * `encre` : au moins 11 pour 1, même pour un type noir.
+     */
+    .planning-resources__section--people .planning-resource-bar:not(.planning-hr-bar) {
+        --edge-end: 0px;
+        border: 0 solid var(--couleur-type);
+        border-left-width: 4px;
+        background-color: color-mix(in srgb, var(--couleur-type) 20%, var(--color-fond));
+        color: var(--color-encre);
+        font-weight: 400;
+    }
+
+    .planning-resources__section--people .planning-resource-bar:not(.planning-hr-bar).continues-before {
+        border-left-style: dashed;
+    }
+
+    .planning-resources__section--people .planning-resource-bar:not(.planning-hr-bar).continues-after {
+        --edge-end: 2px;
+        border-right: 2px dashed var(--color-encre);
+    }
+
+    .planning-resources__section--people .planning-bar__reference {
+        font-weight: 600;
+    }
+
+    /* Période en double affectation (LE4) ; bords de la barre compris dans l'échelle. */
+    .planning-bar__overlap {
+        --unit: calc((100% + 4px + var(--edge-end)) / var(--span));
+        position: absolute;
+        bottom: 0;
+        left: calc(var(--from) * var(--unit) - 4px);
+        width: calc(var(--length) * var(--unit));
+        height: 2px;
+        background-color: var(--color-chevauchement);
+        pointer-events: none;
+        /* Contraste forcé de Windows : le trait resterait sinon invisible. */
+        forced-color-adjust: none;
+    }
+
+    /*
+     * Entrée RH (section 21, LK5) : bouton à la couleur pleine de la
+     * catégorie ; l'icône de calendrier la distingue d'une opération.
      */
     .planning-hr-bar {
-        --hachures: repeating-linear-gradient(135deg, rgb(0 0 0 / 0.55) 0 2px, rgb(255 255 255 / 0.75) 2px 4px);
-        padding: 0 0.5rem;
-        background-image: var(--hachures), var(--hachures);
-        background-position: left, right;
-        background-repeat: no-repeat;
-        background-size: min(0.375rem, 25%) 100%;
+        gap: 0.25rem;
+        padding: 0 0.1875rem;
         font-family: inherit;
-        font-size: inherit;
         text-align: left;
         cursor: pointer;
+    }
+
+    .planning-hr-bar .line-icon {
+        flex: none;
+        width: 0.75rem;
+        height: 0.75rem;
+    }
+
+    /*
+     * Poignées de la couleur du texte, visibles sur un fond clair ou foncé :
+     * au survol, ou au doigt (sans survol) sur la barre tenue ou sélectionnée.
+     */
+    .planning-hr-bar .planning-bar__handle {
+        background-color: transparent;
+    }
+
+    .planning-hr-bar:is(:hover, .is-previewing) .planning-bar__handle {
+        background-color: color-mix(in srgb, currentColor 60%, transparent);
+    }
+
+    @media (pointer: coarse) {
+        .planning-hr-bar:is(:focus, :active) .planning-bar__handle {
+            background-color: color-mix(in srgb, currentColor 60%, transparent);
+        }
     }
 
     .planning-hr-bar:hover {
