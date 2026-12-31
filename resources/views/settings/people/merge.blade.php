@@ -6,8 +6,8 @@
     @include('settings.partials.tabs')
 
     <div class="carte max-w-xl">
-        <p class="mb-2">Fiche saisie à la main : <strong class="break-words">{{ $person->fullName() }}</strong> ({{ $operations }} {{ $operations > 1 ? 'opérations' : 'opération' }}).</p>
-        <p class="mb-6 text-sm text-texte-discret">Ses opérations seront réaffectées à la personne choisie, puis cette fiche sera supprimée. Aucune opération n'est supprimée. La fusion est définitive.</p>
+        <p class="mb-2">Fiche saisie à la main : <strong class="break-words">{{ $person->fullName() }}</strong> ({{ $planned }}).</p>
+        <p class="mb-6 text-sm text-texte-discret">Ses opérations et ses entrées RH seront réaffectées à la personne choisie, puis cette fiche sera supprimée. Aucune n'est supprimée. La fusion est définitive.</p>
 
         @if ($targets->isEmpty())
             <p class="mb-6">Aucune personne active n'est liée à un compte.</p>
@@ -19,7 +19,7 @@
                 <x-form.select name="target" label="Fusionner dans la personne liée à un compte" required>
                     <option value="">Choisir une personne</option>
                     @foreach ($targets as $target)
-                        <option value="{{ $target->id }}" @selected($selected === $target->id)>{{ $target->fullName() }}, personne n° {{ $target->id }} ({{ $target->operations_count }} {{ $target->operations_count > 1 ? 'opérations' : 'opération' }})</option>
+                        <option value="{{ $target->id }}" @selected($selected === $target->id)>{{ $target->fullName() }}, personne n° {{ $target->id }} ({{ App\Support\PlanningCount::label($target->operations_count, 0) }})</option>
                     @endforeach
                 </x-form.select>
 

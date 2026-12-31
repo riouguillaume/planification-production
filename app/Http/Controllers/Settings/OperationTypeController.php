@@ -38,7 +38,7 @@ class OperationTypeController extends Controller
 
     public function store(OperationTypeRequest $request, CreateOperationType $create): RedirectResponse
     {
-        $create($request->operationTypeData(), $request->user());
+        $create($request->colorLabelData(), $request->user());
 
         return redirect()->route('settings.operation-types.index')->with('status', "Type d'opération créé.");
     }
@@ -53,7 +53,7 @@ class OperationTypeController extends Controller
 
     public function update(OperationTypeRequest $request, OperationType $operationType, UpdateOperationType $update): RedirectResponse
     {
-        $update($operationType, $request->operationTypeData(), $request->user());
+        $update($operationType, $request->colorLabelData(), $request->user());
 
         return redirect()->route('settings.operation-types.index')->with('status', "Type d'opération modifié.");
     }

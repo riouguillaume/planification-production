@@ -22,10 +22,15 @@
                         <li>L'historique de ses actions est conservé sous « {{ App\Actions\Accounts\AnonymizeAccount::FIRST_NAME }} {{ App\Actions\Accounts\AnonymizeAccount::LAST_NAME }} ».</li>
                     </ul>
                 @endif
-                @if ($operations)
-                    <p class="mt-2">Planning : {{ $operations === 1 ? 'son opération est conservée' : "ses {$operations} opérations sont conservées" }}, mais son nom n'y apparaîtra plus, y compris pour les opérations à venir.</p>
+                @if ($operations || $hrEntries)
+                    @if ($operations)
+                        <p class="mt-2">Planning : {{ $operations === 1 ? 'son opération est conservée' : "ses {$operations} opérations sont conservées" }}, mais son nom n'y apparaîtra plus, y compris pour les opérations à venir.</p>
+                    @endif
+                    @if ($hrEntries)
+                        <p class="mt-2">Entrées RH : {{ $hrEntries === 1 ? 'son entrée est conservée' : "ses {$hrEntries} entrées sont conservées" }}, sans son nom.</p>
+                    @endif
                 @elseif ($operations === 0)
-                    <p class="mt-2">Planning : sa fiche de ressource humaine, sans opération, sera supprimée.</p>
+                    <p class="mt-2">Planning : sa fiche de ressource humaine, sans opération ni entrée RH, sera supprimée.</p>
                 @endif
             </x-alerte>
 

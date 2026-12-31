@@ -1,5 +1,5 @@
 /*
- * Couleur d'un type d'opération (formulaire du paramétrage, ADR 0016) :
+ * Couleur d'un type d'opération ou d'une catégorie RH (formulaire du paramétrage, ADR 0016) :
  * sélecteur du navigateur et champ hexadécimal synchronisés, aperçu en volume
  * et dans le planning. Sans JavaScript, les teintes et le champ hexadécimal
  * suffisent ; le sélecteur et l'aperçu restent alors masqués.
@@ -30,7 +30,7 @@ function initTypeEditor(form) {
 
         part('preview').hidden = color === null;
         part('empty').hidden = color !== null;
-        part('sample').textContent = name.value.trim() || 'Nom du type';
+        part('sample').textContent = name.value.trim() || panel.dataset.sample;
 
         if (color === null) {
             panel.style.removeProperty('--couleur-type');

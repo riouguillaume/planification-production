@@ -231,3 +231,28 @@ describe('api.js — actions sur les opérations (lot D, § 3)', () => {
         expect(invalid.errors).toEqual({ end: 'La fin doit être après le début.' });
     });
 });
+
+describe('api.js — entrées RH (section 21)', () => {
+    const ENTRIES = '/planning/hr-entries';
+    const entry = { id: 9, person_id: 3, hr_category_id: 1, start: 10, end: 12, version: 4 };
+
+    it('crée, modifie sans la personne et supprime, avec la version', async () => {
+        client.post.mockResolvedValue({ data: { hr_entry: entry } });
+        expect(await api.createHrEntry(ENTRIES, { personId: 3, categoryId: 1, start: 10, end: 12 })).toEqual(entry);
+        expect(client.post).toHaveBeenLastCalledWith(ENTRIES, { person_id: 3, hr_category_id: 1, start: 10, end: 12 });
+
+        client.put.mockResolvedValue({ data: { hr_entry: entry } });
+        await api.updateHrEntry(ENTRIES, entry, { personId: 3, categoryId: 2, start: 10, end: 14 });
+        expect(client.put).toHaveBeenLastCalledWith(`${ENTRIES}/9`, { hr_category_id: 2, start: 10, end: 14, version: 4 });
+
+        client.delete.mockResolvedValue({ data: { deleted: true } });
+        await api.deleteHrEntry(ENTRIES, entry);
+        expect(client.delete).toHaveBeenLastCalledWith(`${ENTRIES}/9`, { data: { version: 4 } });
+    });
+
+    it('409 stale : entrée à jour', async () => {
+        client.put.mockRejectedValue(reject(409, { message: 'Modifiée.', code: 'stale', hr_entry: { ...entry, version: 5 } }));
+        const error = await caught(api.updateHrEntry(ENTRIES, entry, { categoryId: 1, start: 10, end: 12 }));
+        expect([error.kind, error.hrEntry.version]).toEqual(['conflict', 5]);
+    });
+});

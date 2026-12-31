@@ -1,6 +1,6 @@
 # Déploiement
 
-**Statut : mode d'emploi rédigé le 2026-12-22, jamais exécuté : `HOSTING_OVH.md`, section « Déploiement en production »** (préparation, dépôt, migrations, recette, sauvegardes, retour arrière). Ce fichier garde les règles et la liste de contrôle issue de l'audit de sécurité du 2026-12-21.
+**Statut : première mise en production le 2026-12-23 (historique : `PROJECT_STATUS.md`, « Mise en production ») ; méthode suivie et contrôles non consignés. Mode d'emploi rédigé le 2026-12-22 : `HOSTING_OVH.md`, section « Déploiement en production »** (préparation, dépôt, migrations, recette, sauvegardes, retour arrière). Ce fichier garde les règles et la liste de contrôle issue de l'audit de sécurité du 2026-12-21.
 
 ## Règles
 

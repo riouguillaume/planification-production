@@ -193,7 +193,7 @@ Purge à 12 mois (C8, critère 21) : tâche planifiée qui supprime **par lots**
 
 ## Planification — lot A
 
-**Statut : migré le 2026-12-21** (sous-lots A.1 et A.2, branche `feat/planification-parametrage`) sur `planification_dev` ; schéma conforme à la proposition ci-dessous. Production : non déployé. Source fonctionnelle : `specifications/002-planification.md` (lot A validé : A1-A9, QA1-QA17, critères A-1 à A-27). Conception : `specifications/002-lot-a-conception.md`.
+**Statut : migré le 2026-12-21** (sous-lots A.1 et A.2, branche `feat/planification-parametrage`) sur `planification_dev` ; schéma conforme à la proposition ci-dessous. Production : code déployé depuis le 2026-12-23 (`PROJECT_STATUS.md`). Source fonctionnelle : `specifications/002-planification.md` (lot A validé : A1-A9, QA1-QA17, critères A-1 à A-27). Conception : `specifications/002-lot-a-conception.md`.
 
 Vue d'ensemble (relations futures en pointillé, lots D et E) :
 
@@ -282,7 +282,7 @@ Créations de tables uniquement : aucune opération destructive sur des données
 
 ## Planification — lot C
 
-**Statut : migrations écrites et commitées le 2026-12-21** (sous-lot C.1, `d1b598d`), dans `main` depuis le 2026-12-21. Production : non déployé. Source fonctionnelle : `specifications/002-planification.md` (sections 11 à 13 : LC1 à LC15, QC1 à QC43, critères C-1 à C-59). Conception : `specifications/002-lot-c-conception.md`, § 2.
+**Statut : migrations écrites et commitées le 2026-12-21** (sous-lot C.1, `d1b598d`), dans `main` depuis le 2026-12-21. Production : code déployé depuis le 2026-12-23 (`PROJECT_STATUS.md`). Source fonctionnelle : `specifications/002-planification.md` (sections 11 à 13 : LC1 à LC15, QC1 à QC43, critères C-1 à C-59). Conception : `specifications/002-lot-c-conception.md`, § 2.
 
 Vue d'ensemble :
 
@@ -386,6 +386,19 @@ Lot D : aucune table ni migration (la table `operations` du lot C suffit). Lot E
 - **Affectation contre suppression d'une ressource** : `UpdateOperation` verrouille les ressources demandées en partage ; `DeletePerson` et `DeleteMachine` verrouillent la ressource, puis comptent ses opérations. Non testé avec deux processus réels (DT-004).
 - **Lecture** : identifiants d'affectation lus directement dans les tables pivots, sans modèle Eloquent (mesure E-11, `TESTING.md`).
 
+## Catégories et entrées RH
+
+Section 21 de `002-planification.md`, ADR 0018. Migration `2026_12_30_100000_create_hr_tables`, additive ; retour arrière : suppression des deux tables, donc des entrées saisies.
+
+| Table | Colonnes | Contraintes |
+|---|---|---|
+| `hr_categories` (`HrCategory`) | `name` (50), `color` (7), `archived_at`, horodatage | `UNIQUE (name)` ; `hr_categories_color_check` (comme `operation_types`) |
+| `hr_entries` (`HrEntry`) | `person_id`, `hr_category_id`, `start_half_day`, `end_half_day` (index entiers, fin exclusive), `version`, horodatage | FK `person_id` et `hr_category_id` **ON DELETE RESTRICT** ; fin après le début et `version >= 1` (CHECK) ; index (`person_id`, `start_half_day`) et (`start_half_day`, `end_half_day`) |
+
+- **Chevauchement interdit (LK4)** : MySQL n'a pas de contrainte d'exclusion ; `HrEntryGuard` verrouille la personne (`FOR UPDATE`), ce qui met en file les écritures de ses entrées, puis cherche un chevauchement en lecture courante. Ordre des verrous : personne, entrée, catégorie. Vérifié le 2026-12-30 avec deux processus réels : 60 créations simultanées du même créneau, 60 entrées, aucun interblocage.
+- **Fusion de personnes** : seule voie qui peut réunir deux entrées qui se chevauchent ; elles sont conservées.
+- **Volumétrie** : quelques milliers de lignes par an au plus, moins de 1 Mo.
+
 ## Données personnelles (RGPD)
 
 | Table | Colonnes concernées | Conservation |
@@ -395,6 +408,7 @@ Lot D : aucune table ni migration (la table `operations` du lot C suffit). Lot E
 | `people` (lot A) | `last_name`, `first_name` de salariés, avec ou sans compte ; `user_id` (lien vers le compte) | Personne liée : nom anonymisé avec le compte, 12 mois après sa désactivation (ADR 0014). Sinon, jusqu'à la suppression réelle (QA15), elle-même impossible tant que la personne est affectée (G3). Base légale et inscription au registre des traitements : à confirmer par l'utilisateur (QA15) |
 | `operations` (commentaire, LG1) | `comment` : texte libre, qui peut contenir un nom. Jamais recopié dans `audit_logs` (LG3) | Jusqu'au retrait du commentaire ou à la suppression de l'opération |
 | `operation_person` (lot E) | Salarié relié à une opération datée | Jusqu'au retrait de l'affectation ou à la suppression de l'opération |
+| `hr_entries` | Salarié relié à une catégorie (congé, absence…) et à une période : peut révéler l'état de santé selon le nom de la catégorie (LK9) | Jusqu'à la suppression de l'entrée ; **aucune purge automatique, durée à fixer** (`SECURITY.md`) |
 | `manufacturing_orders` (lot C ; client et délai, 003) | `customer` : nom du client ; `number`, `description` : texte libre, qui peut contenir un nom de client ou de personne. Recopiés dans `audit_logs.metadata` (libellé, anciennes et nouvelles valeurs) | Table : jusqu'à suppression de l'OF. Journal : 12 mois (constat I6 du contrôle de sécurité, à décider, `SECURITY.md`) |
 | `sessions` | `user_id`, `ip_address`, `user_agent`, `payload` (dont `last_user_activity_at`, lot C) | Jusqu'à expiration : suppression par le ramasse-miettes de Laravel après la durée d'inactivité ; recréée par le cookie « Rester connecté » au plus 30 jours |
 | `account_activation_tokens`, `password_reset_tokens` | `email` | Jusqu'à usage, nouvel envoi ou purge des jetons expirés (`auth:clear-resets`) |

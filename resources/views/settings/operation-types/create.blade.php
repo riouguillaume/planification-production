@@ -5,5 +5,5 @@
 @section('content')
     @include('settings.partials.tabs')
 
-    @include('settings.operation-types.partials.editor', ['operationType' => null])
+    @include('settings.operation-types.form', ['operationType' => null])
 @endsection

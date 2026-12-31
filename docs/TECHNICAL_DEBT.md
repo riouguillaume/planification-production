@@ -23,7 +23,7 @@
 
 ### DT-004 — Concurrence non testée automatiquement
 - Créée le : 2026-12-21
-- Description : la règle des deux super administrateurs (désactivation, rétrogradation, réinitialisation du TOTP) repose sur `lockForUpdate` ; non testable en PHPUnit mono-processus.
+- Description : la règle des deux super administrateurs (désactivation, rétrogradation, réinitialisation du TOTP) repose sur `lockForUpdate` ; non testable en PHPUnit mono-processus. Même limite pour l'interdiction de chevauchement des entrées RH (`HrEntryGuard`, HR-5) : l'ordre des requêtes est testé, la simultanéité a été essayée une fois à la main (2026-12-30, `DATABASE.md`).
 - Raison du compromis : vérification par revue de code.
 - Risque si non traitée : régression silencieuse si le verrou est retiré.
 - Piste de résolution : test d'intégration à deux processus, ou vérification systématique en revue.
@@ -108,6 +108,13 @@
 - Raison du compromis : même comportement que les autres fenêtres de la frise (lots C et D) ; à traiter pour toutes à la fois.
 - Risque si non traitée : perte de repère au clavier ou au lecteur d'écran.
 - Piste de résolution : dans `ModalDialog`, après un refus, focus sur le premier champ en erreur ou sur l'alerte.
+
+### DT-016 — Actions des catégories RH proches de celles des types d'opérations
+- Créée le : 2026-12-30
+- Description : les quatre actions `*HrCategory`, `UniqueHrCategoryName` et les deux contrôleurs suivent de près leurs équivalents des types d'opérations. Modèle, formulaire, validation des champs et vues sont déjà communs.
+- Raison du compromis : deux cas seulement, dont les règles peuvent diverger ; une abstraction masquerait plus qu'elle ne simplifie.
+- Risque si non traitée : une correction appliquée d'un seul côté.
+- Piste de résolution : mettre en commun si un troisième élément du même genre apparaît.
 
 ## Format
 

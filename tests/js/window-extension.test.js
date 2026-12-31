@@ -32,6 +32,12 @@ describe('mergeWindows', () => {
         expect(after.operation_types).toEqual([{ id: 1 }, { id: 2 }]);
         expect(after.manufacturing_orders).toEqual([{ id: 10 }]);
 
+        // Entrées RH (section 21) : comme les opérations.
+        const withEntries = mergeWindows(windowOf(14, 28, [], { hr_entries: [{ id: 1, version: 1 }], hr_categories: [{ id: 1 }] }),
+            windowOf(28, 42, [], { hr_entries: [{ id: 1, version: 2 }, { id: 2 }], hr_categories: [{ id: 2 }] }));
+        expect(withEntries.hr_entries).toEqual([{ id: 1, version: 1 }, { id: 2 }]);
+        expect(withEntries.hr_categories).toEqual([{ id: 1 }, { id: 2 }]);
+
         expect(mergeWindows(after, windowOf(0, 14)).window).toEqual({ start: 0, end: 42, today: 3 });
     });
 

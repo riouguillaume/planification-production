@@ -7,6 +7,7 @@ use App\Exceptions\LinkedPersonProtected;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\MergePersonRequest;
 use App\Models\Person;
+use App\Support\PlanningCount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -24,6 +25,7 @@ class PersonMergeController extends Controller
         }
 
         $targets = Person::query()->with('user')->whereNotNull('user_id')
+            // Sans les entrées RH : un comparatif d'absences n'aide pas à choisir (LK9).
             ->withCount('operations')
             ->orderBy('last_name')->orderBy('first_name')->orderBy('id')
             ->get()
@@ -35,7 +37,7 @@ class PersonMergeController extends Controller
 
         return view('settings.people.merge', [
             'person' => $person,
-            'operations' => $person->operations()->count(),
+            'planned' => PlanningCount::label($person->operations()->count(), $person->hrEntries()->count()),
             'targets' => $targets,
             // Homonyme présélectionné s'il est seul ; sinon, choix à faire.
             'selected' => is_string($old) ? (int) $old : ($homonyms->count() === 1 ? $homonyms->first() : null),
@@ -46,10 +48,12 @@ class PersonMergeController extends Controller
     {
         $moved = $merge($person, $request->targetId(), $request->user());
 
-        return redirect()->route('settings.people.index')->with('status', match ($moved) {
-            0 => 'Fiches fusionnées. Aucune opération à réaffecter.',
-            1 => 'Fiches fusionnées. 1 opération réaffectée.',
-            default => "Fiches fusionnées. {$moved} opérations réaffectées.",
-        });
+        return redirect()->route('settings.people.index')->with('status', array_sum($moved) === 0
+            ? 'Fiches fusionnées. Aucune opération à réaffecter.'
+            : sprintf(
+                'Fiches fusionnées. %s %s.',
+                PlanningCount::label($moved['operations'], $moved['hr_entries']),
+                PlanningCount::agree($moved['operations'], $moved['hr_entries'], 'réaffectée'),
+            ));
     }
 }

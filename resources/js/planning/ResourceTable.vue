@@ -8,15 +8,16 @@
  *
  * Deux onglets, « Ressources humaines » (actif par défaut) et « Machines » :
  * un seul est dessiné à la fois, une ligne par ressource, y compris sans
- * opération ; une personne inactive (ADR 0014) seulement si elle en a une sur
- * la période, avec la mention « inactive ». Les lignes (regroupement,
+ * opération ; une personne inactive (ADR 0014) seulement si elle a une opération
+ * ou une entrée RH sur la période, avec la mention « inactive ». Les lignes (regroupement,
  * empilement, double affectation) sont calculées par PlanningApp avec resources.js, sur les opérations chargées
  * qui passent le filtre des OF terminés ; la recherche n'a pas d'effet ici.
  * Les repères de double affectation de la frise couvrent les deux
  * catégories, quel que soit l'onglet affiché.
  *
- * Consultation seule (E-5) : hors des onglets, aucune action ni élément
- * focalisable. Clavier (modèle ARIA des onglets) : une seule tabulation,
+ * Consultation seule pour les opérations (E-5). Les entrées RH (section 21,
+ * LK3) s'ajoutent par « + Entrée RH », à droite des onglets, ou par un clic sur une case vide d'une
+ * personne active, et s'ouvrent depuis leur barre. Clavier (modèle ARIA des onglets) : une seule tabulation,
  * flèches gauche et droite, Origine et Fin changent d'onglet.
  */
 import { computed, nextTick, ref, useId } from 'vue';
@@ -33,7 +34,12 @@ const props = defineProps({
     windowStart: { type: Number, required: true },
     windowEnd: { type: Number, required: true },
     previewFor: { type: Function, default: () => null },
+    hrCategoriesById: { type: Map, default: () => new Map() },
+    hrEditable: { type: Boolean, default: false },
 });
+
+// hr-add : { personId, start }, nuls depuis le bouton.
+const emit = defineEmits(['hr-add', 'hr-open']);
 
 const TABS = [
     { key: 'people', icon: 'people', title: 'Ressources humaines', empty: 'Aucune personne dans le paramétrage.' },
@@ -87,28 +93,38 @@ function onKeydown(event) {
         </div>
 
         <div class="planning-resources__heading">
-            <div
-                ref="tabList"
-                class="planning-resources__tabs"
-                role="tablist"
-                aria-label="Tableau des ressources"
-                @keydown="onKeydown"
-            >
-                <button
-                    v-for="tab in TABS"
-                    :id="`${id}-tab-${tab.key}`"
-                    :key="tab.key"
-                    type="button"
-                    role="tab"
-                    class="planning-resources__tab"
-                    :data-resource-tab="tab.key"
-                    :aria-selected="tab.key === activeKey ? 'true' : 'false'"
-                    :aria-controls="`${id}-panel`"
-                    :tabindex="tab.key === activeKey ? 0 : -1"
-                    @click="activeKey = tab.key"
+            <div class="planning-resources__lead">
+                <div
+                    ref="tabList"
+                    class="planning-resources__tabs"
+                    role="tablist"
+                    aria-label="Tableau des ressources"
+                    @keydown="onKeydown"
                 >
-                    <LineIcon :name="tab.icon" />
-                    {{ tab.title }}
+                    <button
+                        v-for="tab in TABS"
+                        :id="`${id}-tab-${tab.key}`"
+                        :key="tab.key"
+                        type="button"
+                        role="tab"
+                        class="planning-resources__tab"
+                        :data-resource-tab="tab.key"
+                        :aria-selected="tab.key === activeKey ? 'true' : 'false'"
+                        :aria-controls="`${id}-panel`"
+                        :tabindex="tab.key === activeKey ? 0 : -1"
+                        @click="activeKey = tab.key"
+                    >
+                        <LineIcon :name="tab.icon" />
+                        {{ tab.title }}
+                    </button>
+                </div>
+                <button
+                    v-if="hrEditable && activeKey === 'people'"
+                    type="button"
+                    class="planning-resources__add"
+                    @click="emit('hr-add', { personId: null, start: null })"
+                >
+                    + Entrée RH
                 </button>
             </div>
         </div>
@@ -131,6 +147,10 @@ function onKeydown(event) {
                     :window-start="windowStart"
                     :window-end="windowEnd"
                     :preview-for="previewFor"
+                    :hr-categories-by-id="hrCategoriesById"
+                    :can-add-hr="hrEditable && activeKey === 'people' && !isInactive(row.resource)"
+                    @hr-add="(start) => emit('hr-add', { personId: row.resource.id, start })"
+                    @hr-open="(entry, element) => emit('hr-open', entry, element)"
                 />
             </ul>
             <p v-else class="planning-resources__empty">{{ active.empty }}</p>

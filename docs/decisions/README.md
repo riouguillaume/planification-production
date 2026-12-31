@@ -23,3 +23,4 @@ Une décision n'est jamais modifiée après acceptation : si elle change, un nou
 | 0015 | Suppression d'un compte : suppression réelle ou anonymisation immédiate | Acceptée |
 | 0016 | Couleur d'un type d'opération : code hexadécimal, texte calculé | Acceptée |
 | 0017 | Export PDF composé sur le serveur avec dompdf | Acceptée |
+| 0018 | Entrées de planning RH : tables dédiées, hors des opérations | Acceptée |

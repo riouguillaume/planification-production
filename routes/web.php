@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\AccountActionRefused;
+use App\Exceptions\HrEntryMissing;
 use App\Exceptions\ManufacturingOrderMissing;
 use App\Exceptions\OperationMissing;
 use App\Exceptions\SettingsItemMissing;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Auth\AccountActivationController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\InstallationController;
+use App\Http\Controllers\Planning\HrEntryController;
 use App\Http\Controllers\Planning\ManufacturingOrderCompletionController;
 use App\Http\Controllers\Planning\ManufacturingOrderController;
 use App\Http\Controllers\Planning\ManufacturingOrderImportController;
@@ -27,6 +29,8 @@ use App\Http\Controllers\Planning\OperationController;
 use App\Http\Controllers\Planning\PeopleScheduleController;
 use App\Http\Controllers\Planning\PlanningController;
 use App\Http\Controllers\Planning\PlanningWindowController;
+use App\Http\Controllers\Settings\HrCategoryController;
+use App\Http\Controllers\Settings\HrCategoryRestorationController;
 use App\Http\Controllers\Settings\MachineController;
 use App\Http\Controllers\Settings\OperationTypeController;
 use App\Http\Controllers\Settings\OperationTypeRestorationController;
@@ -174,6 +178,21 @@ Route::middleware('auth')->group(function () {
                 ->missing($missingOperation)
                 ->name('operations.destroy');
         });
+
+        // Entrées RH, sans OF (section 21 ; ADR 0018), en JSON. 60 écritures
+        // par minute et par utilisateur (limiteur « planning-hr-writes »).
+        Route::middleware('throttle:planning-hr-writes')->group(function () {
+            $missingHrEntry = fn () => HrEntryMissing::response();
+
+            Route::post('/hr-entries', [HrEntryController::class, 'store'])
+                ->name('hr-entries.store');
+            Route::put('/hr-entries/{hr_entry}', [HrEntryController::class, 'update'])
+                ->missing($missingHrEntry)
+                ->name('hr-entries.update');
+            Route::delete('/hr-entries/{hr_entry}', [HrEntryController::class, 'destroy'])
+                ->missing($missingHrEntry)
+                ->name('hr-entries.destroy');
+        });
     });
 
     // Paramétrage de la planification (spécification 002, lot A) : tous les
@@ -191,6 +210,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/operation-types/{operation_type}/restoration', [OperationTypeRestorationController::class, 'store'])
             ->missing($missingOperationType)
             ->name('operation-types.restore');
+
+        $missingHrCategory = fn (Request $request) => SettingsItemMissing::missingResponse($request, 'settings.hr-categories.index');
+
+        Route::resource('hr-categories', HrCategoryController::class)
+            ->except('show')
+            ->missing($missingHrCategory);
+        Route::post('/hr-categories/{hr_category}/restoration', [HrCategoryRestorationController::class, 'store'])
+            ->missing($missingHrCategory)
+            ->name('hr-categories.restore');
 
         $missingPerson = fn (Request $request) => SettingsItemMissing::missingResponse($request, 'settings.people.index');
 

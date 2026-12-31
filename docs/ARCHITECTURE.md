@@ -164,7 +164,11 @@ Ajouts des lots D et E (dans `main` depuis le 2026-12-22) :
 | `OperationPalette.vue`, `GestureTip.vue`, `PlanningToast.vue` | Palette des types, info-bulle d'un geste, notifications |
 | `OperationDialog.vue`, `AddOperationDialog.vue`, `AssignmentList.vue` | Fenêtre « Opération », ajout au clavier, affectation (étiquettes et combobox) |
 | `ResourceTable.vue`, `ResourceRow.vue`, `ResourceBar.vue`, `DoubleAssignmentMark.vue` | Tableau des ressources en consultation, repère de double affectation |
+| `useHrEntries.js`, `HrEntryBar.vue`, `HrEntryDialog.vue` | Entrées RH (section 21) : fenêtres et données locales, barre d'une entrée, saisie |
+| `PeriodFields.vue` | Saisie d'une période, commune aux fenêtres « Opération » et « Entrée RH » |
 
 Côté serveur : `App\Actions\Planning\{Create,Update,Delete}Operation`, `OperationController`, exceptions `OperationMissing`, `OperationStale` et `SettingsResourceAssigned`. Contrats : `specifications/002-lots-d-e-conception.md`.
+
+**Entrées RH** (ADR 0018) : `POST /planning/hr-entries`, `PUT` et `DELETE /planning/hr-entries/{id}` (`planning.hr-entries.*`, limiteur `planning-hr-writes`, 60/min) ; `App\Actions\Planning\{Create,Update,Delete}HrEntry`, contrôles sous verrou dans `HrEntryGuard`, exceptions `HrEntryMissing` (404) et `HrEntryStale` (409). La fenêtre de la frise renvoie en plus `hr_entries` et `hr_categories`. Paramétrage : `settings.hr-categories.*`, vues `settings/color-labels/` et `ColorLabelRequest` communes avec les types d'opérations.
 
 Styles : `resources/css/planning.css` (grille, pistes, positions par variables CSS). Menu principal : `resources/views/layouts/partials/navigation.blade.php` et `resources/js/navigation.js` (`DESIGN_SYSTEM.md`, « Menu principal »).

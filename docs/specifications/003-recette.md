@@ -168,6 +168,19 @@ Ne confirmer « Rétablir le tri par numéro » que si l'ordre manuel actuel peu
 | B5-4 | Vider le champ, « Enregistrer » | Le coin disparaît | CO-1 | |
 | B5-5 | Administration > Journal, « Opération modifiée » | « Commentaire : modifié », sans le texte | CO-5 | |
 
+### B6. Catégories et entrées RH
+
+| # | Action | Résultat attendu | Critères | OK / KO |
+|---|---|---|---|---|
+| B6-1 | « Paramétrage », « Catégories RH » : créer « Absence » et « Formation », de couleurs différentes | Rappel sur les libellés neutres ; catégories dans la liste | HR-1, HR-11 | |
+| B6-2 | Ouvrir la frise, onglet « Ressources humaines », puis « Machines » | « + Entrée RH » sur la ligne des onglets, sans les catégories ; absent dans « Machines » | HR-12 | |
+| B6-3 | Cliquer sur une case vide d'une personne, choisir « Absence », « Ajouter » | Personne et demi-journée préremplies ; barre hachurée à la couleur de la catégorie | HR-3 | |
+| B6-4 | « + Entrée RH » : même personne, même jour | Refus sous la date de début, saisie conservée | HR-5 | |
+| B6-5 | Affecter la personne à une opération du même jour, puis cocher « OF terminés » | Barres l'une sous l'autre, sans « ! » ; l'entrée RH reste affichée | HR-7 | |
+| B6-6 | Cliquer sur l'entrée : changer la fin, enregistrer ; la rouvrir, « Supprimer… » | Barre allongée, puis supprimée après confirmation ; personne non modifiable | HR-3 | |
+| B6-7 | Vue « Semaine », « Exporter PDF », avec une entrée RH | Entrée en pointillé, catégorie dans la légende | HR-8 | |
+| B6-8 | Administration > Journal | « Entrée RH créée » : période seulement, ni personne ni catégorie | HR-10 | |
+
 ## C. « Sécurité du compte »
 
 À faire en dernier : ces étapes changent le mot de passe, remplacent les codes de secours et annulent « Rester connecté ». Garder le téléphone de l'application d'authentification à portée. Page : menu du compte, en haut à droite.

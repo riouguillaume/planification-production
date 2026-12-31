@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -124,5 +125,24 @@ class Person extends Model
     public function operations(): BelongsToMany
     {
         return $this->belongsToMany(Operation::class);
+    }
+
+    /**
+     * Entrées de planning RH de la personne (section 21, LK2).
+     *
+     * @return HasMany<HrEntry, $this>
+     */
+    public function hrEntries(): HasMany
+    {
+        return $this->hasMany(HrEntry::class);
+    }
+
+    /**
+     * Figure au planning, par une opération ou par une entrée RH : la fiche
+     * est alors conservée (LE5, LR11, LK7).
+     */
+    public function isPlanned(): bool
+    {
+        return $this->operations()->exists() || $this->hrEntries()->exists();
     }
 }

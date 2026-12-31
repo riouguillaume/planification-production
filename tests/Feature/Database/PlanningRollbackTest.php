@@ -25,6 +25,8 @@ class PlanningRollbackTest extends TestCase
 
     private const LINK_MIGRATION = '2026_12_23_100000_add_user_id_to_people_table';
 
+    private const HR_MIGRATION = '2026_12_30_100000_create_hr_tables';
+
     public function test_migrations_can_be_rolled_back_and_replayed(): void
     {
         $this->assertSame('planification_test', config('database.connections.mysql.database'));
@@ -36,6 +38,14 @@ class PlanningRollbackTest extends TestCase
             $this->assertTrue(Schema::hasColumns('operations', ['id', 'manufacturing_order_id', 'operation_type_id', 'start_half_day', 'end_half_day', 'comment', 'version', 'created_at', 'updated_at']));
             $this->assertTrue(Schema::hasColumns('operation_person', ['operation_id', 'person_id']));
             $this->assertTrue(Schema::hasColumns('machine_operation', ['machine_id', 'operation_id']));
+
+            // Entrées RH (ADR 0018) : seules leurs deux tables disparaissent.
+            $this->assertTrue(Schema::hasColumns('hr_categories', ['id', 'name', 'color', 'archived_at', 'created_at', 'updated_at']));
+            $this->assertTrue(Schema::hasColumns('hr_entries', ['id', 'person_id', 'hr_category_id', 'start_half_day', 'end_half_day', 'version', 'created_at', 'updated_at']));
+            $this->rollBackThrough(self::HR_MIGRATION);
+            $this->assertFalse(Schema::hasTable('hr_entries'));
+            $this->assertFalse(Schema::hasTable('hr_categories'));
+            $this->assertTrue(Schema::hasColumn('people', 'user_id'));
 
             // Lien vers le compte (ADR 0014) : seule sa colonne disparaît.
             $this->assertTrue(Schema::hasColumn('people', 'user_id'));
@@ -69,6 +79,7 @@ class PlanningRollbackTest extends TestCase
             $this->assertTrue(Schema::hasTable('operations'));
             $this->assertTrue(Schema::hasTable('operation_person'));
             $this->assertTrue(Schema::hasTable('machine_operation'));
+            $this->assertTrue(Schema::hasTable('hr_entries'));
         } finally {
             Artisan::call('migrate');
         }

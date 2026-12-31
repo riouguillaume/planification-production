@@ -3,6 +3,7 @@
 - Statut : **validée par lots**. Exigences des sections 2 et 3 acquises ; lots A et C validés (sections 8 à 13) ; lots D et E rédigés le 2026-12-21 (session 007, sections 14 et 15) sur consigne de l'utilisateur, **choix par défaut à valider en fin de lot** ; lot F à instruire ; la question 1 de la section 4 bis (écran d'atelier) reste ouverte, renvoyée à une spécification 004. Mise à jour : 2026-12-21, session 006.
 - Révision du 2026-12-22 (demande de l'utilisateur) : la date de livraison, retirée par E1, est **réintroduite**, un champ client est ajouté et les OF peuvent être importés d'un export Altior ; E1, E2 et G5 révisées ci-dessous. Détail : `003-import-altior.md`.
 - Révision du 2026-12-23 (demande de l'utilisateur) : les ressources humaines sont **liées aux comptes** ; E14 bis révisée, détail en section 19 et ADR 0014. Après recette : prévention et fusion des doublons (LR8 révisée, LR9, LR10) ; suppression d'un compte (LR11).
+- Révision du 2026-12-30 (demande de l'utilisateur) : **catégories et entrées RH** sans OF (congés, absence, formation), section 21 et ADR 0018 ; G2, E-5 et LP5 révisés.
 - Mise à jour du 2026-12-21 (session 005) : P8 acceptée, questions 2 et 3 de la section 4 bis tranchées, découpage en lots et décisions consignés en section 8.
 - Statut du **lot A (paramétrage)** : **validé** par l'utilisateur le 2026-12-21 (session 005) — décisions (section 8), cas particuliers (section 9, réponses en section 9 bis) et critères A-1 à A-27 (section 10, adaptés). Gestion des OF rattachée au lot C (accepté).
 - Statut du **lot C (frise en consultation, gestion des OF, recherche)** : **validé** par l'utilisateur le 2026-12-21 (session 006) — décisions LC1 à LC13 (section 11), cas particuliers QC1 à QC43 (section 12, réponses en section 12 bis) et critères C-1 à C-51 (section 13) ; ajouts du 2026-12-21 après la première présentation de la frise : LC14 et critères C-52 à C-58 (choix par défaut à valider en fin de lot), puis LC15 (page d'arrivée : la frise) et critère C-59 ; critères C-1 à C-59. Aucune question du lot C ne reste ouverte.
@@ -22,6 +23,7 @@ Planifier des ordres de fabrication (OF) sur une frise, en y plaçant des opéra
 | Type d'opération | Catégorie d'opération gérée dans le paramétrage (exemples de la maquette : usinage, montage, pliage). |
 | Opération | Occurrence d'un type d'opération, placée sur un OF, avec un début et une durée. |
 | Ressource humaine | Personne pouvant être affectée à une opération. Décrite par un nom et un prénom. Liée à un compte, ou saisie à la main (E14 bis révisée). |
+| Entrée RH | Période sans OF posée sur une personne, dans une catégorie RH (congés, absence, formation ; section 21). |
 | Machine | Équipement pouvant être affecté à une opération. Décrit par un nom et un descriptif libre facultatif. |
 | Demi-journée | Plus petite unité de temps de la planification. |
 
@@ -147,7 +149,7 @@ Source de toutes les décisions de cette section : réponses de l'utilisateur du
 | # | Décision |
 |---|---|
 | G1 | Les trois rôles (super administrateur, administrateur, utilisateur) modifient le planning et le paramétrage (confirme E17). |
-| G2 | P8 acceptée : le tableau des ressources est en consultation seule. |
+| G2 | P8 acceptée : le tableau des ressources est en consultation seule. **Révisée le 2026-12-30** : consultation seule pour les opérations ; les entrées RH s'y créent et s'y modifient (LK3). |
 | G3 | Réponse à la question 2 : règle stricte. Une ressource affectée à une opération ne se supprime pas, même si l'OF est terminé. |
 | G4 | Réponse à la question 3 pour le planning : le journal du planning est une liste simple, réservée aux administrateurs, dans le même journal que le paramétrage et les connexions. |
 | G5 | OF : la description est **facultative**. Numéro : 50 caractères au plus ; description : 255 caractères au plus. *Complétée le 2026-12-22 : client et date de livraison, voir spécification 003.* |
@@ -625,7 +627,7 @@ Même source et même consigne que la section 14.
 - **E-2** (LE1) — Le serveur refuse une personne ou une machine inexistante (422) et n'enregistre rien.
 - **E-3** (LE2) — L'enregistrement d'affectations sur une opération modifiée entre-temps est refusé ; la saisie reste affichée à côté des valeurs actuelles.
 - **E-4** (LE3) — Le tableau des ressources présente deux onglets, « Ressources humaines » (ouvert par défaut) et « Machines » ; chacun affiche une ligne par ressource, avec les barres de leurs opérations sur la période affichée, alignées sur l'échelle de la frise, et défile horizontalement avec elle sur écran étroit.
-- **E-5** (LE3, G2) — Le tableau ne permet aucune modification ; seuls ses onglets sont actionnables.
+- **E-5** (LE3, G2) *(révisé le 2026-12-30)* — Le tableau ne permet aucune modification des opérations ; seuls ses onglets et les entrées RH (LK3) sont actionnables.
 - **E-6** (LE4) — Une personne ou une machine affectée à deux opérations qui se chevauchent porte le repère de double affectation, sur sa ligne et sur les barres concernées, dans le tableau et sur la frise ; deux opérations contiguës (l'une finit quand l'autre commence) ne déclenchent pas le repère ; l'enregistrement n'est jamais bloqué.
 - **E-7** (LE5, A-22) — La suppression d'une personne ou d'une machine affectée à au moins une opération, y compris d'un OF terminé, est refusée avec un message ; sans affectation, elle réussit.
 - **E-8** (LE6) — Un changement d'affectations produit une entrée « Opération modifiée » qui le signale, nomme les machines ajoutées et retirées et ne cite aucune personne ; un enregistrement sans changement n'en produit pas.
@@ -767,7 +769,7 @@ Demande de l'utilisateur du 2026-12-29. Décision technique : ADR 0017. Aucune m
 | LP2 | **Période** : celle de la vue affichée, une journée ou une semaine du lundi au dimanche. Bouton « Exporter PDF » à droite de la palette, la barre d'outils étant pleine à 1440 px (V-6) **[défaut]**. Pas d'export en vue « Mois » : le bouton y est désactivé et l'explique **[défaut]**. |
 | LP3 | **Case** : « N° d'OF · client · intitulé », comme dans le tableau des ressources (LE3) ; l'intitulé est la description de l'OF, une opération n'ayant pas d'intitulé propre. Client ou intitulé absent : omis ; client déjà cité dans l'intitulé : non répété (LE3). Le texte n'est jamais tronqué. Couleur du type en filet et en fond clair, légende des types en fin de document **[défaut]**. |
 | LP4 | **Mise en page** : jour en A4 portrait **[défaut]**, semaine en A4 paysage ; personnes en lignes, matin et après-midi en colonnes. Une opération de plusieurs demi-journées occupe une seule case élargie ; deux opérations simultanées s'empilent ; ◀ et ▶ signalent une opération qui dépasse la période **[défaut]**. En-tête (logo, titre, période, date et heure de génération) et échelle des jours répétés sur chaque page ; pages numérotées. |
-| LP5 | **Personnes** : seules celles qui ont une affectation sur la période, y compris inactives (LR5). Aucune : le document le dit. |
+| LP5 | **Personnes** : seules celles qui ont une affectation ou une entrée RH (LK6) sur la période, y compris inactives (LR5). Aucune : le document le dit. |
 | LP6 | **OF terminés** : l'export suit la bascule de la frise (E2 bis) ; cochée, il ne contient que les OF terminés et l'indique sous le titre **[défaut]**. |
 
 ### 20.2 Critères d'acceptation
@@ -781,3 +783,37 @@ Demande de l'utilisateur du 2026-12-29. Décision technique : ADR 0017. Aucune m
 - **PDF-7** (LP6) — L'export suit la bascule « OF terminés ».
 - **PDF-8** — Le nombre de requêtes ne dépend pas du nombre de personnes ; 20 exports au plus par minute et par utilisateur.
 - **PDF-9** — L'adresse du PDF est relative et la réponse est directe, sans redirection : le téléchargement garde le schéma et l'hôte de la page.
+
+## 21. Catégories et entrées RH
+
+Demande de l'utilisateur du 2026-12-30, plan validé le même jour. Décision technique : ADR 0018. Une migration, additive. Points marqués **[défaut]** : choix à valider en recette.
+
+### 21.1 Décisions
+
+| # | Décision |
+|---|---|
+| LK1 | **Catégorie RH** : un nom (50 caractères, unique, archivées comprises) et une couleur (mêmes teintes et mêmes règles que les types d'opérations, E16 bis). Gérée dans le paramétrage, onglet « Catégories RH », par tous les rôles (A9, G1). Utilisée par une entrée, elle est archivée au lieu d'être supprimée ; elle peut être rétablie. |
+| LK2 | **Entrée RH** : une personne, une catégorie, une période. Ni OF, ni machine, ni commentaire : un texte libre appellerait un motif d'absence. |
+| LK3 | **Saisie** : fenêtre ouverte par « + Entrée RH », ou par un clic sur une case vide d'une personne, qui préremplit la personne et la date. Un clic ou Entrée sur la barre ouvre la modification et la suppression, confirmée. Les trois rôles y ont droit (**décision de l'utilisateur**, restreignable plus tard). La personne d'une entrée ne change pas : supprimer puis recréer **[défaut]**. Le bouton est sur la ligne des onglets « Ressources humaines » et « Machines », dans le premier seulement ; les catégories n'y sont pas affichées, elles se choisissent dans la fenêtre (**décision de l'utilisateur**, 2026-12-30). Pas de glisser-déposer en première version. |
+| LK4 | **Période** : demi-journées, week-ends compris, 730 au plus (G7). Deux entrées RH d'une même personne ne se chevauchent pas : la seconde est **refusée** (**décision de l'utilisateur**). Exception : une fusion de fiches (LR10) peut réunir deux entrées qui se chevauchent ; elles sont conservées et affichées, et toute nouvelle période doit être libre. |
+| LK5 | **Tableau des ressources** : l'entrée s'affiche sur la ligne de la personne, empilée avec ses opérations ; couleur pleine de la catégorie, bords hachurés, nom de la catégorie seul. La bascule « OF terminés » (E2 bis) et la recherche ne la masquent jamais. Une opération et une entrée RH simultanées sont montrées l'une sous l'autre : rien n'est bloqué et le repère de double affectation (LE4) ne porte que sur les opérations. |
+| LK6 | **PDF** (section 20) : les entrées RH y figurent, bord en pointillé, catégories dans la légende, quelle que soit la bascule « OF terminés ». Une personne qui n'a qu'une entrée RH sur la période y apparaît. |
+| LK7 | **Personne** : une personne qui a une entrée RH ne peut pas être supprimée (comme LE5). Inactive, elle ne reçoit pas de nouvelle entrée (LR4) et reste affichée tant qu'elle en a une sur la période (LR5). La fusion transfère ses entrées ; un compte dont la personne n'a que des entrées RH est anonymisé, pas supprimé (LR11). |
+| LK8 | **Journal** : création, modification et suppression d'une entrée y laissent la **période seulement**, avec la mention « catégorie modifiée », sans la nommer ; ni la personne (nom ou numéro), ni la catégorie, ni l'identifiant de l'entrée. Les catégories sont journalisées comme les types d'opérations. La fusion ne journalise pas le nombre d'entrées transférées, qui serait rattaché à une personne. |
+| LK9 | **Données personnelles** : une absence nominative peut révéler l'état de santé. Le paramétrage recommande des **libellés neutres** (« Absence » plutôt que « Maladie ») ; le nom reste libre (**décision de l'utilisateur**). Voir `docs/SECURITY.md`. |
+| LK10 | **Hors périmètre** : machines ; import Altior, inchangé (**décision de l'utilisateur**, confirmée : « CONGES / ABSENCE » n'est pas un OF) ; glisser-déposer, envisagé en seconde version : sans catégories affichées, son point de départ reste à définir ; avertissement lors de l'affectation d'une personne absente (envisagé ensuite). |
+
+### 21.2 Critères d'acceptation
+
+- **HR-1** (LK1) — Une catégorie se crée, se modifie, se supprime si elle n'a jamais servi, s'archive sinon et se rétablit ; un nom déjà pris, même par une archivée, est refusé.
+- **HR-2** (LK2, LK3) — Chacun des trois rôles crée, modifie et supprime une entrée ; un visiteur ou un compte sans double authentification est refusé.
+- **HR-3** (LK3) — Le bouton et le clic sur une case vide ouvrent la même fenêtre ; le clic préremplit la personne et la demi-journée. Tout est faisable au clavier.
+- **HR-4** (LK4) — Fin avant le début, plus de 730 demi-journées, catégorie archivée ou personne inactive : refus avec un message sous le champ.
+- **HR-5** (LK4) — Une entrée qui en chevauche une autre de la même personne est refusée, y compris si les deux sont envoyées en même temps ; deux entrées contiguës sont acceptées.
+- **HR-6** (LK3) — Une entrée modifiée ou supprimée entre-temps par un autre utilisateur n'est pas écrasée : message, saisie conservée, valeurs enregistrées affichées.
+- **HR-7** (LK5) — L'entrée est empilée avec les opérations, visible quel que soit le filtre des OF terminés, et ne déclenche jamais le repère de double affectation.
+- **HR-8** (LK6) — Le PDF contient les entrées et leurs catégories, y compris pour une personne sans opération.
+- **HR-9** (LK7) — Supprimer une personne qui a une entrée est refusé ; la fusionner transfère ses entrées ; supprimer son compte l'anonymise et conserve ses entrées.
+- **HR-10** (LK8) — Le journal ne contient ni la personne ni la catégorie d'une entrée.
+- **HR-11** (LK9) — Le rappel sur les libellés neutres figure dans la liste et dans le formulaire des catégories.
+- **HR-12** (LK3) — Dans l'onglet « Ressources humaines », « + Entrée RH » est sur la ligne des onglets et le reste pendant le défilement horizontal ; aucune catégorie n'y est affichée. Dans l'onglet « Machines », le bouton disparaît.

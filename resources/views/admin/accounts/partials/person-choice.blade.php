@@ -11,7 +11,7 @@
     @foreach ($homonyms as $person)
         <label class="mb-2 flex items-start gap-3">
             <input type="radio" name="person" value="{{ $person->id }}" class="mt-1" required @checked($choice === (string) $person->id)>
-            <span class="min-w-0 break-words">Lier le compte à <strong>{{ $person->fullName() }}</strong>, personne n° {{ $person->id }} ({{ $person->operations_count }} {{ $person->operations_count > 1 ? 'opérations conservées' : 'opération conservée' }})</span>
+            <span class="min-w-0 break-words">Lier le compte à <strong>{{ $person->fullName() }}</strong>, personne n° {{ $person->id }} ({{ App\Support\PlanningCount::label($person->operations_count, $person->hr_entries_count) }} {{ App\Support\PlanningCount::agree($person->operations_count, $person->hr_entries_count, 'conservée') }})</span>
         </label>
     @endforeach
     <label class="mb-2 flex items-start gap-3">

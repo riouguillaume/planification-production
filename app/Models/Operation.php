@@ -2,10 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\OccupiesHalfDays;
 use Database\Factories\OperationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Scope;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -37,7 +36,7 @@ use Illuminate\Support\Carbon;
 class Operation extends Model
 {
     /** @use HasFactory<OperationFactory> */
-    use HasFactory;
+    use HasFactory, OccupiesHalfDays;
 
     /**
      * Durée maximale d'une opération en demi-journées : « un an » (G7)
@@ -136,16 +135,5 @@ class Operation extends Model
     {
         return $this->assignedIds[$relation]
             ?? $this->{$relation}->map(fn (Model $model): int => (int) $model->getKey())->sort()->values()->all();
-    }
-
-    /**
-     * Opérations qui chevauchent l'intervalle [start, end[ de demi-journées.
-     *
-     * @param  Builder<Operation>  $query
-     */
-    #[Scope]
-    protected function overlapping(Builder $query, int $start, int $end): void
-    {
-        $query->where('start_half_day', '<', $end)->where('end_half_day', '>', $start);
     }
 }

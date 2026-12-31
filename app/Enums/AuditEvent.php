@@ -103,6 +103,20 @@ enum AuditEvent: string
     case OperationUpdated = 'operation.updated';
     case OperationDeleted = 'operation.deleted';
 
+    // Catégories RH (section 21, LK1, LK8) : comme les types d'opérations.
+    case HrCategoryCreated = 'hr_category.created';
+    case HrCategoryUpdated = 'hr_category.updated';
+    case HrCategoryDeleted = 'hr_category.deleted';
+    case HrCategoryArchived = 'hr_category.archived';
+    case HrCategoryRestored = 'hr_category.restored';
+
+    // Entrées RH (LK8). metadata : period, ou old_period / new_period, et
+    // category = « changed ». Jamais la personne, la catégorie ni l'identifiant
+    // de l'entrée, qui permettrait de les retrouver.
+    case HrEntryCreated = 'hr_entry.created';
+    case HrEntryUpdated = 'hr_entry.updated';
+    case HrEntryDeleted = 'hr_entry.deleted';
+
     public function label(): string
     {
         return match ($this) {
@@ -150,6 +164,14 @@ enum AuditEvent: string
             self::OperationCreated => 'Opération créée',
             self::OperationUpdated => 'Opération modifiée',
             self::OperationDeleted => 'Opération supprimée',
+            self::HrCategoryCreated => 'Catégorie RH créée',
+            self::HrCategoryUpdated => 'Catégorie RH modifiée',
+            self::HrCategoryDeleted => 'Catégorie RH supprimée',
+            self::HrCategoryArchived => 'Catégorie RH archivée',
+            self::HrCategoryRestored => 'Catégorie RH rétablie',
+            self::HrEntryCreated => 'Entrée RH créée',
+            self::HrEntryUpdated => 'Entrée RH modifiée',
+            self::HrEntryDeleted => 'Entrée RH supprimée',
         };
     }
 }

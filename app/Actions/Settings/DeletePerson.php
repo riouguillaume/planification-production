@@ -21,7 +21,8 @@ use Illuminate\Support\Facades\DB;
  * affectation en cours d'enregistrement verrouille la personne en partage
  * (UpdateOperation) et ne peut donc pas lui échapper. Filet : la clé
  * étrangère operation_person.person_id (ON DELETE RESTRICT) refuse la
- * suppression, traduite en même refus.
+ * suppression, traduite en même refus. Il en va de même d'une personne qui a
+ * une entrée RH (LK7).
  *
  * Une personne liée à un compte ne se supprime qu'une fois inactive (ADR 0014).
  *
@@ -49,7 +50,7 @@ class DeletePerson
                 throw LinkedPersonProtected::delete();
             }
 
-            $this->refuseIfAssigned($current);
+            $this->refuseIfPlanned($current);
 
             try {
                 $current->delete();
@@ -58,7 +59,9 @@ class DeletePerson
                     throw $exception;
                 }
 
-                throw SettingsResourceAssigned::person(max(1, $current->operations()->count()));
+                $this->refuseIfPlanned($current);
+
+                throw $exception;
             }
 
             $this->logger->record(AuditEvent::PersonDeleted, $actor, null, [
@@ -68,12 +71,13 @@ class DeletePerson
         }, attempts: 3);
     }
 
-    private function refuseIfAssigned(Person $person): void
+    private function refuseIfPlanned(Person $person): void
     {
         $operations = $person->operations()->count();
+        $hrEntries = $person->hrEntries()->count();
 
-        if ($operations > 0) {
-            throw SettingsResourceAssigned::person($operations);
+        if ($operations + $hrEntries > 0) {
+            throw SettingsResourceAssigned::person($operations, $hrEntries);
         }
     }
 }

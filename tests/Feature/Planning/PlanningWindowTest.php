@@ -4,6 +4,8 @@ namespace Tests\Feature\Planning;
 
 use App\Enums\OperationColor;
 use App\Enums\Role;
+use App\Models\HrCategory;
+use App\Models\HrEntry;
 use App\Models\Machine;
 use App\Models\ManufacturingOrder;
 use App\Models\Operation;
@@ -61,6 +63,8 @@ class PlanningWindowTest extends TestCase
         $lathe = Machine::factory()->create(['name' => 'Tour', 'description' => 'Tour CN 5 axes']);
         $operation->people()->attach([$martin->id, $durand->id]);
         $operation->machines()->attach([$lathe->id]);
+        $absence = HrCategory::factory()->create(['name' => 'Absence', 'color' => OperationColor::Green]);
+        $entry = HrEntry::factory()->for($idle)->for($absence, 'category')->between(self::MONDAY, self::MONDAY + 4)->create();
 
         $this->getJson(route('planning.window'))
             ->assertOk()
@@ -79,6 +83,14 @@ class PlanningWindowTest extends TestCase
                     ['id' => $operation->id, 'manufacturing_order_id' => $order->id, 'operation_type_id' => $type->id,
                         'start' => self::MONDAY - 2, 'end' => self::MONDAY + 8, 'comment' => null, 'version' => 1,
                         'people' => [$durand->id, $martin->id], 'machines' => [$lathe->id]],
+                ],
+                // Entrées RH (section 21).
+                'hr_entries' => [
+                    ['id' => $entry->id, 'person_id' => $idle->id, 'hr_category_id' => $absence->id,
+                        'start' => self::MONDAY, 'end' => self::MONDAY + 4, 'version' => 1],
+                ],
+                'hr_categories' => [
+                    ['id' => $absence->id, 'name' => 'Absence', 'color' => '#009E73', 'archived' => false],
                 ],
                 // Toutes les ressources, affectées ou non, triées (lot E, § 2).
                 'people' => [
@@ -101,6 +113,8 @@ class PlanningWindowTest extends TestCase
             ->assertJsonPath('manufacturing_orders', [])
             ->assertJsonPath('operations', [])
             ->assertJsonPath('people', [])
+            ->assertJsonPath('hr_entries', [])
+            ->assertJsonPath('hr_categories', [])
             ->assertJsonPath('machines', []);
     }
 
@@ -297,12 +311,13 @@ class PlanningWindowTest extends TestCase
     /**
      * Volume (C-43, E-11) : nombre de requêtes constant, sans N+1, quel que
      * soit le nombre d'opérations et d'affectations : OF, opérations,
-     * affectations des personnes, des machines, types, personnes, machines.
+     * affectations des personnes, des machines, types, entrées et catégories
+     * RH, personnes, machines.
      */
     public function test_reads_with_a_constant_number_of_queries(): void
     {
-        $this->assertSame(7, $this->windowQueryCount(1));
-        $this->assertSame(7, $this->windowQueryCount(5));
+        $this->assertSame(9, $this->windowQueryCount(1));
+        $this->assertSame(9, $this->windowQueryCount(5));
     }
 
     private function windowQueryCount(int $orders): int
@@ -317,13 +332,15 @@ class PlanningWindowTest extends TestCase
             }
         }
 
+        $people->each(fn (Person $person) => HrEntry::factory()->for($person)->between(self::MONDAY, self::MONDAY + 2)->create());
+
         DB::flushQueryLog();
         DB::enableQueryLog();
         $this->getJson(route('planning.window'))->assertOk();
         DB::disableQueryLog();
 
         return collect(DB::getQueryLog())->pluck('query')
-            ->filter(fn (string $sql): bool => preg_match('/manufacturing_orders|operation|people|machines/', $sql) === 1)
+            ->filter(fn (string $sql): bool => preg_match('/manufacturing_orders|operation|people|machines|hr_/', $sql) === 1)
             ->count();
     }
 

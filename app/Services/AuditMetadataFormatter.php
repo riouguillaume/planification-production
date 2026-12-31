@@ -64,6 +64,7 @@ class AuditMetadataFormatter
         'new_period' => 'Nouvelle période',
         'assignments' => 'Affectations',
         'comment' => 'Commentaire',
+        'category' => 'Catégorie',
         // Entrées antérieures au 2026-12-22 seulement : plus écrites depuis.
         'people_added' => 'Personnes ajoutées',
         'people_removed' => 'Personnes retirées',

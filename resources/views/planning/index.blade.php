@@ -34,6 +34,7 @@
          data-orders-url="{{ route('planning.orders.store') }}"
          data-order-reset-url="{{ route('planning.order.reset') }}"
          data-operations-url="{{ route('planning.operations.store') }}"
+         data-hr-entries-url="{{ route('planning.hr-entries.store') }}"
          @can('import', App\Models\ManufacturingOrder::class) data-import-preview-url="{{ route('planning.orders.import.preview') }}" data-import-url="{{ route('planning.orders.import') }}" @endcan
          data-login-url="{{ route('login') }}">
         <h1 class="titre-page">Planification</h1>

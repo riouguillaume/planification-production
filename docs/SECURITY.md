@@ -52,7 +52,7 @@ La sécurité est traitée dès la conception. Mécanismes en place (authentific
 
 - Accès : mêmes conditions que le paramétrage (connecté, TOTP confirmé, compte actif) ; tous les rôles (G1). Les requêtes JSON refusées reçoivent une réponse JSON (401, 403), pas une page de connexion.
 - **Inactivité (G9, C-30)** : middleware `TrackUserActivity` ; l'actualisation automatique (route passive `planning.window.refresh`) ne prolonge pas la session ; après 2 h sans action (`SESSION_LIFETIME`), session invalidée et renvoi vers la connexion avec « Votre session a expiré ». Avec « Rester connecté », reconnexion par le cookie (journalisée « session prolongée », donc jusqu'à environ 12 entrées par jour et par poste laissé ouvert). Différence assumée : une écriture envoyée après expiration avec « Rester connecté » est exécutée après reconnexion silencieuse, là où l'expiration naturelle répondrait 419 (`ARCHITECTURE.md`).
-- **Limiteurs d'écriture**, un compteur par utilisateur et par limiteur (LC11, C-33) : paramétrage 60/min, OF 60/min, déplacements de lignes 300/min ; envois de fichier d'import 10/min (003-R18) ; lectures non limitées ; message de dépassement commun en français.
+- **Limiteurs d'écriture**, un compteur par utilisateur et par limiteur (LC11, C-33) : paramétrage 60/min, OF 60/min, entrées RH 60/min, déplacements de lignes 300/min ; envois de fichier d'import 10/min (003-R18) ; lectures non limitées ; message de dépassement commun en français.
 - **Import Altior** : `ManufacturingOrderPolicy::import` réserve l'import aux administrateurs et super administrateurs (403) ; fichier traité hors de la racine web, jamais conservé ; bombes ZIP, XXE, expansion d'entités, macros et volumes excessifs refusés (ADR 0012). Confirmation : le même fichier est renvoyé et l'aperçu refait sous verrou ; s'il diffère, rien n'est écrit. Journal : des nombres seulement. Audit fait le 2026-12-22 (ci-dessous).
 - **Erreurs SQL** : les valeurs sont masquées dans les messages (`mask_bindings_in_exception_messages`), donc dans le journal technique.
 - Concurrence optimiste des OF (version, 409) et ordre sérialisé par verrou (`DATABASE.md`).
@@ -82,6 +82,26 @@ La sécurité est traitée dès la conception. Mécanismes en place (authentific
 | S7 | Information | Si la base tombe pendant une vérification, la trace du journal technique peut contenir le début d'un mot de passe, selon le réglage PHP `zend.exception_ignore_args` | À vérifier au déploiement : valeur `On` attendue chez OVH |
 | R3 | Faible | L'exemple `prenom.nom@damsteel.fr` de la page de connexion montre à un visiteur le format des adresses (demande de l'utilisateur) ; impact réduit par le TOTP obligatoire et les limiteurs | À confirmer par l'utilisateur, ou remplacer par un exemple neutre |
 
+## Mécanismes en place (catégories et entrées RH)
+
+- Mêmes conditions d'accès que la frise : connecté, TOTP confirmé, compte actif, trois rôles (décision de l'utilisateur, restreignable plus tard). 60 écritures par minute et par utilisateur (`planning-hr-writes`).
+- **Aucun champ de texte libre** sur une entrée : pas de motif d'absence. Le paramétrage recommande des libellés neutres, « Absence » plutôt que « Maladie » (LK9). Le nom d'une catégorie reste libre : si un libellé révèle un motif médical, l'application enregistre une **donnée de santé** (article 9 du RGPD), visible par tous les comptes et imprimée dans le PDF.
+- Journal : la période d'une entrée seulement ; la fusion ne donne pas le nombre d'entrées transférées. Ce journal est pseudonymisé, pas anonyme : tant que l'entrée existe, la période peut être rapprochée du planning.
+- Lectures de la frise et PDF en `Cache-Control: no-store` : pas de copie d'absences nominatives dans le cache d'un poste partagé.
+- **PDF exportés** : copies nominatives hors de l'application, que rien n'efface ; export non journalisé.
+
+Constats de l'audit du 2026-12-30 :
+
+| # | Gravité | Constat | Statut |
+|---|---|---|---|
+| RH-M1 | Moyenne | Aucune durée de conservation des entrées RH : l'historique des absences s'accumule, lisible par tout compte (renforce F1) | **À décider par l'utilisateur avant la mise en service** ; purge à ajouter à la tâche quotidienne |
+| RH-M2 | Moyenne | L'anonymisation d'un compte garde ses entrées RH datées (LK7) : qui connaît une absence retrouve la personne | **À décider par l'utilisateur avant la mise en service** : les supprimer (recommandé), ou accepter le risque |
+| RH-L1 | Faible | Entrées supprimées par malveillance : le journal donne l'auteur et les périodes, pas les personnes | Contrepartie de LK8 ; recours : sauvegarde de la base |
+| RH-L2 | Faible | Le nombre d'entrées RH de chaque personne figurait dans la liste de fusion | **Corrigé** |
+| RH-L3 | Faible | Réponses nominatives stockables par le navigateur | **Corrigé** (`no-store`) |
+| RH-I1 | Information | Renommer une catégorie change le sens de toutes ses entrées, passées comprises ; action journalisée | Conforme à LK1 |
+| RH-I2 | Information | Une trace d'erreur peut contenir les identifiants et la période, selon `zend.exception_ignore_args` | Renforce S7 : à vérifier chez OVH |
+
 ## Données personnelles
 
 | Données | Où | Conservation | Effacement |
@@ -92,23 +112,25 @@ La sécurité est traitée dès la conception. Mécanismes en place (authentific
 | Ressources humaines dans le journal : numéro de la personne seulement (« Personne n° 12 »), champs modifiés sans valeur | `audit_logs.metadata` | 12 mois. Les entrées écrites avant le 2026-12-22 gardent nom et prénom jusqu'à leur purge (12 mois, si la tâche quotidienne tourne) | Purge automatique |
 | OF : numéro et description, texte libre (lot C) | `manufacturing_orders`, `audit_logs.metadata` | Table : jusqu'à suppression de l'OF ; journal : 12 mois | Suppression de l'OF ; purge du journal (constat I6) |
 | Affectations : salarié relié à une opération datée (lot E) | `operation_person` | Jusqu'au retrait de l'affectation ou à la suppression de l'opération ; aucune trace nominative dans le journal | Retrait de l'affectation |
+| Entrées RH : salarié relié à une catégorie (congé, absence, formation…) et à une période | `hr_entries` | **Durée à fixer par l'utilisateur** ; en attendant, jusqu'à suppression. Journal : la période seulement, ni la personne ni la catégorie (LK8) | Suppression de l'entrée |
 
 **Registre des traitements** (inscription par l'utilisateur, responsable). Éléments à y porter pour la planification, mis à jour le 2026-12-22 :
 
 | Rubrique | Contenu |
 |---|---|
 | Données | Nom et prénom des salariés planifiés (`people`) ; affectation nominative à des opérations datées (`operation_person`) ; commentaire libre d'une opération (`operations.comment`), qui peut contenir un nom |
+| Entrées RH (2026-12-30) | Congés, absences, formations nominatives et datées (`hr_entries`). Finalité à limiter à la planification de la production. À porter au registre avant la mise en service, avec la durée de conservation et l'information des salariés |
 | Journal d'audit | Aucun nom de personne planifiée : numéro interne seulement, et mention « affectations modifiées » sans désigner les personnes ; mention « commentaire modifié » sans le texte. L'auteur de l'action (compte utilisateur), son adresse IP et son navigateur restent enregistrés |
 | Accès | Tout compte connecté lit et modifie la planification et le paramétrage ; journal réservé aux administrateurs |
-| Conservation | Personnes, affectations et commentaires : jusqu'à leur suppression ; nom d'une personne liée anonymisé avec son compte ; journal : 12 mois |
+| Conservation | Personnes, affectations et commentaires : jusqu'à leur suppression ; entrées RH : durée à fixer ; nom d'une personne liée anonymisé avec son compte ; journal : 12 mois |
 | Base légale, information des salariés | À compléter par l'utilisateur (QA15) |
 
-**Droit à l'effacement (AS2)** : supprimer une personne du paramétrage, une fois ses affectations retirées, efface son nom du planning et du paramétrage, sauf s'il a été écrit dans un commentaire d'opération, à corriger à la main ; dans le journal d'audit, seul son numéro interne reste, 12 mois au plus (donnée pseudonymisée tant que la fiche existe). Une personne liée à un compte actif ne se supprime pas (ADR 0014) : un super administrateur efface les deux ensemble en supprimant le compte (ADR 0015) ; une simple désactivation garde le nom jusqu'à l'anonymisation, 12 mois plus tard. Tout compte connecté voit qu'une personne est liée à un compte et si elle est inactive, sans la raison. Exception : les entrées écrites avant le 2026-12-22 contiennent encore des noms (base de développement seulement, aucune mise en production n'ayant eu lieu) ; elles n'ont pas été réécrites. Limites : les textes libres recopiés dans le journal (numéro et description d'OF, nom et descriptif des machines, nom des types) peuvent contenir un nom (constat I6) ; le journal technique (constat R1) et les sauvegardes aussi. La page Journal affiche le nom de l'auteur et du compte concerné, lu dans `users` : le journal n'en stocke que l'identifiant.
+**Droit à l'effacement (AS2)** : supprimer une personne du paramétrage, une fois ses affectations retirées et ses entrées RH supprimées, efface son nom du planning et du paramétrage, sauf s'il a été écrit dans un commentaire d'opération, à corriger à la main ; dans le journal d'audit, seul son numéro interne reste, 12 mois au plus (donnée pseudonymisée tant que la fiche existe). Une personne liée à un compte actif ne se supprime pas (ADR 0014) : un super administrateur efface les deux ensemble en supprimant le compte (ADR 0015) ; une simple désactivation garde le nom jusqu'à l'anonymisation, 12 mois plus tard. Tout compte connecté voit qu'une personne est liée à un compte et si elle est inactive, sans la raison. Exception : les entrées écrites avant le 2026-12-22 contiennent encore des noms (base de développement seulement : la première mise en production date du 2026-12-23, après cette correction ; commit en service `69ca6a3`, vérifié sur le serveur le 2026-12-31, voir `PROJECT_STATUS.md`) ; elles n'ont pas été réécrites. Limites : les textes libres recopiés dans le journal (numéro et description d'OF, nom et descriptif des machines, nom des types) peuvent contenir un nom (constat I6) ; le journal technique (constat R1) et les sauvegardes aussi. La page Journal affiche le nom de l'auteur et du compte concerné, lu dans `users` : le journal n'en stocke que l'identifiant.
 
 ### Limites connues de la suppression d'un compte (acceptées par l'utilisateur le 2026-12-23)
 
 - **Exception au garde-fou `password.confirm`** : la route `admin.accounts.remove.store` n'est pas dans ce groupe. Son formulaire demande le mot de passe à chaque envoi, ce qui est plus strict que la confirmation, valable toute la session. L'exception est nommée dans `PasswordConfirmationTest`, qui contrôle toujours toutes les autres écritures d'administration.
-- **Données que l'anonymisation n'efface pas** : sauvegardes de la base ; textes libres (commentaires d'opération, descriptions d'OF) ; fiche de personne saisie à la main au même nom et non fusionnée ; adresse IP et navigateur des entrées du journal (12 mois) ; journal technique. Pour une demande d'effacement complète, traiter ces éléments à la main.
+- **Données que l'anonymisation n'efface pas** : sauvegardes de la base ; entrées RH, dates et catégories (RH-M2) ; textes libres (commentaires d'opération, descriptions d'OF) ; fiche de personne saisie à la main au même nom et non fusionnée ; adresse IP et navigateur des entrées du journal (12 mois) ; journal technique. Pour une demande d'effacement complète, traiter ces éléments à la main.
 
 ## Journal des revues de sécurité
 
@@ -123,3 +145,4 @@ La sécurité est traitée dès la conception. Mécanismes en place (authentific
 | 2026-12-22 | Import Altior (lots 2 et 3) et `5b5901d` (mot de passe une fois par session) | `security-auditor` (lecture seule) | Aucun constat critique ni élevé. Trois moyens dans le lecteur `.xlsx`, reproduits : `DOCTYPE` masqué par un encodage, temps de calcul quadratique (attributs, formats de nombre) ; un faible : valeurs SQL dans le journal technique. **Tous corrigés et testés**, fichiers piégés rejoués. `5b5901d` : aucune faille ; F2 (faible, préventif) reste ouvert : préférer une liste d'autorisation pour la saisie gardée en session (`ConfirmPassword`). `composer audit` et `npm audit` : aucune vulnérabilité. |
 | 2026-12-22 | Page « Sécurité du compte » (`89fd2b8`) et tri mémorisé (`ef33b71`) | `security-auditor` (lecture seule) | Aucune vulnérabilité introduite. Quatre constats faibles et une information antérieurs : S1 à S5 ci-dessus ; S1 et S2 corrigés. |
 | 2026-12-23 | Suppression d'un compte (ADR 0015) | `security-auditor` (lecture seule) | Aucun constat critique ni élevé. Moyen : mot de passe et secrets TOTP conservés après anonymisation, **corrigé**. Faibles : erreur 500 sur une saisie forgée, droits de l'auteur non relus sous verrou, activation et renvoi de lien simultanés, **corrigés**. S4 et S5 **corrigés** dans le même lot, contrôlés ensuite ; reste S6 et S7 (informations). `composer audit` : aucun avis |
+| 2026-12-30 | Catégories et entrées RH, `69ca6a3..` branche `feat/categories-rh` | `security-auditor` (lecture seule) | Aucun constat critique ni élevé. Deux moyens sur la protection des données (RH-M1, RH-M2), à décider ; trois faibles, dont RH-L2 et RH-L3 **corrigés**. Erreur 500 sur une saisie forgée du formulaire d'un type ou d'une catégorie, antérieure, **corrigée**. Dépendances inchangées : `composer audit` et `npm audit` non relancés. |

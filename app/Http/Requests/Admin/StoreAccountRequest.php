@@ -77,7 +77,7 @@ class StoreAccountRequest extends FormRequest
     public static function homonyms(string $lastName, string $firstName): Collection
     {
         return Person::query()->manualNamed($lastName, $firstName)
-            ->withCount('operations')
+            ->withCount(['operations', 'hrEntries'])
             ->orderByDesc('operations_count')
             ->orderBy('id')
             ->get();
